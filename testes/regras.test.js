@@ -1,0 +1,44 @@
+// Uso: node --test testes/
+const test = require('node:test'), assert = require('node:assert'), R = require('../src/regras.js');
+const c = R.configPadrao();
+const marcar = (j, s) => [...s].reduce((x, t) => R.ponto(x, t), j);
+const set = (j, a, b) => R.encerrarSet(marcar(j, 'b'.repeat(b) + 'a'.repeat(a)), c);
+
+test('set só acaba com 25 e dois de vantagem', () => {
+  let j = marcar(R.novoJogo(), 'ab'.repeat(24));
+  assert.equal(R.calcular(j, c).alerta, '');
+  j = R.ponto(j, 'a'); assert.equal(R.calcular(j, c).alerta, 'Set point: Time A'); assert.equal(R.calcular(j, c).setGanho, null);
+  j = R.ponto(j, 'a'); assert.equal(R.calcular(j, c).setGanho, 'a');
+});
+test('quinto set vai até 15 e fecha o jogo', () => {
+  let j = R.novoJogo();
+  j = set(j, 25, 20); j = R.encerrarSet(marcar(j, 'b'.repeat(25)), c); j = set(j, 25, 10); j = R.encerrarSet(marcar(j, 'b'.repeat(25)), c);
+  assert.equal(R.calcular(j, c).alvo, 15);
+  j = marcar(j, 'a'.repeat(14)); assert.equal(R.calcular(j, c).alerta, 'Match point: Time A');
+  j = R.encerrarSet(R.ponto(j, 'a'), c);
+  assert.equal(j.fim, true); const k = R.calcular(j, c);
+  assert.deepEqual(k.sets, { a: 3, b: 2 }); assert.equal(k.alvo, 15); assert.equal(k.alerta, 'Vitória: Time A');
+});
+test('sequência numera os pontos de cada time e conta o embalo', () => {
+  const k = R.calcular(marcar(R.novoJogo(), 'abbb'), c);
+  assert.deepEqual(k.linha.map(x => x.t + x.v), ['a1', 'b1', 'b2', 'b3']); assert.deepEqual(k.embalo, { t: 'b', n: 3 }); assert.equal(k.saque, 'b');
+});
+test('corrigir, tirar e acertar pontos', () => {
+  let j = R.trocarPonto(marcar(R.novoJogo(), 'aab'), 0);
+  assert.deepEqual(R.calcular(j, c).pts, { a: 1, b: 2 });
+  j = R.tirarPonto(j, 'a'); assert.deepEqual(R.calcular(j, c).pts, { a: 0, b: 2 });
+  j = R.acertar(j, 10, 12); assert.deepEqual(R.calcular(j, c).pts, { a: 10, b: 12 }); assert.equal(R.calcular(j, c).saque, 'b');
+  j = R.tirarPonto(j, 'a'); assert.equal(R.calcular(j, c).pts.a, 9);
+});
+test('tempos: limite por set, zera no set seguinte, some quando sai ponto', () => {
+  let j = R.sacar(R.novoJogo(), 'a');
+  for (let i = 0; i < 3; i++) j = R.pedirTempo(j, 'a', c, 1000);
+  assert.equal(j.tempos.a, 2); assert.equal(j.tempo.ate, 31000);
+  j = R.ponto(j, 'a'); assert.equal(j.tempo, null);
+  j = set(j, 24, 0); assert.equal(j.tempos.a, 0); assert.equal(R.calcular(j, c).saque, 'b');
+});
+test('corrigir parcial pode reabrir ou encerrar o jogo', () => {
+  let j = R.novoJogo(); for (let i = 0; i < 3; i++) j = set(j, 25, 3);
+  assert.equal(j.fim, true); j = R.editarParcial(j, 2, 23, 25, c);
+  assert.equal(j.fim, false); assert.deepEqual(R.calcular(j, c).pts, { a: 0, b: 0 });
+});

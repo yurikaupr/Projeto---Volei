@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width">
+<title>Placar de vôlei: tela do OBS</title>
+<style>/*FONTE*/</style>
+<style>
+/* Desenhado para 1920x1080. Fundo transparente: só os elementos aparecem no vídeo. */
+:root{
+  --tinta:#0c1424; --tinta-2:#18233a; --linha:#2b3955; --giz:#f6f7f2; --cinza:#a9b4c8; --bola:#ffd21f;
+  --corA:#1f5fd6; --txtA:#fff; --corB:#d6322b; --txtB:#fff;
+  --curva:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:transparent}
+body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+.corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a{--cor:var(--corA);--txt:var(--txtA)} .b{--cor:var(--corB);--txt:var(--txtB)}
+
+/* ---------- placar ---------- */
+#placar{position:absolute;width:max-content;transition:transform .6s var(--curva),opacity .4s}
+#placar.se{left:56px;top:48px} #placar.sd{right:56px;top:48px}
+#placar.ie{left:56px;bottom:48px} #placar.id{right:56px;bottom:48px}
+#placar.fora{opacity:0;transform:translateY(-60px)}
+#placar.ie.fora,#placar.id.fora{transform:translateY(60px)}
+.topo{display:flex;justify-content:space-between;gap:24px;background:var(--tinta);padding:7px 16px;font-size:22px;font-weight:650;color:var(--cinza)}
+#evento{max-width:330px} #rotuloSet{color:var(--giz)}
+.linha{display:grid;grid-template-columns:12px 64px 250px 34px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
+.linha+.linha{border-top:2px solid var(--tinta)}
+.linha .cor{background:var(--cor);height:100%}
+.logo{width:46px;height:46px;margin-left:12px;object-fit:contain}
+.semlogo .logo{display:none}
+.semlogo.linha{grid-template-columns:12px 12px 302px 34px 56px 84px}
+.linha .nome{grid-column:3;font-size:36px;font-weight:750;padding-left:10px}
+.saque{grid-column:4;width:24px;height:24px;opacity:0;transform:scale(.3);transition:.3s var(--curva)}
+.saque.on{opacity:1;transform:none}
+.sets{grid-column:5;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
+.pts{grid-column:6;height:100%;overflow:hidden;background:var(--giz);color:var(--tinta);font-size:52px;font-weight:850;display:grid;place-items:center}
+.pts span{display:block;line-height:62px}
+.pts.sobe span{animation:sobe .45s var(--curva)}
+@keyframes sobe{from{transform:translateY(100%)}to{transform:none}}
+
+.aba{height:0;overflow:hidden;transition:height .4s var(--curva)}
+.aba>div{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:26px;font-weight:800}
+.aba.on{height:44px}
+#alerta>div{background:var(--bola);color:var(--tinta)}
+#tempo.on{height:54px}
+#tempo>div{height:54px;background:var(--cor);color:var(--txt)}
+#tempo .quem{flex:1;max-width:330px}
+#relogio{margin-left:auto;font-size:36px;font-weight:850}
+
+/* ---------- sequência de pontos ---------- */
+#seq{position:absolute;bottom:150px;background:var(--tinta);transition:transform .8s var(--curva),visibility 0s .8s;visibility:hidden}
+#seq.dir{right:0;transform:translateX(102%)} #seq.esq{left:0;transform:translateX(-102%)}
+#seq.on{transform:none;visibility:visible;transition:transform .8s var(--curva)}
+#seq header{display:flex;justify-content:space-between;gap:40px;padding:12px 24px;font-size:26px;font-weight:700}
+#seq header b{color:var(--bola);font-weight:750}
+.faixa{display:flex;height:70px;background:var(--tinta-2);border-top:2px solid var(--tinta)}
+.faixa .time{width:250px;background:var(--cor);color:var(--txt);font-size:34px;font-weight:750;line-height:70px;padding:0 20px}
+.faixa ol{display:flex;list-style:none;padding:0 10px}
+.faixa li{width:62px;display:grid;place-items:center;font-size:34px;font-weight:800}
+.faixa li i{width:8px;height:8px;border-radius:50%;background:var(--linha)}
+.faixa li b{width:52px;height:52px;display:grid;place-items:center;background:var(--cor);color:var(--txt)}
+.faixa li.ultimo b{box-shadow:0 0 0 4px var(--bola)}
+#seq.on li b{animation:entra .4s var(--curva) both;animation-delay:calc(.45s + var(--n)*.05s)}
+#seq.quieto li b{animation:none!important}
+#seq.quieto li.novo b{animation:entra .4s var(--curva)!important}
+@keyframes entra{from{transform:scale(0)}to{transform:none}}
+
+/* ---------- cartões grandes ---------- */
+.cartao{position:absolute;left:50%;width:1200px;margin-left:-600px;transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateY(80px)}
+.cartao.on{opacity:1;visibility:visible;transform:none;transition:transform .7s var(--curva),opacity .4s}
+#parciais{bottom:120px;background:var(--tinta)}
+#parciais header{display:flex;justify-content:space-between;padding:18px 32px;font-size:34px;font-weight:700}
+#parciais header span:last-child{color:var(--cinza)}
+#parciais table{width:100%;border-collapse:collapse;font-size:48px;font-weight:750;table-layout:fixed}
+#parciais td{height:92px;text-align:center;background:var(--tinta-2);border-top:2px solid var(--tinta);color:var(--cinza)}
+#parciais td.t{width:480px;text-align:left;padding:0 32px;background:var(--cor);color:var(--txt)}
+#parciais td.g{color:var(--giz);font-weight:850}
+#parciais td.g::after{content:"";display:block;width:44px;height:5px;background:var(--bola);margin:-2px auto 0}
+#parciais td.s{width:130px;background:var(--giz);color:var(--tinta);font-size:62px;font-weight:850}
+
+#abertura{top:300px}
+#abertura .duelo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#abertura .lado{height:330px;background:var(--cor);color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+#abertura .logo{width:150px;height:150px;margin:0}
+#abertura .lado b{font-size:76px;font-weight:850;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere}
+#abertura .lado b.longo{font-size:58px}
+#abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
+#abertura footer span+span{color:var(--cinza)}
+/* Um link por elemento: #so=placar, seq, parciais ou abertura. Sem isso, mostra todos. */
+body[data-so=placar]>section:not(#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
+</style>
+</head>
+<body>
+<section id="placar" class="se fora semlogo">
+  <div class="topo"><span id="evento" class="corta"></span><span id="rotuloSet"></span></div>
+  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
+  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
+  <div id="alerta" class="aba"><div></div></div>
+  <div id="tempo" class="aba"><div><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></div></div>
+</section>
+
+<section id="seq" class="dir">
+  <header><span id="seqTitulo"></span><b id="seqEmbalo"></b></header>
+  <div class="faixa a"><span class="time corta"></span><ol></ol></div>
+  <div class="faixa b"><span class="time corta"></span><ol></ol></div>
+</section>
+
+<section id="parciais" class="cartao"><header><span id="parTitulo"></span><span id="parEvento"></span></header><table><tbody></tbody></table></section>
+
+<section id="abertura" class="cartao">
+  <div class="duelo"><div class="lado a"><img class="logo" alt=""><b></b></div><div class="lado b"><img class="logo" alt=""><b></b></div></div>
+  <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
+</section>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd21f"/><g fill="none" stroke="#0c1424" stroke-width="1.7"><path d="M12 12C11 7 13 3 17 2.5M12 12c4.500-1.500 8.500 0 10.500 3M12 12c-3.500 3-4 7-2 11M8 1.800C6 5 6.500 9 12 12M22.500 9c-4-1.500-7.500-.5-10.500 3M3 18c3.500.5 7-2 9-6"/></g></symbol></svg>
+
+<script>/*REGRAS*/</script>
+<script>/*NUVEM*/</script>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const { sala = '', so = '' } = lerEndereco(), CHAVE = 'placar-volei-tela' + sala;
+if (so) document.body.dataset.so = so;
+const PREVIA = window.parent !== window;
+let nuvem = null, desenhado = false,
+  estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: { placar: true } }, seqAntes = '';
+
+/* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
+   direto pelo OBS, repetido a cada 2 s. Vale sempre a revisão mais nova de cada parte. */
+function receber(e) {
+  const novo = PREVIA ? e : mesclar(estado, e);
+  if (!novo || (novo === estado && desenhado)) return;
+  estado = novo; desenhado = true;
+  if (!PREVIA) try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch {}
+  desenhar();
+}
+window.addEventListener('placar-volei', ev => { try { const m = JSON.parse(ev.detail.json); if (!sala || m.sala === sala) receber(m.estado); } catch {} });
+window.addEventListener('message', ev => { if (ev.source === window.parent && ev.data && ev.data.placarVolei) receber(ev.data.placarVolei); });
+
+const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
+
+function desenhar() {
+  const { jogo, config, tela } = estado, calc = Regras.calcular(jogo, config), raiz = document.documentElement.style;
+  for (const t of ['a', 'b']) {
+    const time = config.times[t], M = t.toUpperCase();
+    raiz.setProperty('--cor' + M, time.cor); raiz.setProperty('--txt' + M, time.txt);
+    const l = $('.linha.' + t);
+    txt($('.nome', l), time.curto || time.nome);
+    txt($('.sets', l), calc.sets[t]);
+    $('.saque', l).classList.toggle('on', calc.saque === t);
+    const cx = $('.pts', l), novo = String(calc.pts[t]);
+    if (cx.textContent !== novo) {
+      const subiu = cx.textContent !== '' && +novo > +cx.textContent;
+      cx.classList.remove('sobe'); cx.firstElementChild.textContent = novo;
+      if (subiu) { void cx.offsetWidth; cx.classList.add('sobe'); }
+    }
+    for (const img of document.querySelectorAll(`.${t} .logo`)) {
+      if (time.logo) { if (img.getAttribute('src') !== time.logo) img.src = time.logo; } else img.removeAttribute('src');
+      if (img.closest('.lado')) img.style.display = time.logo ? '' : 'none';
+    }
+    txt($(`.faixa.${t} .time`), time.curto || time.nome);
+    txt($(`.lado.${t} b`), time.nome); $(`.lado.${t} b`).classList.toggle('longo', time.nome.length > 16);
+  }
+  const semLogo = !config.times.a.logo && !config.times.b.logo;
+  for (const l of document.querySelectorAll('.linha')) l.classList.toggle('semlogo', semLogo);
+  for (const img of document.querySelectorAll('.linha .logo')) img.style.visibility = img.hasAttribute('src') ? '' : 'hidden';
+
+  const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
+  txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
+  const p = $('#placar'), pos = config.posicao || 'se';
+  p.className = pos + (tela.placar ? '' : ' fora');
+
+  const al = $('#alerta'); al.classList.toggle('on', !!calc.alerta);
+  if (calc.alerta) txt(al.firstElementChild, calc.alerta);
+
+  /* sequência */
+  const n = config.qtdSeq || 10, lista = calc.linha.slice(-n);
+  txt($('#seqTitulo'), `Últimos pontos, ${numeroSet}`);
+  txt($('#seqEmbalo'), calc.embalo ? `${config.times[calc.embalo.t].curto || config.times[calc.embalo.t].nome}: ${calc.embalo.n} pontos seguidos` : '');
+  const chave = JSON.stringify([jogo.parciais.length, n, calc.linha]);
+  if (chave !== seqAntes) {
+    const aberta = $('#seq').classList.contains('on');
+    $('#seq').classList.toggle('quieto', aberta);
+    for (const t of ['a', 'b']) {
+      const ol = $(`.faixa.${t} ol`); ol.textContent = '';
+      for (let i = 0; i < n; i++) {
+        const x = lista[i], li = document.createElement('li'); li.style.setProperty('--n', i);
+        const m = document.createElement(x && x.t === t ? 'b' : 'i');
+        if (x && x.t === t) m.textContent = x.v;
+        if (x && i === lista.length - 1) li.className = 'ultimo novo';
+        li.append(m); ol.append(li);
+      }
+    }
+    seqAntes = chave;
+  }
+
+  /* parciais */
+  txt($('#parTitulo'), jogo.fim ? 'Resultado final' : 'Parciais'); txt($('#parEvento'), config.evento);
+  const corpo = $('#parciais tbody'); corpo.textContent = '';
+  const cols = jogo.parciais.map(s => ({ ...s, fechado: true }));
+  if (!jogo.fim && (calc.pts.a || calc.pts.b)) cols.push({ ...calc.pts });
+  for (const t of ['a', 'b']) {
+    const o = t === 'a' ? 'b' : 'a', tr = corpo.insertRow(); tr.className = t;
+    const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].nome.length > 19 && config.times[t].curto || config.times[t].nome;
+    const s = tr.insertCell(); s.className = 's'; s.textContent = calc.sets[t];
+    for (const x of cols) { const d = tr.insertCell(); d.textContent = x[t]; if (x.fechado && x[t] > x[o]) d.className = 'g'; }
+  }
+
+  txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
+  $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
+  $('#parciais').classList.toggle('on', !!tela.parciais);
+  $('#abertura').classList.toggle('on', !!tela.abertura);
+  relogio();
+}
+
+/* O que depende da hora: contagem do tempo e sumiço automático da sequência. */
+function relogio() {
+  if (!desenhado) return;
+  const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, tela, config } = estado;
+  const s = $('#seq'), lado = config.ladoSeq === 'esq' ? 'esq' : 'dir';
+  if (!s.classList.contains(lado)) { s.classList.remove('esq', 'dir'); s.classList.add(lado); }
+  const on = !!tela.seq && (!tela.seqAte || agora < tela.seqAte);
+  if (s.classList.contains('on') !== on) { if (on) s.classList.remove('quieto'); s.classList.toggle('on', on); }
+  const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
+  tEl.classList.toggle('on', falta > 0);
+  if (falta > 0) {
+    tEl.className = `aba on ${t.t}`;
+    txt($('.quem', tEl), config.times[t.t].curto || config.times[t.t].nome); txt($('#relogio'), falta);
+  }
+}
+setInterval(relogio, 200);
+if (PREVIA) window.parent.postMessage({ placarPronto: true }, '*');
+else {
+  try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g) receber(g); } catch {}
+  if (sala) nuvem = new Nuvem({ sala, aoReceber: receber });
+}
+</script>
+</body>
+</html>
