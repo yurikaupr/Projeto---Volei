@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "salas": {
+      "$sala": {
+        ".read": "$sala.length >= 20",
+        ".write": "$sala.length >= 20"
+      }
+    }
+  }
+}
