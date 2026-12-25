@@ -71,10 +71,15 @@ const Regras = (() => {
     const decisivo = n.parciais.length === c.maxSets - 1;
     return { ...n, ...setVazio(), primeiro: j.primeiro && !decisivo ? outro(j.primeiro) : null };
   }
+  /* Volta para o último set, com os pontos que ele tinha, para corrigir depois do fim do jogo. */
+  const reabrir = j => (j.fim ? { ...j, fim: false, parciais: j.parciais.slice(0, -1) } : j);
   function editarParcial(j, i, a, b, c) {
     const n = { ...j, parciais: j.parciais.map((s, k) => (k === i ? { a, b } : s)) }, s = sets(n);
     const fim = Math.max(s.a, s.b) >= precisa(c);
-    return { ...n, ...(fim !== j.fim ? setVazio() : {}), fim };
+    const r = { ...n, ...(fim !== j.fim ? setVazio() : {}), fim };
+    /* No fim do jogo, o placar grande repete o último set: os dois precisam continuar iguais. */
+    if (fim && (!j.fim || i === n.parciais.length - 1)) return { ...r, seq: [], base: { ...n.parciais[n.parciais.length - 1] } };
+    return r;
   }
   const mistura = (x, y, q) => '#' + [1, 3, 5].map(i => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - q) + parseInt(y.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('');
   const luz = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
@@ -90,6 +95,6 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, editarParcial, corDoTexto, contraste, paleta };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
