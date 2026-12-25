@@ -8,7 +8,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'se', ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
+    evento: '', local: '', posicao: 'se', formato: 'caixa', tema: 'noite', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -67,12 +67,20 @@ const Regras = (() => {
     const fim = Math.max(s.a, s.b) >= precisa(c);
     return { ...n, ...(fim !== j.fim ? setVazio() : {}), fim };
   }
+  const mistura = (x, y, q) => '#' + [1, 3, 5].map(i => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - q) + parseInt(y.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('');
+  const luz = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+  const contraste = (x, y) => { const [m, n] = [luz(x), luz(y)].sort((p, q) => q - p); return (m + .05) / (n + .05); };
+  /* Monta todas as cores do placar a partir de duas: fundo e destaque. O texto fica sempre legível. */
+  function paleta(fundo, destaque) {
+    const texto = corDoTexto(fundo), claro = mistura(fundo, texto, .12);
+    return { '--tinta': fundo, '--tinta-2': contraste(claro, texto) >= 4.5 ? claro : fundo, '--linha': mistura(fundo, texto, .3), '--giz': texto, '--cinza': contraste(mistura(texto, fundo, .2), claro) >= 4.5 ? mistura(texto, fundo, .2) : texto,
+      '--ptsF': texto, '--ptsT': contraste(fundo, texto) >= 4.5 ? fundo : corDoTexto(texto), '--realce': contraste(destaque, fundo) >= 4.5 ? destaque : texto };
+  }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
-    const l = .2126 * r + .7152 * g + .0722 * b;
+    const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, encerrarSet, editarParcial, corDoTexto };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, encerrarSet, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
