@@ -444,7 +444,7 @@ function desenhar() {
   }
 
   /* parciais */
-  txt($('#parTitulo'), jogo.fim ? 'Resultado final' : 'Parciais'); txt($('#parEvento'), config.evento);
+  txt($('#parTitulo'), jogo.fim ? 'Resultado final' : 'Resultado dos sets'); txt($('#parEvento'), config.evento);
   const corpo = $('#parciais tbody'); corpo.textContent = '';
   const cols = jogo.parciais.map(s => ({ ...s, fechado: true }));
   if (!jogo.fim && (calc.pts.a || calc.pts.b)) cols.push({ ...calc.pts });

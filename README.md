@@ -35,12 +35,12 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 | P | Mostra ou tira o resultado dos sets |
 
 - As teclas só funcionam com a janela do painel selecionada.
-- A sequência se monta sozinha. Se um ponto foi para o time errado, abra **Corrigir o placar** e clique nele.
+- A sequência se monta sozinha. Se um ponto foi para o time errado, abra **Corrigir placar** e clique nele.
 - **Preparar > Visual do placar** troca formato (TV, caixa, barra, compacto, colunas), cores, posição, tamanho e cantos. Vale na hora no OBS, com os mesmos links.
 - O painel tem três partes: **Jogo** (pontos, tempo e saque), **Na live** (o que aparece) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
 - O contador de tempo é separado do placar: tem link e botão próprios, e entra sozinho quando um time pede tempo.
-- Clicou no tempo errado? Enquanto não sai o próximo ponto, o painel mostra **Reiniciar contagem**, **Foi do outro time**, **Cancelar o pedido** e **Parar contagem**. Depois disso, corrija em **Corrigir o placar > Digitar pontos, tempos e sets**.
-- Quando os times trocarem de quadra, **Corrigir o placar > Inverter os lados neste painel** inverte só os botões. A live não muda.
+- Clicou no tempo errado? Enquanto não sai o próximo ponto, o painel mostra **Reiniciar contagem**, **Foi do outro time**, **Cancelar o pedido** e **Parar contagem**. Depois disso, corrija em **Corrigir placar > Digitar pontos, tempos e sets**.
+- Quando os times trocarem de quadra, **Trocar lados** inverte só os botões. O painel pergunta no começo de cada set e no meio do set decisivo. A live não muda.
 - Uma pessoa marca no celular enquanto outra escolhe o que aparece no PC, ao mesmo tempo. Só não deixe duas pessoas marcando pontos juntas: um dos pontos pode se perder.
 
 ## Mexer no código
