@@ -43,3 +43,14 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 
 Edite em `src/` e rode `node montar.js`. Testes das regras: `node --test testes/*.test.js`.
 A fonte é a Sofia Sans Condensed (licença em `src/fonte-LICENCA.txt`).
+
+## Transições de cena
+
+Em `transicoes/` estão os vídeos para o OBS, com fundo transparente. No OBS, use uma transição do tipo **Stinger** com o ponto de transição em milissegundos:
+
+| Arquivo | Ponto de transição |
+| --- | --- |
+| `transicao-geral.webm` | 750 ms |
+| `transicao-replay.webm` | 850 ms |
+
+Cores, texto e tempos ficam no começo do script de `transicoes/vinheta.html`. Para gerar os vídeos de novo: `node transicoes/gerar.js` (precisa de Playwright e ffmpeg). A fonte é a Barlow Condensed (licença em `transicoes/fonte-LICENCA.txt`).
