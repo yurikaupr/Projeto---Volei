@@ -19,25 +19,36 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 .corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .a{--cor:var(--corA);--txt:var(--txtA)} .b{--cor:var(--corB);--txt:var(--txtB)}
 
+/* ---------- visuais: trocam as cores de todos os elementos ---------- */
+body{--ptsF:var(--giz);--ptsT:var(--tinta);--realce:var(--bola)}
+body[data-tema=claro]{--tinta:#dfe5ee;--tinta-2:#fff;--linha:#b9c3d3;--giz:#0c1424;--cinza:#43516b;--ptsF:#0c1424;--ptsT:#fff;--realce:#0c1424}
+body[data-tema=vidro]{--tinta:rgb(12 20 36/.86);--tinta-2:rgb(12 20 36/.68);--ptsT:#0c1424}
+body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha .nome{color:var(--txt)}
+body[data-cantos=redondos]{--raio:16px}
+
 /* ---------- placar ---------- */
-#placar{position:absolute;width:max-content;transition:transform .6s var(--curva),opacity .4s}
-#placar.se{left:56px;top:48px} #placar.sd{right:56px;top:48px}
-#placar.ie{left:56px;bottom:48px} #placar.id{right:56px;bottom:48px}
+#placar{position:absolute;width:max-content;border-radius:var(--raio,0);overflow:hidden;transition:transform .6s var(--curva),opacity .4s}
+#placar,#tempo{scale:var(--tam,1)}
+:is(#placar,#tempo).se{left:56px;transform-origin:0 0} :is(#placar,#tempo).sd{right:56px;transform-origin:100% 0}
+:is(#placar,#tempo).ie{left:56px;transform-origin:0 100%} :is(#placar,#tempo).id{right:56px;transform-origin:100% 100%}
+:is(#placar,#tempo):is(.ce,.cb){left:0;right:0;margin-inline:auto} :is(#placar,#tempo).ce{transform-origin:50% 0} :is(#placar,#tempo).cb{transform-origin:50% 100%}
+#placar:is(.se,.sd,.ce){top:48px} #placar:is(.ie,.id,.cb){bottom:48px}
 #placar.fora{opacity:0;transform:translateY(-60px)}
-#placar.ie.fora,#placar.id.fora{transform:translateY(60px)}
+#placar:is(.ie,.id,.cb).fora{transform:translateY(60px)}
 .topo{display:flex;justify-content:space-between;gap:24px;background:var(--tinta);padding:7px 16px;font-size:22px;font-weight:650;color:var(--cinza)}
 #evento{max-width:330px} #rotuloSet{color:var(--giz)}
 .linha{display:grid;grid-template-columns:12px 64px 250px 34px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
+.linha>*{grid-row:1}
 .linha+.linha{border-top:2px solid var(--tinta)}
 .linha .cor{background:var(--cor);height:100%}
 .logo{width:46px;height:46px;margin-left:12px;object-fit:contain}
 .semlogo .logo{display:none}
-.semlogo.linha{grid-template-columns:12px 12px 302px 34px 56px 84px}
+.linha.semlogo{grid-template-columns:12px 12px 302px 34px 56px 84px}
 .linha .nome{grid-column:3;font-size:36px;font-weight:750;padding-left:10px}
 .saque{grid-column:4;width:24px;height:24px;opacity:0;transform:scale(.3);transition:.3s var(--curva)}
 .saque.on{opacity:1;transform:none}
 .sets{grid-column:5;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
-.pts{grid-column:6;height:100%;overflow:hidden;background:var(--giz);color:var(--tinta);font-size:52px;font-weight:850;display:grid;place-items:center}
+.pts{grid-column:6;height:100%;overflow:hidden;background:var(--ptsF);color:var(--ptsT);font-size:52px;font-weight:850;display:grid;place-items:center}
 .pts span{display:block;line-height:62px}
 .pts.sobe span{animation:sobe .45s var(--curva)}
 @keyframes sobe{from{transform:translateY(100%)}to{transform:none}}
@@ -45,18 +56,51 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 .aba{height:0;overflow:hidden;transition:height .4s var(--curva)}
 .aba>div{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:26px;font-weight:800}
 .aba.on{height:44px}
-#alerta>div{background:var(--bola);color:var(--tinta)}
-#tempo.on{height:54px}
-#tempo>div{height:54px;background:var(--cor);color:var(--txt)}
-#tempo .quem{flex:1;max-width:330px}
-#relogio{margin-left:auto;font-size:36px;font-weight:850}
+#alerta>div{background:var(--bola);color:var(--bolaT,#0c1424)}
+
+/* formato barra: uma linha só, com os pontos no meio */
+#placar.f-barra{display:grid;grid-template-columns:1fr 1fr}
+.f-barra :is(.topo,.aba){grid-column:1/-1}
+.f-barra .linha{height:72px} .f-barra .pts span{line-height:72px} .f-barra .linha+.linha{border-top:0;border-left:4px solid var(--tinta)}
+.f-barra .linha .pts{font-size:58px}
+.f-barra .linha.b{grid-template-columns:84px 56px 34px 250px 64px 12px} .f-barra .linha.b.semlogo{grid-template-columns:84px 56px 34px 302px 12px 12px}
+.f-barra .b .pts{grid-column:1} .f-barra .b .sets{grid-column:2} .f-barra .b .saque{grid-column:3;margin-left:10px} .f-barra .b .nome{grid-column:4;text-align:right;padding:0 10px 0 0} .f-barra .b .logo{grid-column:5;margin-left:6px} .f-barra .b .cor{grid-column:6}
+.f-barra #alerta>div{justify-content:center}
+
+/* formato compacto: só o essencial */
+.f-compacto .topo,.f-compacto .logo{display:none}
+.f-compacto .linha,.f-compacto .linha.semlogo{height:50px;grid-template-columns:10px 0 170px 30px 40px 66px}
+.f-compacto .linha .nome{font-size:29px} .f-compacto .sets{font-size:28px} .f-compacto .pts{font-size:42px} .f-compacto .pts span{line-height:50px}
+.f-compacto .aba>div{font-size:21px;padding:0 10px}
+
+/* formato colunas: um bloco por time, com o logo em cima */
+#placar.f-colunas{display:grid;grid-template-columns:240px 240px}
+.f-colunas :is(.topo,.aba){grid-column:1/-1}
+.f-colunas #evento{max-width:300px}
+.f-colunas .linha,.f-colunas .linha.semlogo{position:relative;height:auto;display:flex;flex-direction:column;gap:0}
+.f-colunas .linha+.linha{border-top:0;border-left:2px solid var(--tinta)}
+.f-colunas .linha .cor{width:100%;height:10px;flex:none}
+.f-colunas .linha .logo{width:84px;height:84px;margin:12px 0 0}
+.f-colunas .linha .nome{width:100%;text-align:center;padding:8px 12px;font-size:32px}
+.f-colunas .saque{position:absolute;right:10px;top:20px}
+.f-colunas .pts{width:100%;height:112px;font-size:104px} .f-colunas .pts span{line-height:112px}
+.f-colunas .sets{order:2;width:100%;height:44px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:28px} .f-colunas .sets::before{content:"Sets";color:var(--cinza)}
+
+/* ---------- contador de tempo: fica logo depois do placar, mas é um elemento à parte ---------- */
+#tempo{position:absolute;width:500px;height:64px;display:flex;align-items:center;gap:14px;padding:0 0 0 16px;border-radius:var(--raio,0);overflow:hidden;background:var(--cor);color:var(--txt);font-size:28px;font-weight:800;opacity:0;transform:translateX(-40px);transition:transform .5s var(--curva),opacity .3s}
+#tempo:is(.sd,.id){transform:translateX(40px)}
+#tempo.on{opacity:1;transform:none}
+#tempo .quem{flex:1}
+#relogio{align-self:stretch;width:84px;display:grid;place-items:center;background:var(--ptsF);color:var(--ptsT);font-size:42px;font-weight:850}
 
 /* ---------- sequência de pontos ---------- */
 #seq{position:absolute;bottom:150px;background:var(--tinta);transition:transform .8s var(--curva),visibility 0s .8s;visibility:hidden}
+#seq,.cartao{overflow:hidden}
+.cartao{border-radius:var(--raio,0)} #seq.dir{border-radius:var(--raio,0) 0 0 var(--raio,0)} #seq.esq{border-radius:0 var(--raio,0) var(--raio,0) 0}
 #seq.dir{right:0;transform:translateX(102%)} #seq.esq{left:0;transform:translateX(-102%)}
 #seq.on{transform:none;visibility:visible;transition:transform .8s var(--curva)}
 #seq header{display:flex;justify-content:space-between;gap:40px;padding:12px 24px;font-size:26px;font-weight:700}
-#seq header b{color:var(--bola);font-weight:750}
+#seq header b{color:var(--realce);font-weight:750}
 .faixa{display:flex;height:70px;background:var(--tinta-2);border-top:2px solid var(--tinta)}
 .faixa .time{width:250px;background:var(--cor);color:var(--txt);font-size:34px;font-weight:750;line-height:70px;padding:0 20px}
 .faixa ol{display:flex;list-style:none;padding:0 10px}
@@ -80,7 +124,7 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 #parciais td.t{width:480px;text-align:left;padding:0 32px;background:var(--cor);color:var(--txt)}
 #parciais td.g{color:var(--giz);font-weight:850}
 #parciais td.g::after{content:"";display:block;width:44px;height:5px;background:var(--bola);margin:-2px auto 0}
-#parciais td.s{width:130px;background:var(--giz);color:var(--tinta);font-size:62px;font-weight:850}
+#parciais td.s{width:130px;background:var(--ptsF);color:var(--ptsT);font-size:62px;font-weight:850}
 
 #abertura{top:300px}
 #abertura .duelo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -90,8 +134,9 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 #abertura .lado b.longo{font-size:58px}
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
-/* Um link por elemento: #so=placar, seq, parciais ou abertura. Sem isso, mostra todos. */
-body[data-so=placar]>section:not(#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
+/* Um link por elemento: #so=placar, tempo, seq, parciais ou abertura. Sem isso, mostra todos. */
+body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
+body[data-so=tempo]>#placar{visibility:hidden}
 </style>
 </head>
 <body>
@@ -100,8 +145,9 @@ body[data-so=placar]>section:not(#placar),body[data-so=seq]>section:not(#seq),bo
   <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
   <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
   <div id="alerta" class="aba"><div></div></div>
-  <div id="tempo" class="aba"><div><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></div></div>
 </section>
+
+<section id="tempo" class="se a"><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></section>
 
 <section id="seq" class="dir">
   <header><span id="seqTitulo"></span><b id="seqEmbalo"></b></header>
@@ -116,7 +162,7 @@ body[data-so=placar]>section:not(#placar),body[data-so=seq]>section:not(#seq),bo
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
 </section>
 
-<svg width="0" height="0" style="position:absolute"><symbol id="bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd21f"/><g fill="none" stroke="#0c1424" stroke-width="1.7"><path d="M12 12C11 7 13 3 17 2.5M12 12c4.500-1.500 8.500 0 10.500 3M12 12c-3.500 3-4 7-2 11M8 1.800C6 5 6.500 9 12 12M22.500 9c-4-1.500-7.500-.5-10.500 3M3 18c3.500.5 7-2 9-6"/></g></symbol></svg>
+<svg width="0" height="0" style="position:absolute"><symbol id="bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" style="fill:var(--bola)" stroke="#0c1424" stroke-width="1.5"/><g fill="none" stroke="#0c1424" stroke-width="1.7"><path d="M12 12C11 7 13 3 17 2.5M12 12c4.500-1.500 8.500 0 10.500 3M12 12c-3.500 3-4 7-2 11M8 1.800C6 5 6.500 9 12 12M22.500 9c-4-1.500-7.500-.5-10.500 3M3 18c3.500.5 7-2 9-6"/></g></symbol></svg>
 
 <script>/* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
@@ -128,7 +174,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'se', ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
+    evento: '', local: '', posicao: 'se', formato: 'caixa', tema: 'noite', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -187,13 +233,21 @@ const Regras = (() => {
     const fim = Math.max(s.a, s.b) >= precisa(c);
     return { ...n, ...(fim !== j.fim ? setVazio() : {}), fim };
   }
+  const mistura = (x, y, q) => '#' + [1, 3, 5].map(i => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - q) + parseInt(y.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('');
+  const luz = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+  const contraste = (x, y) => { const [m, n] = [luz(x), luz(y)].sort((p, q) => q - p); return (m + .05) / (n + .05); };
+  /* Monta todas as cores do placar a partir de duas: fundo e destaque. O texto fica sempre legível. */
+  function paleta(fundo, destaque) {
+    const texto = corDoTexto(fundo), claro = mistura(fundo, texto, .12);
+    return { '--tinta': fundo, '--tinta-2': contraste(claro, texto) >= 4.5 ? claro : fundo, '--linha': mistura(fundo, texto, .3), '--giz': texto, '--cinza': contraste(mistura(texto, fundo, .2), claro) >= 4.5 ? mistura(texto, fundo, .2) : texto,
+      '--ptsF': texto, '--ptsT': contraste(fundo, texto) >= 4.5 ? fundo : corDoTexto(texto), '--realce': contraste(destaque, fundo) >= 4.5 ? destaque : texto };
+  }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
-    const l = .2126 * r + .7152 * g + .0722 * b;
+    const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, encerrarSet, editarParcial, corDoTexto };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, encerrarSet, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 </script>
@@ -318,13 +372,18 @@ function desenhar() {
     txt($(`.lado.${t} b`), time.nome); $(`.lado.${t} b`).classList.toggle('longo', time.nome.length > 16);
   }
   const semLogo = !config.times.a.logo && !config.times.b.logo;
-  for (const l of document.querySelectorAll('.linha')) l.classList.toggle('semlogo', semLogo);
+  for (const t of ['a', 'b']) $('.linha.' + t).classList.toggle('semlogo', semLogo || (config.formato === 'barra' && !config.times[t].logo));
   for (const img of document.querySelectorAll('.linha .logo')) img.style.visibility = img.hasAttribute('src') ? '' : 'hidden';
 
   const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
   txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
   const p = $('#placar'), pos = config.posicao || 'se';
-  p.className = pos + (tela.placar ? '' : ' fora');
+  p.className = `${pos} f-${config.formato || 'caixa'}${tela.placar ? '' : ' fora'}`;
+  Object.assign(document.body.dataset, { tema: config.tema || 'noite', cantos: config.cantos || 'retos' });
+  document.body.removeAttribute('style');
+  if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
+  raiz.setProperty('--tam', (config.tamanho || 100) / 100);
+  raiz.setProperty('--bola', config.destaque || '#ffd21f'); raiz.setProperty('--bolaT', Regras.corDoTexto(config.destaque || '#ffd21f'));
 
   const al = $('#alerta'); al.classList.toggle('on', !!calc.alerta);
   if (calc.alerta) txt(al.firstElementChild, calc.alerta);
@@ -378,9 +437,14 @@ function relogio() {
   const on = !!tela.seq && (!tela.seqAte || agora < tela.seqAte);
   if (s.classList.contains('on') !== on) { if (on) s.classList.remove('quieto'); s.classList.toggle('on', on); }
   const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
-  tEl.classList.toggle('on', falta > 0);
-  if (falta > 0) {
-    tEl.className = `aba on ${t.t}`;
+  const caixa = $('#placar'), alerta = $('#alerta').classList.contains('on') ? 44 : 0, tam = (config.tamanho || 100) / 100;
+  const dist = `${Math.round(48 + (caixa.offsetHeight - $('#alerta').offsetHeight + alerta) * tam + 12)}px`, emBaixo = ['ie', 'id', 'cb'].includes(config.posicao);
+  tEl.style.width = `${config.formato === 'barra' ? 500 : caixa.offsetWidth || 500}px`; tEl.style.fontSize = config.formato === 'compacto' ? '22px' : '';
+  tEl.style.top = emBaixo ? 'auto' : dist; tEl.style.bottom = emBaixo ? dist : 'auto';
+  const mostra = falta > 0 && tela.tempo !== false;
+  tEl.className = `${config.posicao || 'se'} ${t ? t.t : tEl.dataset.t || 'a'}${mostra ? ' on' : ''}`;
+  if (mostra) {
+    tEl.dataset.t = t.t;
     txt($('.quem', tEl), config.times[t.t].curto || config.times[t.t].nome); txt($('#relogio'), falta);
   }
 }

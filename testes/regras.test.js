@@ -42,3 +42,9 @@ test('corrigir parcial pode reabrir ou encerrar o jogo', () => {
   assert.equal(j.fim, true); j = R.editarParcial(j, 2, 23, 25, c);
   assert.equal(j.fim, false); assert.deepEqual(R.calcular(j, c).pts, { a: 0, b: 0 });
 });
+test('cores próprias deixam o texto sempre legível', () => {
+  for (const f of ['#000000', '#ffffff', '#808080', '#d6322b', '#ffd21f', '#1f5fd6', '#4b92db']) for (const d of ['#ffd21f', '#c8102e', '#0c2340']) {
+    const p = R.paleta(f, d);
+    for (const [x, y] of [['--giz', '--tinta'], ['--giz', '--tinta-2'], ['--cinza', '--tinta-2'], ['--ptsT', '--ptsF'], ['--realce', '--tinta']]) assert.ok(R.contraste(p[x], p[y]) >= 4.2, `${f} ${d} ${x}/${y} ${R.contraste(p[x], p[y])}`);
+  }
+});

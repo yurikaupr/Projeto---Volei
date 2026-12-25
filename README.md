@@ -36,6 +36,9 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 
 - As teclas só funcionam com a janela do painel selecionada.
 - A sequência se monta sozinha. Se um ponto foi para o time errado, clique nele em **Pontos deste set**.
+- **Mudar o visual do placar** troca formato (caixa, barra, compacto, colunas), cores, posição, tamanho e cantos. Vale na hora no OBS, com os mesmos links.
+- No celular, o painel tem três abas: **Marcar**, **Corrigir** e **Na live**.
+- O contador de tempo é separado do placar: tem link e botão próprios, e entra sozinho quando um time pede tempo.
 - Quando os times trocarem de quadra, **Trocar lados no painel** inverte só os botões. A live não muda.
 - Uma pessoa marca no celular enquanto outra escolhe o que aparece no PC, ao mesmo tempo. Só não deixe duas pessoas marcando pontos juntas: um dos pontos pode se perder.
 
