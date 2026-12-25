@@ -6,26 +6,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Placar de vôlei: painel</title>
 <style>/*FONTE*/</style>
+<style>/*FONTE-TITANS*/</style>
 <style>
 :root{
-  color-scheme:dark; --fundo:#0c1424; --caixa:#18233a; --linha:#33425f; --giz:#f6f7f2; --cinza:#a9b4c8; --bola:#ffd21f; --ok:#5fd38d; --erro:#ff9a8f;
+  color-scheme:dark; --fundo:#071731; --caixa:#0d2750; --linha:#34517f; --giz:#fff; --cinza:#b9c5d9; --bola:#fff; --azul:#0e336b; --vermelho:#de1b1b; --ok:#5fd38d; --erro:#ff9a8f;
   --corA:#1f5fd6; --txtA:#fff; --corB:#d6322b; --txtB:#fff;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{background:var(--fundo);color:var(--giz);font:500 19px/1.35 "Placar",sans-serif;font-feature-settings:"tnum" 1;min-height:100vh}
+body{background:var(--fundo);color:var(--giz);font:500 20px/1.35 "Titans","Placar",sans-serif;letter-spacing:.012em;font-feature-settings:"tnum" 1;min-height:100vh}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--caixa);border:1px solid var(--linha);border-radius:6px;min-height:44px;padding:8px 16px;font-weight:650;touch-action:manipulation}
 button:hover:not(:disabled){border-color:var(--cinza)}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--bola);outline-offset:2px}
 kbd{font:inherit;font-size:16px;color:var(--cinza);font-weight:500;margin-left:6px}
-h2{font-size:20px;font-weight:700}
+h2{font-size:21px;font-weight:700}
 .a{--cor:var(--corA);--txt:var(--txtA)} .b{--cor:var(--corB);--txt:var(--txtB)}
 main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 
-.barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.barra h1{font-size:24px;font-weight:800;margin-right:auto}
+.barra{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;background:var(--azul);border-bottom:4px solid var(--vermelho);margin:-16px calc(50% - 50vw) 0;padding:12px max(16px,calc(50vw - 734px))}
+.barra img{width:38px;height:54px;object-fit:contain}
+.barra h1{font-size:34px;line-height:1;font-weight:900;text-transform:uppercase;margin-right:auto}
+.barra button{background:var(--fundo)}
 #ligacao{display:flex;align-items:center;gap:10px}
 #ligacao::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--erro)}
 #ligacao.sim::before{background:var(--ok)}
@@ -37,18 +40,25 @@ main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .quadra.invertida .metade.a{order:2}
 .mais{background:var(--cor);color:var(--txt);border:0;min-height:260px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;padding:16px;width:100%;transition:filter .12s}
 .mais:hover:not(:disabled){filter:brightness(1.1)} .mais:active:not(:disabled){filter:brightness(.85)}
-.mais .nome{font-size:30px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mais .pts{font-size:150px;line-height:1;font-weight:850;align-self:center}
+.mais .nome{font-size:36px;line-height:1.1;font-weight:900;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mais .meio{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px);min-width:0}
+.mais .meio img{width:clamp(48px,9vw,120px);height:clamp(48px,9vw,120px);object-fit:contain}
+.mais .pts{font-size:170px;line-height:1;font-weight:900}
 .mais small{font-size:19px;font-weight:650}
 .acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .acoes button{padding:8px}
 .acoes button.on{border-color:var(--bola);box-shadow:inset 0 0 0 1px var(--bola)}
-.setsde{font-size:20px;font-weight:650;color:var(--cinza)} .setsde b{color:var(--giz)}
+.setsde{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;color:var(--cinza)} .setsde b{color:var(--giz);font-size:24px;font-weight:900}
+.pinos{display:inline-flex;gap:5px} .pinos i{width:14px;height:14px;border:2px solid var(--cinza)} .pinos i.on{background:var(--giz);border-color:var(--giz)}
+.setsde .pinos i{width:22px;height:12px}
+.tempo .pinos{margin-left:8px;vertical-align:-1px}
 
-#aviso{background:var(--bola);color:var(--fundo);border-radius:6px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:22px;font-weight:750}
+#aviso{background:var(--vermelho);color:#fff;border-radius:6px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:22px;font-weight:750}
 #aviso span{margin-right:auto}
 #aviso button{background:var(--fundo);color:var(--giz);border:0}
 
+#emTempo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-left:8px solid var(--cor)}
+#emTempo p{margin-right:auto;font-size:24px} #emTempo div{display:flex;flex-wrap:wrap;gap:8px}
 .bloco{background:var(--caixa);border-radius:8px;padding:14px 16px;min-width:0}
 .bloco button{background:var(--fundo)}
 .cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
@@ -62,7 +72,7 @@ main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .chaves button{display:flex;justify-content:space-between;align-items:center;min-height:60px;text-align:left}
 .chaves button::after{content:"fora";color:var(--cinza);font-weight:500}
 .chaves button[aria-pressed=true]{background:var(--giz);color:var(--fundo);border-color:var(--giz)}
-.chaves button[aria-pressed=true]::after{content:"no ar";color:#8f1d17;font-weight:750}
+.chaves button[aria-pressed=true]::after{content:"no ar";color:#b01212;font-weight:750}
 .chaves button[data-tela=tempo][aria-pressed=true]::after{content:"automático"}
 .chaves button[aria-pressed=true] kbd{color:#46536b}
 #moldura{position:relative;aspect-ratio:16/9;overflow:hidden;background:#59687a;border-radius:4px}
@@ -74,7 +84,7 @@ dialog{margin:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 2
 .modelos{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
 .modelos label{position:relative;gap:8px;padding:8px;border:2px solid var(--linha);border-radius:8px;background:var(--caixa);cursor:pointer;text-align:center}
 .modelos input{position:absolute;opacity:0;width:1px;min-height:0;height:1px;padding:0}
-.modelos label:has(:checked){border-color:var(--bola);background:#24324f} .modelos label:has(:focus-visible){outline:3px solid var(--bola);outline-offset:2px}
+.modelos label:has(:checked){border-color:var(--giz);background:var(--azul)} .modelos label:has(:focus-visible){outline:3px solid var(--bola);outline-offset:2px}
 .mini{position:relative;display:block;height:104px;overflow:hidden;background:#59687a;border-radius:4px}
 .mini iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
 dialog::backdrop{background:rgb(4 8 16/.75)}
@@ -88,7 +98,7 @@ input[type=color]{width:100%;height:44px;background:var(--caixa);border:1px soli
 input[type=file]{max-width:100%;width:100%}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dica{color:var(--cinza)} ol.dica{padding-left:22px}
-.principal{background:var(--bola)!important;color:var(--fundo);border:0}
+.principal{background:var(--vermelho)!important;color:#fff;border:0}
 .perigo{color:var(--erro)}
 #recado{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--giz);color:var(--fundo);font-weight:700;padding:12px 20px;border-radius:6px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #recado.on{opacity:1}
@@ -103,7 +113,7 @@ body.marcar :is(#abrirConfig,#ligacao,#nova,.baixo,[data-aba=live]){display:none
 @media (max-width:820px),(max-height:500px){
   kbd{display:none}
   main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));gap:10px}
-  .barra{gap:8px} .barra h1{font-size:21px} #rede{font-size:17px}
+  .barra{gap:8px;margin:-10px -10px 0;padding:8px 10px} .barra h1{font-size:25px} .barra img{width:28px;height:40px} #rede{font-size:17px}
   .baixo{grid-template-columns:minmax(0,1fr);gap:10px}
   #abas{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--fundo);border-top:1px solid var(--linha)}
   #abas button{flex:1;min-height:54px;font-size:20px;padding:4px}
@@ -113,10 +123,14 @@ body.marcar :is(#abrirConfig,#ligacao,#nova,.baixo,[data-aba=live]){display:none
   body[data-aba=live] #desfazer{display:none} #desfazer{min-width:0}
   #pontos{flex-wrap:wrap;overflow:visible}
   .linhaBt button{flex:1 1 150px} #recado{bottom:92px;width:max-content}
-  .mais{min-height:clamp(170px,100dvh - 314px,560px);padding:12px 8px}
-  .mais .nome{font-size:24px} .mais .pts{font-size:clamp(80px,30vw,170px)} .mais small{font-size:17px}
+  .mais{min-height:clamp(170px,100dvh - 330px,560px);padding:12px 8px}
+  .mais .nome{font-size:28px} .mais .meio{flex-direction:column;gap:8px} .mais .meio img{width:72px;height:72px} .mais .pts{font-size:clamp(84px,32vw,180px)} .mais small{font-size:17px}
 }
+@media (max-width:820px),(max-height:500px){body.comtempo .mais{min-height:clamp(120px,100dvh - 500px,520px)} body.comtempo .mais .meio img{display:none} #emTempo{padding:10px 12px}}
+@media (max-height:680px){.mais .meio img{display:none!important}}
 @media (max-width:560px){
+  #emTempo div{display:grid;grid-template-columns:1fr 1fr;width:100%} #emTempo button{padding:4px;font-size:18px}
+  .acoes button{padding:4px;font-size:17px;letter-spacing:0} .barra button{padding:8px 12px}
   .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1;order:-1}
   .duas{grid-template-columns:minmax(0,1fr)} .chaves{grid-template-columns:minmax(0,1fr)}
   dialog{padding:14px} dialog .cab{top:-14px}
@@ -127,12 +141,14 @@ body.marcar :is(#abrirConfig,#ligacao,#nova,.baixo,[data-aba=live]){display:none
   #abas button{min-height:44px} main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .chaves{grid-template-columns:1fr 1fr}
 }
+@media (max-width:370px){.barra img{display:none} .acoes button{font-size:15px} .barra h1{font-size:20px} #rede{font-size:15px} .mais small{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
   <header class="barra">
+    <img src="/*ESCUDO*/" alt="Titans">
     <h1 id="titulo">1º set</h1>
     <span id="rede" role="status"></span>
     <button id="ligacao" type="button"><span>OBS desligado</span></button>
@@ -141,6 +157,16 @@ body.marcar :is(#abrirConfig,#ligacao,#nova,.baixo,[data-aba=live]){display:none
   </header>
 
   <div id="aviso" role="status" hidden><span></span><button id="encerrar" type="button">Encerrar set</button></div>
+
+  <section id="emTempo" class="bloco" data-parte="marcar" aria-label="Pedido de tempo" hidden>
+    <p><b></b> <span></span></p>
+    <div>
+      <button type="button" data-tp="reiniciar">Reiniciar contagem</button>
+      <button type="button" data-tp="trocar">Foi do outro time</button>
+      <button type="button" data-tp="cancelar">Cancelar o pedido</button>
+      <button type="button" data-tp="parar">Parar contagem</button>
+    </div>
+  </section>
 
   <section class="quadra" data-parte="marcar" aria-label="Marcar pontos">
     <div class="metade a" data-t="a"></div>
@@ -249,7 +275,8 @@ body.marcar :is(#abrirConfig,#ligacao,#nova,.baixo,[data-aba=live]){display:none
   <div class="cab"><h2 id="tAcerto">Acertar placar</h2><button type="button" data-fechar>Cancelar</button></div>
   <form id="fAcerto">
     <fieldset><legend>Set atual</legend><div class="duas"><label><span data-nome="a"></span><input id="acA" type="number" min="0" max="99" required></label><label><span data-nome="b"></span><input id="acB" type="number" min="0" max="99" required></label></div>
-    <p class="dica">Se você mudar estes números, a sequência de pontos deste set recomeça a partir daqui.</p></fieldset>
+    <p class="dica">Se você mudar os pontos, a sequência de pontos deste set recomeça a partir daqui.</p></fieldset>
+    <fieldset><legend>Tempos já pedidos neste set</legend><div class="duas"><label><span data-nome="a"></span><input id="tpA" type="number" min="0" required></label><label><span data-nome="b"></span><input id="tpB" type="number" min="0" required></label></div></fieldset>
     <div id="acParciais" class="grupo"></div>
     <div class="linhaBt"><button class="principal">Salvar</button></div>
   </form>
@@ -337,7 +364,7 @@ function situacao(s) {
 
 /* ---------- desenho ---------- */
 for (const m of $$('.metade')) m.innerHTML = `<div class="setsde"></div>
-  <button class="mais" type="button" data-f="ponto"><span class="nome"></span><span class="pts"></span><small></small></button>
+  <button class="mais" type="button" data-f="ponto"><span class="nome"></span><span class="meio"><img alt="" hidden><span class="pts"></span></span><small></small></button>
   <div class="acoes"><button type="button" data-f="menos">Tirar ponto</button><button type="button" data-f="tempo" class="tempo"></button><button type="button" data-f="saque">Saque</button></div>`;
 const nome = t => estado.config.times[t].curto || estado.config.times[t].nome;
 
@@ -349,13 +376,14 @@ function desenhar() {
   for (const t of ['a', 'b']) {
     const m = $('.metade.' + t), M = t.toUpperCase(), esquerda = (t === 'a') !== invertida;
     raiz.setProperty('--cor' + M, config.times[t].cor); raiz.setProperty('--txt' + M, config.times[t].txt);
-    $('.setsde', m).innerHTML = `Sets: <b>${c.sets[t]}</b>`;
+    $('.setsde', m).innerHTML = `Sets <b>${c.sets[t]}</b>${pinos(c.sets[t], Math.ceil(config.maxSets / 2))}`;
+    const im = $('.meio img', m); im.hidden = !config.times[t].logo; if (!im.hidden && im.getAttribute('src') !== config.times[t].logo) im.src = config.times[t].logo;
     $('.nome', m).textContent = matchMedia('(max-width:560px)').matches ? nome(t) : config.times[t].nome; $('.pts', m).textContent = c.pts[t];
     const mais = $('.mais', m); mais.disabled = travado;
     $('small', m).textContent = travado ? 'Set terminado' : matchMedia('(pointer:coarse)').matches ? 'Toque para marcar ponto' : `Clique para marcar ponto (tecla ${esquerda ? '←' : '→'})`;
     mais.setAttribute('aria-label', `Ponto para ${config.times[t].nome}, está com ${c.pts[t]}`);
     $('[data-f=menos]', m).disabled = jogo.fim || !c.pts[t];
-    const tp = $('.tempo', m); tp.textContent = `Tempo ${jogo.tempos[t]} de ${config.temposPorSet}`; tp.disabled = travado || jogo.tempos[t] >= config.temposPorSet;
+    const tp = $('.tempo', m); tp.innerHTML = `Tempo ${jogo.tempos[t]} de ${config.temposPorSet}${config.temposPorSet <= 3 ? pinos(jogo.tempos[t], config.temposPorSet) : ''}`; tp.disabled = travado || jogo.tempos[t] >= config.temposPorSet;
     const sq = $('[data-f=saque]', m); sq.classList.toggle('on', c.saque === t); sq.textContent = c.saque === t ? 'Sacando' : 'Saque'; sq.disabled = jogo.fim; sq.setAttribute('aria-pressed', c.saque === t);
   }
   $('#aviso').hidden = !c.alerta; $('#aviso span').textContent = c.setGanho ? `${nome(c.setGanho)} fechou o set em ${c.pts[c.setGanho]} a ${c.pts[R.outro(c.setGanho)]}` : c.alerta;
@@ -372,11 +400,23 @@ function desenhar() {
   if (corrigindo < 0) caixa.scrollLeft = caixa.scrollWidth;
   $('#corrigir').hidden = corrigindo < 0 || jogo.fim;
   if (corrigindo >= 0) $('#corrigir span').textContent = `Ponto ${c.linha[corrigindo].v} de ${nome(c.linha[corrigindo].t)}:`;
-  chaves(tela); pintarMinis();
+  chaves(tela); emTempo(); pintarMinis();
 }
 const seqNoAr = t => t.seq && (!t.seqAte || agora() < t.seqAte);
+function emTempo() {
+  const { tempo, tempos } = estado.jogo, cx = $('#emTempo'); cx.hidden = !tempo; document.body.classList.toggle('comtempo', !!tempo);
+  if (!tempo) return;
+  const falta = Math.max(0, Math.ceil((tempo.ate - agora()) / 1000));
+  cx.className = `bloco ${tempo.t}`; $('b', cx).textContent = `Tempo: ${nome(tempo.t)}`; $('span', cx).textContent = falta ? `${falta} s` : 'acabou';
+  $('[data-tp=trocar]', cx).disabled = tempos[R.outro(tempo.t)] >= estado.config.temposPorSet; $('[data-tp=parar]', cx).disabled = !falta;
+}
+$('#emTempo').onclick = ev => {
+  const f = { reiniciar: j => R.reiniciarTempo(j, estado.config, agora()), trocar: j => R.trocarTempo(j, estado.config), cancelar: R.cancelarTempo, parar: R.pararTempo }[ev.target.dataset.tp];
+  if (f) jogo(f(estado.jogo));
+};
+const pinos = (tem, total) => `<span class="pinos" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < tem ? ' class="on"' : ''}></i>`).join('')}</span>`;
 function chaves(tela) { for (const b of $$('[data-tela]')) b.setAttribute('aria-pressed', String(b.dataset.tela === 'seq' ? !!seqNoAr(tela) : b.dataset.tela === 'tempo' ? tela.tempo !== false : !!tela[b.dataset.tela])); }
-setInterval(() => chaves(estado.tela), 300);
+setInterval(() => { chaves(estado.tela); emTempo(); }, 300);
 
 /* ---------- ações ---------- */
 const jogo = j => { corrigindo = -1; mudar({ jogo: j }); };
@@ -422,21 +462,24 @@ $('#fTimes').innerHTML = ['a', 'b'].map(t => `<fieldset><legend>${t === 'a' ? 'P
   <label>Nome curto, para o placar<input data-t="${t}" data-k="curto" maxlength="14" autocomplete="off"></label>
   <label>Cor<input data-t="${t}" data-k="cor" type="color"></label>
   <label>Logo<input data-t="${t}" data-k="logo" type="file" accept="image/*"></label>
-  <button type="button" data-tira="${t}">Tirar logo</button></fieldset>`).join('');
-$('#abrirConfig').onclick = () => {
+  <button type="button" data-tira="${t}">Tirar logo</button>
+  <button type="button" data-titans="${t}">Usar o Titans aqui</button></fieldset>`).join('');
+const ESCUDO = $('.barra img').src;
+function preencherConfig() {
   for (const i of $$('#fConfig [data-k]')) if (i.type !== 'file') i.value = i.dataset.t ? estado.config.times[i.dataset.t][i.dataset.k] : estado.config[i.dataset.k];
-  tiras(); $('#dConfig').showModal();
-};
+  tiras();
+}
+$('#abrirConfig').onclick = () => { preencherConfig(); $('#dConfig').showModal(); };
 /* ---------- visual: cada opção mostra o placar de verdade, com os times atuais ---------- */
-const FORMATOS = { caixa: ['Caixa', 500], barra: ['Barra', 1004], compacto: ['Compacto', 316], colunas: ['Colunas', 480] };
-const TEMAS = { noite: 'Escuro', claro: 'Claro', cores: 'Cores dos times', vidro: 'Transparente', meu: 'Minhas cores' };
+const FORMATOS = { tv: ['TV, com os sets', 480], caixa: ['Caixa', 500], barra: ['Barra', 1004], compacto: ['Compacto', 316], colunas: ['Colunas', 480] };
+const TEMAS = { titans: 'Titans', noite: 'Escuro', claro: 'Claro', cores: 'Cores dos times', vidro: 'Transparente', meu: 'Minhas cores' };
 const minis = [];
 const comPadrao = () => ({ ...R.configPadrao(), ...estado.config });
 function pintarMinis() {
   if (!$('#dVisual').open) return;
   const c = comPadrao();
   for (const { quadro, k, v } of minis) {
-    const cfg = { ...c, posicao: 'se', tamanho: 100, [k]: v }, larg = FORMATOS[cfg.formato][1] + 40, alt = { caixa: 250, barra: 200, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
+    const cfg = { ...c, posicao: 'se', tamanho: 100, [k]: v }, larg = FORMATOS[cfg.formato][1] + 40 + (cfg.formato === 'tv' ? estado.jogo.parciais.length * 54 : 0), alt = { tv: 250, caixa: 250, barra: 200, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
     const e = Math.min(d.clientWidth / larg, d.clientHeight / alt);
     quadro.style.transform = `translate(${(d.clientWidth - larg * e) / 2 - 36 * e}px,${(d.clientHeight - alt * e) / 2 - 28 * e}px) scale(${e})`;
     quadro.contentWindow?.postMessage({ placarVolei: { ...estado, config: cfg, tela: { placar: true } } }, '*');
@@ -469,7 +512,13 @@ $('#fConfig').addEventListener('input', async ev => {
   if (numero && (!i.value || !i.checkValidity())) return;
   mudar({ config: { ...estado.config, [k]: numero ? Number(i.value) : i.value } });
 });
-$('#fTimes').addEventListener('click', ev => { const t = ev.target.dataset.tira; if (t) { mudarTime(t, { logo: '' }); $(`[data-t=${t}][data-k=logo]`).value = ''; tiras(); } });
+$('#fTimes').addEventListener('click', ev => {
+  const tt = ev.target.dataset.titans;
+  if (tt) { mudarTime(tt, { nome: 'Titans', curto: '', cor: '#de1b1b', txt: '#ffffff', logo: ESCUDO });
+    /* o vermelho de fábrica do outro time se confundiria com o do Titans */
+    const o = R.outro(tt); if (estado.config.times[o].cor === '#d6322b') mudarTime(o, { cor: '#f2b705', txt: R.corDoTexto('#f2b705') });
+    preencherConfig(); return; }
+  const t = ev.target.dataset.tira; if (t) { mudarTime(t, { logo: '' }); $(`[data-t=${t}][data-k=logo]`).value = ''; tiras(); } });
 $('#fConfig').onsubmit = ev => { ev.preventDefault(); $('#dConfig').close(); };
 async function reduzir(arq) {
   const url = URL.createObjectURL(arq), img = new Image(); img.src = url; await img.decode();
@@ -481,7 +530,9 @@ async function reduzir(arq) {
 
 $('#abrirAcerto').onclick = () => {
   const p = R.calcular(estado.jogo, estado.config).pts;
-  for (const t of ['a', 'b']) $(`[data-nome=${t}]`).textContent = nome(t);
+  for (const s of $$('[data-nome]')) s.textContent = nome(s.dataset.nome);
+  for (const [i, t] of [['#tpA', 'a'], ['#tpB', 'b']]) { $(i).max = estado.config.temposPorSet; $(i).value = estado.jogo.tempos[t]; }
+  $('#tpA').closest('fieldset').hidden = estado.jogo.fim;
   $('#acA').value = p.a; $('#acB').value = p.b; $('#acA').closest('fieldset').hidden = estado.jogo.fim;
   $('#acParciais').innerHTML = estado.jogo.parciais.map((s, i) => `<fieldset><legend>${i + 1}º set, encerrado</legend><div class="duas">${['a', 'b'].map(t => `<label><span></span><input type="number" min="0" max="99" required value="${s[t]}"></label>`).join('')}</div></fieldset>`).join('');
   $$('#acParciais span').forEach((s, i) => { s.textContent = nome(i % 2 ? 'b' : 'a'); });
@@ -492,6 +543,8 @@ $('#fAcerto').onsubmit = ev => {
   let j = estado.jogo; const p = R.calcular(j, estado.config).pts, a = +$('#acA').value, b = +$('#acB').value, v = $$('#acParciais input').map(i => +i.value);
   for (let i = 0; i < v.length; i += 2) if (v[i] === v[i + 1]) return recado('Um set encerrado não pode ficar empatado.');
   if (!j.fim && (a !== p.a || b !== p.b)) j = R.acertar(j, a, b);
+  const ta = +$('#tpA').value, tb = +$('#tpB').value;
+  if (!j.fim && (ta !== j.tempos.a || tb !== j.tempos.b)) j = { ...j, tempos: { a: ta, b: tb } };
   j.parciais.forEach((s, i) => { if (s.a !== v[2 * i] || s.b !== v[2 * i + 1]) j = R.editarParcial(j, i, v[2 * i], v[2 * i + 1], estado.config); });
   jogo(j); $('#dAcerto').close();
 };

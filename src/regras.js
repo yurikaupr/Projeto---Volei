@@ -8,7 +8,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'se', formato: 'caixa', tema: 'noite', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
+    evento: '', local: '', posicao: 'se', formato: 'tv', tema: 'titans', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -54,6 +54,15 @@ const Regras = (() => {
     if (j.tempos[t] >= c.temposPorSet) return j;
     return { ...j, tempos: { ...j.tempos, [t]: j.tempos[t] + 1 }, tempo: { t, ate: agora + c.segTempo * 1000 } };
   }
+  /* Correções do pedido de tempo em andamento. */
+  const reiniciarTempo = (j, c, agora) => (j.tempo ? { ...j, tempo: { ...j.tempo, ate: agora + c.segTempo * 1000 } } : j);
+  const pararTempo = j => (j.tempo ? { ...j, tempo: null } : j);
+  const cancelarTempo = j => (j.tempo ? { ...j, tempo: null, tempos: { ...j.tempos, [j.tempo.t]: Math.max(0, j.tempos[j.tempo.t] - 1) } } : j);
+  function trocarTempo(j, c) {
+    if (!j.tempo || j.tempos[outro(j.tempo.t)] >= c.temposPorSet) return j;
+    const t = j.tempo.t, o = outro(t);
+    return { ...j, tempo: { ...j.tempo, t: o }, tempos: { [t]: Math.max(0, j.tempos[t] - 1), [o]: j.tempos[o] + 1 } };
+  }
   function encerrarSet(j, c) {
     const p = pontos(j);
     if (j.fim || p.a === p.b) return j;
@@ -81,6 +90,6 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, encerrarSet, editarParcial, corDoTexto, contraste, paleta };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;

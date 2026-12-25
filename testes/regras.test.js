@@ -48,3 +48,11 @@ test('cores próprias deixam o texto sempre legível', () => {
     for (const [x, y] of [['--giz', '--tinta'], ['--giz', '--tinta-2'], ['--cinza', '--tinta-2'], ['--ptsT', '--ptsF'], ['--realce', '--tinta']]) assert.ok(R.contraste(p[x], p[y]) >= 4.2, `${f} ${d} ${x}/${y} ${R.contraste(p[x], p[y])}`);
   }
 });
+test('corrigir pedido de tempo', () => {
+  const j = R.pedirTempo(R.novoJogo(), 'a', c, 1000);
+  assert.deepEqual(R.cancelarTempo(j).tempos, { a: 0, b: 0 }); assert.equal(R.cancelarTempo(j).tempo, null);
+  const o = R.trocarTempo(j, c); assert.deepEqual(o.tempos, { a: 0, b: 1 }); assert.deepEqual(o.tempo, { t: 'b', ate: 31000 });
+  assert.equal(R.reiniciarTempo(j, c, 9000).tempo.ate, 39000);
+  assert.deepEqual(R.pararTempo(j).tempos, { a: 1, b: 0 });
+  assert.equal(R.trocarTempo({ ...j, tempos: { a: 1, b: 2 } }, c).tempo.t, 'a');
+});
