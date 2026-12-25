@@ -52,9 +52,8 @@ class ConexaoOBS {
   }
   paraPaineis(msg) { return this.pedir('BroadcastCustomEvent', { eventData: { placarVolei: JSON.stringify(msg) } }); }
 
-  /* Cria (ou conserta) a fonte de navegador na cena atual, ocupando a tela toda. */
-  async criarFonte(ajustes) {
-    const nome = 'Placar de vôlei';
+  /* Cria (ou conserta) uma fonte de navegador na cena atual, ocupando a tela toda. */
+  async criarFonte(nome, ajustes, visivel = true) {
     const { sceneName: cena } = await this.pedir('GetCurrentProgramScene');
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'browser_source' });
     let item;
@@ -62,7 +61,7 @@ class ConexaoOBS {
       await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
       try { item = (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: nome })).sceneItemId; }
       catch { item = (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId; }
-    } else item = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes })).sceneItemId;
+    } else item = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes, sceneItemEnabled: visivel })).sceneItemId;
     const { baseWidth, baseHeight } = await this.pedir('GetVideoSettings');
     await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: item, sceneItemTransform: {
       positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
