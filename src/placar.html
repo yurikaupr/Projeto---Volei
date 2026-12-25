@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Placar de vôlei: tela do OBS</title>
 <style>/*FONTE*/</style>
+<style>/*FONTE-TITANS*/</style>
 <style>
 /* Desenhado para 1920x1080. Fundo transparente: só os elementos aparecem no vídeo. */
 :root{
@@ -25,6 +26,16 @@ body[data-tema=claro]{--tinta:#dfe5ee;--tinta-2:#fff;--linha:#b9c3d3;--giz:#0c14
 body[data-tema=vidro]{--tinta:rgb(12 20 36/.86);--tinta-2:rgb(12 20 36/.68);--ptsT:#0c1424}
 body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha .nome{color:var(--txt)}
 body[data-cantos=redondos]{--raio:16px}
+/* Titans: azul, vermelho e branco chapados, prata de apoio, Barlow Condensed e o canto cortado do escudo */
+body[data-tema=titans]{--tinta:#0a2752;--tinta-2:#0e336b;--linha:#5f7dab;--giz:#fff;--cinza:#c3c3c3;--ptsF:#fff;--ptsT:#0e336b;--realce:#fff;--corte:16px;font-family:"Titans","Placar",sans-serif;letter-spacing:.01em}
+body[data-tema=titans] :is(.topo,#seq header,#parciais header,#abertura footer){background:#de1b1b;color:#fff;border-bottom:3px solid #fff}
+body[data-tema=titans] #abertura footer{border-bottom:0;border-top:4px solid #fff}
+body[data-tema=titans] :is(.topo span,#parciais header span,#abertura footer span){color:#fff}
+body[data-tema=titans] .sets{background:#c3c3c3;color:#0e336b} body[data-tema=titans] .f-colunas .sets::before{color:#0e336b}
+body[data-tema=titans] #alerta>div{background:#de1b1b;color:#fff;border-top:3px solid #fff}
+body[data-tema=titans] .faixa li b{box-shadow:inset 0 0 0 2px rgb(255 255 255/.4)} body[data-tema=titans] .faixa li.ultimo b{box-shadow:0 0 0 4px #fff}
+body[data-tema=titans]:not([data-cantos=redondos]) :is(#placar,.cartao){clip-path:polygon(0 var(--corte),calc(var(--corte)*.75) 0,calc(100% - var(--corte)*.75) 0,100% var(--corte),100% 100%,0 100%)}
+body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
 
 /* ---------- placar ---------- */
 #placar{position:absolute;width:max-content;border-radius:var(--raio,0);overflow:hidden;transition:transform .6s var(--curva),opacity .4s}
@@ -57,6 +68,16 @@ body[data-cantos=redondos]{--raio:16px}
 .aba>div{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:26px;font-weight:800}
 .aba.on{height:44px}
 #alerta>div{background:var(--bola);color:var(--bolaT,#0c1424)}
+
+/* formato TV: os sets já jogados aparecem em colunas antes dos pontos */
+.parc{display:none}
+.f-tv .linha{grid-template-columns:12px 64px 230px 34px 52px auto 88px} .f-tv .linha.semlogo{grid-template-columns:12px 12px 282px 34px 52px auto 88px}
+.f-tv .parc{grid-column:6;height:100%;display:flex;border-left:2px solid var(--tinta)}
+.parc span{width:52px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--cinza)}
+.parc span+span{border-left:2px solid var(--tinta)}
+.parc span.g{color:var(--giz);font-weight:900}
+.f-tv .pts{grid-column:7}
+.f-tv .parc:empty{border:0}
 
 /* formato barra: uma linha só, com os pontos no meio */
 #placar.f-barra{display:grid;grid-template-columns:1fr 1fr}
@@ -142,8 +163,8 @@ body[data-so=tempo]>#placar{visibility:hidden}
 <body>
 <section id="placar" class="se fora semlogo">
   <div class="topo"><span id="evento" class="corta"></span><span id="rotuloSet"></span></div>
-  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
-  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
+  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
+  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div id="alerta" class="aba"><div></div></div>
 </section>
 
@@ -197,6 +218,8 @@ function desenhar() {
     const l = $('.linha.' + t);
     txt($('.nome', l), time.curto || time.nome);
     txt($('.sets', l), calc.sets[t]);
+    const o = Regras.outro(t), feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
+    $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x[t]; if (x[t] > x[o]) c.className = 'g'; return c; }));
     $('.saque', l).classList.toggle('on', calc.saque === t);
     const cx = $('.pts', l), novo = String(calc.pts[t]);
     if (cx.textContent !== novo) {
@@ -218,12 +241,13 @@ function desenhar() {
   const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
   txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
   const p = $('#placar'), pos = config.posicao || 'se';
-  p.className = `${pos} f-${config.formato || 'caixa'}${tela.placar ? '' : ' fora'}`;
-  Object.assign(document.body.dataset, { tema: config.tema || 'noite', cantos: config.cantos || 'retos' });
+  p.className = `${pos} f-${config.formato || 'tv'}${tela.placar ? '' : ' fora'}`;
+  Object.assign(document.body.dataset, { tema: config.tema || 'titans', cantos: config.cantos || 'retos' });
   document.body.removeAttribute('style');
   if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
   raiz.setProperty('--tam', (config.tamanho || 100) / 100);
-  raiz.setProperty('--bola', config.destaque || '#ffd21f'); raiz.setProperty('--bolaT', Regras.corDoTexto(config.destaque || '#ffd21f'));
+  const destaque = (config.tema || 'titans') === 'titans' ? '#ffffff' : config.destaque || '#ffd21f';
+  raiz.setProperty('--bola', destaque); raiz.setProperty('--bolaT', Regras.corDoTexto(destaque));
 
   const al = $('#alerta'); al.classList.toggle('on', !!calc.alerta);
   if (calc.alerta) txt(al.firstElementChild, calc.alerta);
@@ -281,7 +305,7 @@ function relogio() {
   const dist = `${Math.round(48 + (caixa.offsetHeight - $('#alerta').offsetHeight + alerta) * tam + 12)}px`, emBaixo = ['ie', 'id', 'cb'].includes(config.posicao);
   tEl.style.width = `${config.formato === 'barra' ? 500 : caixa.offsetWidth || 500}px`; tEl.style.fontSize = config.formato === 'compacto' ? '22px' : '';
   tEl.style.top = emBaixo ? 'auto' : dist; tEl.style.bottom = emBaixo ? dist : 'auto';
-  const mostra = falta > 0 && tela.tempo !== false;
+  const mostra = falta > 0 && tela.tempo !== false && !tela.abertura;
   tEl.className = `${config.posicao || 'se'} ${t ? t.t : tEl.dataset.t || 'a'}${mostra ? ' on' : ''}`;
   if (mostra) {
     tEl.dataset.t = t.t;
