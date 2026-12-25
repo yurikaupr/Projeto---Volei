@@ -56,3 +56,13 @@ test('corrigir pedido de tempo', () => {
   assert.deepEqual(R.pararTempo(j).tempos, { a: 1, b: 0 });
   assert.equal(R.trocarTempo({ ...j, tempos: { a: 1, b: 2 } }, c).tempo.t, 'a');
 });
+test('corrigir depois do fim do jogo', () => {
+  const c3 = { ...c, maxSets: 3 };
+  let j = R.encerrarSet(marcar(R.novoJogo(), 'a'.repeat(25)), c3); j = R.encerrarSet(marcar(j, 'b'.repeat(21) + 'a'.repeat(25)), c3);
+  assert.equal(j.fim, true);
+  assert.deepEqual(R.calcular(R.editarParcial(j, 1, 25, 23, c3), c3).pts, { a: 25, b: 23 });
+  assert.deepEqual(R.calcular(R.editarParcial(j, 0, 25, 9, c3), c3).pts, { a: 25, b: 21 });
+  const r = R.reabrir(j); assert.equal(r.fim, false); assert.equal(r.parciais.length, 1);
+  assert.equal(R.calcular(r, c3).setGanho, 'a'); assert.deepEqual(R.encerrarSet(r, c3), j);
+  assert.equal(R.editarParcial(j, 1, 20, 25, c3).fim, false);
+});
