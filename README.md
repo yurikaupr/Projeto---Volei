@@ -16,7 +16,7 @@ A regra só libera quem tem o código do link.
 
 1. Abra o `painel.html` publicado e salve nos favoritos: o endereço guarda o código da sua sala.
 2. Em **Preparar > Colocar o placar no OBS** estão os links.
-3. No OBS, clique em **+** nas Fontes, escolha **Navegador**, cole um dos links e use 1920 x 1080. Pode ser um link para tudo ou um por elemento.
+3. No OBS, clique em **+** nas Fontes, escolha **Navegador**, cole um dos links e use 1920 x 1080. Crie uma fonte para cada bloco.
 4. Quem vai marcar os pontos aponta a câmera do celular para o código em **Preparar > Marcar pontos pelo celular**.
 
 ## Reserva para queda de internet
@@ -31,17 +31,16 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 | --- | --- |
 | ← e → | Ponto do time da esquerda ou da direita |
 | Z | Desfaz a última ação no jogo |
-| S | Mostra ou tira os últimos pontos |
-| P | Mostra ou tira o resultado dos sets |
 
 - As teclas só funcionam com a janela do painel selecionada.
 - A sequência se monta sozinha. Se um ponto foi para o time errado, abra **Corrigir placar** e clique nele.
 - **Preparar > Visual do placar** troca formato (TV, caixa, barra, compacto, colunas), cores, posição, tamanho e cantos. Vale na hora no OBS, com os mesmos links.
-- O painel tem três partes: **Jogo** (pontos, tempo e saque), **Na live** (o que aparece) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
-- O contador de tempo é separado do placar: tem link e botão próprios, e entra sozinho quando um time pede tempo.
+- O painel tem três partes: **Jogo** (pontos, tempo e saque), **Prévia** (como cada bloco fica) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
+- Quem mostra e esconde cada bloco é o OBS, pelo olho ao lado da fonte. A animação de entrada roda toda vez que o bloco aparece.
+- Deixe a fonte do contador de tempo sempre visível: ele só aparece quando um time pede tempo.
 - Clicou no tempo errado? Enquanto não sai o próximo ponto, o painel mostra **Reiniciar contagem**, **Foi do outro time**, **Cancelar o pedido** e **Parar contagem**. Depois disso, corrija em **Corrigir placar > Digitar pontos, tempos e sets**.
 - Quando os times trocarem de quadra, **Trocar lados** inverte só os botões. O painel pergunta no começo de cada set e no meio do set decisivo. A live não muda.
-- Uma pessoa marca no celular enquanto outra escolhe o que aparece no PC, ao mesmo tempo. Só não deixe duas pessoas marcando pontos juntas: um dos pontos pode se perder.
+- Não deixe duas pessoas marcando pontos juntas: um dos pontos pode se perder.
 
 ## Mexer no código
 

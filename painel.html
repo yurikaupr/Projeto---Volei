@@ -39,9 +39,9 @@ main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .preparar{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .preparar section{display:grid;gap:8px;align-content:start}
 .preparar button{text-align:left;min-height:72px}
-.preparar small,.chaves small{display:block;font-size:17px;font-weight:500;color:var(--cinza)}
+.preparar small{display:block;font-size:17px;font-weight:500;color:var(--cinza)}
 .preparar button b{font-weight:500}
-.chaves button[aria-pressed=true] small{color:#46536b}
+
 details{border:1px solid var(--linha);border-radius:8px;padding:0 14px}
 details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-weight:700}
 .lado.invertida .a,#dAcerto .invertida>:first-child{order:2}
@@ -83,17 +83,13 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 #pontos button{flex:none;width:48px;height:48px;padding:0;background:var(--cor);color:var(--txt);border:0;font-size:24px;font-weight:800}
 #corrigir{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 
-.baixo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
-.chaves{display:grid;gap:8px}
-.chaves button{display:flex;gap:12px;justify-content:space-between;align-items:center;min-height:60px;text-align:left}
-.chaves button::after{content:"escondido";color:var(--cinza);font-weight:500}
-.chaves button[aria-pressed=true]{background:var(--giz);color:var(--fundo);border-color:var(--giz)}
-.chaves button[aria-pressed=true]::after{content:"aparecendo";color:#b01212;font-weight:750}
-.chaves button[data-tela=tempo][aria-pressed=true]::after{content:"ligado"}
-.chaves button[data-tela=tempo]:not([aria-pressed=true])::after{content:"desligado"}
-.chaves button[aria-pressed=true] kbd{color:#46536b}
-#moldura{position:relative;aspect-ratio:16/9;overflow:hidden;background:#59687a;border-radius:4px}
-#previa{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
+
+#blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+#blocos article{display:grid;gap:8px;align-content:start;min-width:0}
+#blocos h3{font-size:20px;font-weight:700} #blocos p{font-size:17px;color:var(--cinza)}
+.quadro{position:relative;aspect-ratio:16/9;overflow:hidden;background:#59687a;border-radius:4px}
+.quadro iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
+#blocos h3 span{font-size:16px;font-weight:500;color:var(--cinza)}
 .linhaBt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 
 dialog{margin:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--fundo);color:var(--giz);border:1px solid var(--linha);border-radius:10px;padding:20px}
@@ -135,7 +131,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   #aviso,#avisoLado{flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:19px} #aviso button,#avisoLado button{flex:none;padding:6px 10px}
   main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));gap:10px}
   .barra{gap:8px;margin:-10px -10px 0;padding:8px 10px} .barra h1{font-size:25px} .barra img{width:28px;height:40px} #rede{font-size:17px}
-  .baixo,.preparar{grid-template-columns:minmax(0,1fr);gap:10px}
+  .preparar{grid-template-columns:minmax(0,1fr);gap:10px}
   .consertar{gap:10px} .consertar button{min-height:54px;padding:4px;font-size:19px}
   body.marcar main{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   #abas{position:fixed;inset:auto 0 0;margin:0;z-index:5;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--fundo);border-top:1px solid var(--linha)}
@@ -159,7 +155,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .mais{min-height:clamp(90px,100dvh - 246px,300px);padding:6px 8px} .mais .pts{font-size:clamp(56px,24vh,110px)} .mais small{display:none}
   .acoes{grid-template-columns:1fr 1fr} .consertar button{min-height:44px} .setsde{display:none}
   #abas button{min-height:44px} main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-  .preparar,.chaves{grid-template-columns:1fr 1fr}
+  .preparar{grid-template-columns:1fr 1fr}
 }
 @media (max-width:370px){.barra img{display:none} .acoes button{font-size:15px} .barra h1{font-size:20px} #rede{font-size:15px} .mais small{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -172,7 +168,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <h1 id="titulo">1º set</h1>
     <nav id="abas" aria-label="Partes do painel">
       <button type="button" data-aba="jogo">Jogo</button>
-      <button type="button" data-aba="live">Na live</button>
+      <button type="button" data-aba="live">Prévia</button>
       <button type="button" data-aba="preparar">Preparar</button>
     </nav>
     <span id="rede" role="status"></span>
@@ -202,22 +198,10 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <button id="inverter" type="button">Trocar lados</button>
   </div>
 
-  <div class="baixo" data-parte="live">
-    <section class="bloco">
-      <div class="cab"><h2>O que aparece na live</h2><p>Clique para mostrar ou esconder.</p></div>
-      <div class="chaves">
-        <button data-tela="placar" type="button"><span>Placar<small>Times, sets e pontos</small></span></button>
-        <button data-tela="tempo" type="button"><span>Contador de tempo<small>Entra sozinho quando um time pede tempo</small></span></button>
-        <button data-tela="seq" type="button"><span>Últimos pontos<kbd>tecla S</kbd><small>Quem fez cada ponto, entra pela lateral</small></span></button>
-        <button data-tela="parciais" type="button"><span>Resultado dos sets<kbd>tecla P</kbd><small>Quanto ficou cada set</small></span></button>
-        <button data-tela="abertura" type="button"><span>Abertura<small>Os dois times, para antes do jogo</small></span></button>
-      </div>
-    </section>
-    <section class="bloco previa">
-      <div class="cab"><h2>Como está na live agora</h2></div>
-      <div id="moldura"><iframe id="previa" title="Prévia da tela do OBS" tabindex="-1"></iframe></div>
-    </section>
-  </div>
+  <section class="bloco" data-parte="live">
+    <div class="cab"><h2>Como cada bloco fica na live</h2><p>Aqui é só para ver. Você mostra e esconde no OBS.</p></div>
+    <div id="blocos"></div>
+  </section>
 
   <div class="preparar" data-parte="preparar">
     <section class="bloco"><h2>Antes do jogo</h2>
@@ -270,7 +254,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
 <dialog id="dVisual" aria-labelledby="tVisual">
   <div class="cab"><h2 id="tVisual">Visual do placar</h2><button type="button" data-fechar>Pronto</button></div>
   <form id="fVisual" method="dialog">
-    <p class="dica">Escolheu, já muda na live.</p>
+    <p class="dica">Escolheu, já muda no OBS.</p>
     <fieldset><legend>Formato</legend><div class="modelos" id="mFormato"></div></fieldset>
     <fieldset><legend>Cores</legend><div class="modelos" id="mTema"></div></fieldset>
     <fieldset><legend>Posição e tamanho</legend><div class="duas">
@@ -287,7 +271,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       <div class="duas">
         <label>Entra pela<select data-k="ladoSeq"><option value="dir">Direita</option><option value="esq">Esquerda</option></select></label>
         <label>Quantos pontos mostrar<select data-k="qtdSeq"><option>5</option><option>10</option><option>15</option><option>20</option></select></label>
-        <label>Some sozinho em<select data-k="segSeq"><option value="8">8 segundos</option><option value="12">12 segundos</option><option value="20">20 segundos</option><option value="0">Só quando eu tirar</option></select></label>
+
       </div>
     </fieldset>
     </div></details>
@@ -303,9 +287,8 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <details><summary>Abrir este painel completo em outro aparelho</summary><div class="links" id="linkPainel"></div></details>
   </div>
   <div id="fFontes" class="grupo" data-secao="fontes">
-    <ol><li>Abra o OBS, o programa que faz a live.</li><li>Embaixo, no quadro <b>Fontes</b>, clique em <b>+</b> e escolha <b>Navegador</b>. Clique em OK.</li><li>No campo <b>URL</b>, apague o que estiver escrito e cole um link daqui.</li><li>Ponha largura <b>1920</b> e altura <b>1080</b>, e clique em OK.</li></ol>
-    <fieldset><legend>Mais fácil: um link com tudo</legend><div class="links" id="linkTudo"></div></fieldset>
-    <fieldset><legend>Ou cada parte separada</legend><p class="dica">Repita os passos para cada link. Assim você mexe em cada parte no OBS. Não use junto com o link de cima.</p><div class="links" id="linksObs"></div></fieldset>
+    <ol><li>Abra o OBS, o programa que faz a live.</li><li>Embaixo, no quadro <b>Fontes</b>, clique em <b>+</b> e escolha <b>Navegador</b>. Clique em OK.</li><li>No campo <b>URL</b>, apague o que estiver escrito e cole um link daqui.</li><li>Ponha largura <b>1920</b> e altura <b>1080</b>, e clique em OK.</li><li>Repita para cada bloco. Para mostrar ou esconder, clique no olho ao lado do nome dele no OBS.</li></ol>
+    <div class="links" id="linksObs"></div>
   </div>
   <form id="fObs" data-secao="direto"><fieldset><legend>Ligar direto no OBS deste PC</legend>
     <p id="dicaDireto">Não é obrigatório. Serve para o placar continuar mudando se a internet cair. Faça no PC em que o OBS está aberto.</p>
@@ -313,7 +296,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <label>Senha do servidor<input id="senha" type="password" autocomplete="off"></label>
     <label>Endereço<input id="endereco" autocomplete="off" spellcheck="false"></label>
     <p id="obsMsg" role="status"></p>
-    <div class="linhaBt"><button class="principal">Conectar</button><button id="criarFonte" type="button" disabled>Colocar o placar na cena atual do OBS</button></div>
+    <div class="linhaBt"><button class="principal">Conectar</button><button id="criarFonte" type="button" disabled>Criar os blocos na cena atual do OBS</button></div>
   </fieldset></form></div>
 </dialog>
 
@@ -490,9 +473,8 @@ class ConexaoOBS {
   }
   paraPaineis(msg) { return this.pedir('BroadcastCustomEvent', { eventData: { placarVolei: JSON.stringify(msg) } }); }
 
-  /* Cria (ou conserta) a fonte de navegador na cena atual, ocupando a tela toda. */
-  async criarFonte(ajustes) {
-    const nome = 'Placar de vôlei';
+  /* Cria (ou conserta) uma fonte de navegador na cena atual, ocupando a tela toda. */
+  async criarFonte(nome, ajustes, visivel = true) {
     const { sceneName: cena } = await this.pedir('GetCurrentProgramScene');
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'browser_source' });
     let item;
@@ -500,7 +482,7 @@ class ConexaoOBS {
       await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
       try { item = (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: nome })).sceneItemId; }
       catch { item = (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId; }
-    } else item = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes })).sceneItemId;
+    } else item = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes, sceneItemEnabled: visivel })).sceneItemId;
     const { baseWidth, baseHeight } = await this.pedir('GetVideoSettings');
     await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: item, sceneItemTransform: {
       positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
@@ -2909,7 +2891,7 @@ function mudar(parte, lembrar = true) {
 }
 function guardar() { passado = [...passado.slice(-79), estado.jogo]; gravar('passado', passado); }
 function enviar(mudou) {
-  if (!MARCAR) $('#previa').contentWindow?.postMessage({ placarVolei: estado }, '*');
+  pintarBlocos();
   if (mudou && nuvem) nuvem.enviar();
   if (obs.situacao !== 'conectado') return;
   if (algumaRev()) obs.paraTela({ sala, estado }).catch(falhou);
@@ -2977,7 +2959,7 @@ function oQueDesfaz(antes, depois) {
 }
 const vazio = j => { const { a, b } = R.calcular(j, estado.config).pts; return !a && !b && !j.parciais.length; };
 function desenhar() {
-  const { jogo, config, tela } = estado, c = R.calcular(jogo, config), raiz = document.documentElement.style;
+  const { jogo, config } = estado, c = R.calcular(jogo, config), raiz = document.documentElement.style;
   $('#titulo').textContent = jogo.fim ? 'Fim de jogo' : `${jogo.parciais.length + 1}º set, até ${c.alvo}`;
   $('.quadra').classList.toggle('invertida', invertida);
   const travado = jogo.fim || !!c.setGanho;
@@ -3019,9 +3001,9 @@ function desenhar() {
   if (!c.linha.length) { const p = document.createElement('p'); p.className = 'dica'; p.textContent = c.pts.a + c.pts.b ? 'O placar deste set foi digitado. Os próximos pontos que você marcar aparecem aqui.' : 'Este set ainda não tem pontos.'; caixa.append(p); }
   $('#corrigir').hidden = corrigindo < 0 || jogo.fim;
   if (corrigindo >= 0) $('#corrigir span').textContent = `Ponto ${c.linha[corrigindo].v} de ${nome(c.linha[corrigindo].t)}:`;
-  chaves(tela); emTempo(); pintarMinis();
+  emTempo(); pintarMinis();
 }
-const seqNoAr = t => t.seq && (!t.seqAte || agora() < t.seqAte);
+
 function emTempo() {
   const { tempo, tempos } = estado.jogo, cx = $('#emTempo'); cx.hidden = !tempo; document.body.classList.toggle('comtempo', !!tempo);
   if (!tempo) return;
@@ -3034,8 +3016,39 @@ $('#emTempo').onclick = ev => {
   if (f) jogo(f(estado.jogo));
 };
 const pinos = (tem, total) => `<span class="pinos" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < tem ? ' class="on"' : ''}></i>`).join('')}</span>`;
-function chaves(tela) { for (const b of $$('[data-tela]')) b.setAttribute('aria-pressed', String(b.dataset.tela === 'seq' ? !!seqNoAr(tela) : b.dataset.tela === 'tempo' ? tela.tempo !== false : !!tela[b.dataset.tela])); }
-setInterval(() => { chaves(estado.tela); emTempo(); }, 300);
+setInterval(emTempo, 300);
+
+/* ---------- blocos: cada um é um link próprio, que o OBS mostra ou esconde ---------- */
+const BLOCOS = [
+  { so: 'abertura', titulo: 'Abertura', dica: 'Os dois times, para antes do jogo.', fonte: 'Vôlei: abertura' },
+  { so: 'placar', titulo: 'Placar', dica: 'Times, sets e pontos.', fonte: 'Placar de vôlei', ligado: true },
+  { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe sempre ligado no OBS: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo', ligado: true },
+  { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
+  { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set.', fonte: 'Vôlei: resultado dos sets' },
+];
+/* Antes do jogo ainda não há o que mostrar em alguns blocos: a prévia usa um exemplo e avisa. */
+function exemplo(so, j) {
+  const seg = estado.config.segTempo * 1000;
+  if (so === 'tempo' && !(j.tempo && j.tempo.ate > agora())) return { ...j, tempo: { t: 'a', ate: Math.ceil(Date.now() / seg) * seg } };
+  if (so === 'seq' && !j.seq.length) return { ...j, seq: [...'aababbaaab'] };
+  if (so === 'parciais' && !j.parciais.length) return { ...j, parciais: [{ a: 25, b: 20 }, { a: 22, b: 25 }] };
+  return j;
+}
+function pintarBlocos() {
+  if (MARCAR || document.body.dataset.aba !== 'live') return;
+  for (const { so, quadro, aviso } of BLOCOS) {
+    const j = exemplo(so, estado.jogo); aviso.hidden = j === estado.jogo;
+    quadro.style.transform = `scale(${quadro.parentElement.clientWidth / 1920})`;
+    quadro.contentWindow?.postMessage({ placarVolei: { ...estado, jogo: j } }, '*');
+  }
+}
+function criarBlocos() {
+  for (const b of BLOCOS) {
+    const a = document.createElement('article');
+    a.innerHTML = `<h3>${b.titulo} <span>exemplo</span></h3><div class="quadro"><iframe title="Prévia: ${b.titulo}" tabindex="-1"></iframe></div><p>${b.dica}</p>`;
+    b.quadro = $('iframe', a); b.aviso = $('h3 span', a); b.quadro.src = 'placar.html#so=' + b.so; $('#blocos').append(a);
+  }
+}
 
 /* ---------- ações ---------- */
 const jogo = j => { corrigindo = -1; mudar({ jogo: j }); };
@@ -3062,17 +3075,10 @@ $('#corrigir').onclick = ev => {
   const i = corrigindo; corrigindo = -1;
   if (c === 'trocar') jogo(R.trocarPonto(estado.jogo, i)); else if (c === 'apagar') jogo(R.apagarPonto(estado.jogo, i)); else desenhar();
 };
-function alternar(k) {
-  const t = { ...estado.tela };
-  if (k === 'seq') { const on = !seqNoAr(t); if (on && !R.calcular(estado.jogo, estado.config).linha.length) return recado('Nada para mostrar ainda. A lista de últimos pontos começa no próximo ponto que você marcar.'); t.seq = on; t.seqAte = on && estado.config.segSeq ? agora() + estado.config.segSeq * 1000 : 0; } else t[k] = k === 'tempo' ? t.tempo === false : !t[k];
-  if (t[k] && k !== 'placar' && k !== 'tempo') for (const o of ['seq', 'parciais', 'abertura']) if (o !== k) t[o] = false;
-  mudar({ tela: t });
-}
-for (const b of $$('[data-tela]')) b.onclick = () => alternar(b.dataset.tela);
 $('#inverter').onclick = () => { invertida = !invertida; gravar('invertida', invertida); ladoVisto = quadra(); desenhar(); recado('Lados trocados só neste aparelho. Na live não muda nada.'); };
 addEventListener('keydown', ev => {
   if (document.body.dataset.aba === 'preparar' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || $('dialog[open]') || ev.target.closest('input,select')) return;
-  const f = { ArrowLeft: () => acoes.ponto(invertida ? 'b' : 'a'), ArrowRight: () => acoes.ponto(invertida ? 'a' : 'b'), z: desfazer, s: () => alternar('seq'), p: () => alternar('parciais') }[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
+  const f = { ArrowLeft: () => acoes.ponto(invertida ? 'b' : 'a'), ArrowRight: () => acoes.ponto(invertida ? 'a' : 'b'), z: desfazer }[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
   if (f) { ev.preventDefault(); f(); }
 });
 let tRecado; function recado(m) { const r = $('#recado'); r.textContent = m; r.classList.add('on'); clearTimeout(tRecado); tRecado = setTimeout(() => r.classList.remove('on'), 4000); }
@@ -3194,34 +3200,26 @@ function porLink(caixa, titulo, url) {
 if (NA_WEB && !MARCAR) {
   porLink($('#linkMarcar'), 'Marcar pontos', linkDe('painel.html', { modo: 'marcar' }));
   porLink($('#linkPainel'), 'Painel completo', linkDe('painel.html'));
-  for (const [t, so] of [['Placar', 'placar'], ['Contador de tempo', 'tempo'], ['Últimos pontos', 'seq'], ['Resultado dos sets', 'parciais'], ['Abertura', 'abertura']]) porLink($('#linksObs'), t, linkDe('placar.html', { so }));
-  porLink($('#linkTudo'), 'Placar completo', linkDe('placar.html'));
+  for (const { titulo, so } of BLOCOS) porLink($('#linksObs'), titulo, linkDe('placar.html', { so }));
   const q = qrcode(0, 'M'); q.addData(linkDe('painel.html', { modo: 'marcar' })); q.make(); $('#qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
 }
 /* No celular, a tela não apaga enquanto a página estiver aberta. */
 if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', acordar); addEventListener('click', acordar, { once: true }); acordar(); }
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
-function fonteAjustes() {
-  const u = new URL(linkDe('placar.html')), base = { width: 1920, height: 1080 };
-  if (u.protocol !== 'file:') return { ...base, is_local_file: false, url: u.href };
-  let c = decodeURIComponent(u.pathname); if (/^\/[A-Za-z]:/.test(c)) c = c.slice(1); else if (u.host) c = '//' + u.host + c;
-  return { ...base, is_local_file: true, local_file: c };
-}
+const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', { so }) });
 $('#criarFonte').onclick = async () => {
-  try { if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false); const cena = await obs.criarFonte(fonteAjustes()); $('#obsMsg').textContent = `Pronto: o placar está na cena "${cena}".`; setTimeout(() => enviar(false), 1000); }
+  try { if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false); let cena; for (const { so, fonte, ligado } of BLOCOS) cena = await obs.criarFonte(fonte, fonteAjustes(so), !!ligado); $('#obsMsg').textContent = `Pronto: os blocos estão na cena "${cena}". Mostre ou esconda pelo olho, no OBS.`; setTimeout(() => enviar(false), 1000); }
   catch (e) { $('#obsMsg').textContent = 'Não consegui criar a fonte: ' + e.message; }
 };
 
 /* ---------- abas ---------- */
-function aba(k) { document.body.dataset.aba = k; for (const b of $$('#abas button')) b.setAttribute('aria-current', String(b.dataset.aba === k)); scrollTo(0, 0); }
+function aba(k) { document.body.dataset.aba = k; for (const b of $$('#abas button')) b.setAttribute('aria-current', String(b.dataset.aba === k)); scrollTo(0, 0); if (k === 'live' && !BLOCOS[0].quadro) criarBlocos(); pintarBlocos(); }
 for (const b of $$('#abas button')) b.onclick = () => aba(b.dataset.aba);
 aba('jogo');
 
 /* ---------- início ---------- */
-const ajustar = () => { $('#previa').style.transform = `scale(${$('#moldura').clientWidth / 1920})`; };
-new ResizeObserver(ajustar).observe($('#moldura')); ajustar();
-addEventListener('message', ev => { if (!ev.data?.placarPronto) return; if (ev.source === $('#previa').contentWindow) enviar(false); else pintarMinis(); });
-if (!MARCAR) $('#previa').src = 'placar.html';
+addEventListener('resize', pintarBlocos);
+addEventListener('message', ev => { if (!ev.data?.placarPronto) return; pintarMinis(); pintarBlocos(); });
 desenhar(); situacao('parado');
 if (ler('obs', null)) obs.conectar(ligar.endereco, ligar.senha);
 </script>

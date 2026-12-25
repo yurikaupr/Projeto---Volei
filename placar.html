@@ -157,7 +157,7 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #abertura .lado b.longo{font-size:58px}
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
-/* Um link por elemento: #so=placar, tempo, seq, parciais ou abertura. Sem isso, mostra todos. */
+/* Um link por elemento: #so=placar, tempo, seq, parciais ou abertura. Sem isso, mostra o placar e o contador. */
 body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
 body[data-so=tempo]>#placar{visibility:hidden}
 </style>
@@ -370,7 +370,15 @@ const { sala = '', so = '' } = lerEndereco(), CHAVE = 'placar-volei-tela' + sala
 if (so) document.body.dataset.so = so;
 const PREVIA = window.parent !== window;
 let nuvem = null, desenhado = false,
-  estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: { placar: true } }, seqAntes = '';
+  estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: {} }, seqAntes = '';
+
+/* Quem mostra e esconde é o OBS. Quando a fonte volta a aparecer, a animação de entrada roda de novo. */
+let visivel = true;
+window.addEventListener('obsSourceVisibleChanged', ev => {
+  visivel = !!ev.detail.visible; if (!desenhado) return;
+  if (!visivel) $('#seq').classList.remove('quieto');
+  mostrar();
+});
 
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
    direto pelo OBS, repetido a cada 2 s. Vale sempre a revisão mais nova de cada parte. */
@@ -387,7 +395,7 @@ window.addEventListener('message', ev => { if (ev.source === window.parent && ev
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
-  const { jogo, config, tela } = estado, calc = Regras.calcular(jogo, config), raiz = document.documentElement.style;
+  const { jogo, config } = estado, calc = Regras.calcular(jogo, config), raiz = document.documentElement.style;
   for (const t of ['a', 'b']) {
     const time = config.times[t], M = t.toUpperCase();
     raiz.setProperty('--cor' + M, time.cor); raiz.setProperty('--txt' + M, time.txt);
@@ -417,7 +425,7 @@ function desenhar() {
   const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
   txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
   const p = $('#placar'), pos = config.posicao || 'se';
-  p.className = `${pos} f-${config.formato || 'tv'}${tela.placar ? '' : ' fora'}`;
+  p.className = `${pos} f-${config.formato || 'tv'}${visivel ? '' : ' fora'}`;
   Object.assign(document.body.dataset, { tema: config.tema || 'titans', cantos: config.cantos || 'retos' });
   document.body.removeAttribute('style');
   if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
@@ -463,25 +471,28 @@ function desenhar() {
 
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
   $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
-  $('#parciais').classList.toggle('on', !!tela.parciais);
-  $('#abertura').classList.toggle('on', !!tela.abertura);
-  relogio();
+  relogio(); mostrar();
+}
+function mostrar() {
+  $('#placar').classList.toggle('fora', !visivel);
+  for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', visivel && so === k);
+  /* Sem nenhum ponto marcado no set não há o que listar: a sequência entra no primeiro. */
+  const s = $('#seq'), on = visivel && so === 'seq' && !!estado.jogo.seq.length;
+  if (s.classList.contains('on') !== on) { if (on) { s.classList.remove('quieto'); void s.offsetWidth; } s.classList.toggle('on', on); }
 }
 
-/* O que depende da hora: contagem do tempo e sumiço automático da sequência. */
+/* O que depende da hora: a contagem do tempo. */
 function relogio() {
   if (!desenhado) return;
-  const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, tela, config } = estado;
+  const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, config } = estado;
   const s = $('#seq'), lado = config.ladoSeq === 'esq' ? 'esq' : 'dir';
   if (!s.classList.contains(lado)) { s.classList.remove('esq', 'dir'); s.classList.add(lado); }
-  const on = !!tela.seq && (!tela.seqAte || agora < tela.seqAte);
-  if (s.classList.contains('on') !== on) { if (on) s.classList.remove('quieto'); s.classList.toggle('on', on); }
   const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
   const caixa = $('#placar'), alerta = $('#alerta').classList.contains('on') ? 44 : 0, tam = (config.tamanho || 100) / 100;
   const dist = `${Math.round(48 + (caixa.offsetHeight - $('#alerta').offsetHeight + alerta) * tam + 12)}px`, emBaixo = ['ie', 'id', 'cb'].includes(config.posicao);
   tEl.style.width = `${config.formato === 'barra' ? 500 : caixa.offsetWidth || 500}px`; tEl.style.fontSize = config.formato === 'compacto' ? '22px' : '';
   tEl.style.top = emBaixo ? 'auto' : dist; tEl.style.bottom = emBaixo ? dist : 'auto';
-  const mostra = falta > 0 && tela.tempo !== false && !tela.abertura;
+  const mostra = falta > 0;
   tEl.className = `${config.posicao || 'se'} ${t ? t.t : tEl.dataset.t || 'a'}${mostra ? ' on' : ''}`;
   if (mostra) {
     tEl.dataset.t = t.t;
