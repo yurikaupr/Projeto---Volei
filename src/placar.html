@@ -24,7 +24,6 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 body{--ptsF:var(--giz);--ptsT:var(--tinta);--realce:var(--bola)}
 body[data-tema=claro]{--tinta:#dfe5ee;--tinta-2:#fff;--linha:#b9c3d3;--giz:#0c1424;--cinza:#43516b;--ptsF:#0c1424;--ptsT:#fff;--realce:#0c1424}
 body[data-tema=vidro]{--tinta:rgb(12 20 36/.86);--tinta-2:rgb(12 20 36/.68);--ptsT:#0c1424}
-body[data-tema=cores] .saque{--bola:#fff}
 body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha .nome{color:var(--txt)}
 body[data-cantos=redondos]{--raio:16px}
 /* Titans: azul, vermelho e branco chapados, prata de apoio, Barlow Condensed e o canto cortado do escudo */
@@ -49,18 +48,16 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #placar:is(.ie,.id,.cb).fora{transform:translateY(60px)}
 .topo{display:flex;justify-content:space-between;gap:24px;background:var(--tinta);padding:7px 16px;font-size:22px;font-weight:650;color:var(--cinza)}
 #evento{max-width:330px} #rotuloSet{color:var(--giz)}
-.linha{display:grid;grid-template-columns:12px 64px 250px 34px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
+.linha{display:grid;grid-template-columns:12px 64px 284px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
 .linha>*{grid-row:1}
 .linha+.linha{border-top:2px solid var(--tinta)}
 .linha .cor{background:var(--cor);height:100%}
 .logo{width:46px;height:46px;margin-left:12px;object-fit:contain}
 .semlogo .logo{display:none}
-.linha.semlogo{grid-template-columns:12px 12px 302px 34px 56px 84px}
+.linha.semlogo{grid-template-columns:12px 12px 336px 56px 84px}
 .linha .nome{grid-column:3;font-size:36px;font-weight:750;padding-left:10px}
-.saque{grid-column:4;width:24px;height:24px;opacity:0;transform:scale(.3);transition:.3s var(--curva)}
-.saque.on{opacity:1;transform:none}
-.sets{grid-column:5;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
-.pts{grid-column:6;height:100%;overflow:hidden;background:var(--ptsF);color:var(--ptsT);font-size:52px;font-weight:850;display:grid;place-items:center}
+.sets{grid-column:4;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
+.pts{grid-column:5;height:100%;overflow:hidden;background:var(--ptsF);color:var(--ptsT);font-size:52px;font-weight:850;display:grid;place-items:center}
 .pts span{display:block;line-height:62px}
 .pts.sobe span{animation:sobe .45s var(--curva)}
 @keyframes sobe{from{transform:translateY(100%)}to{transform:none}}
@@ -72,12 +69,12 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 
 /* formato TV: os sets já jogados aparecem em colunas antes dos pontos */
 .parc{display:none}
-.f-tv .linha{grid-template-columns:12px 64px 230px 34px 52px auto 88px} .f-tv .linha.semlogo{grid-template-columns:12px 12px 282px 34px 52px auto 88px}
-.f-tv .parc{grid-column:6;height:100%;display:flex;border-left:2px solid var(--tinta)}
+.f-tv .linha{grid-template-columns:12px 64px 264px 52px auto 88px} .f-tv .linha.semlogo{grid-template-columns:12px 12px 316px 52px auto 88px}
+.f-tv .parc{grid-column:5;height:100%;display:flex;border-left:2px solid var(--tinta)}
 .parc span{width:52px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--cinza)}
 .parc span+span{border-left:2px solid var(--tinta)}
 .parc span.g{color:var(--giz);font-weight:900}
-.f-tv .pts{grid-column:7}
+.f-tv .pts{grid-column:6}
 .f-tv .parc:empty{border:0}
 
 /* formato barra: uma linha só, com os pontos no meio */
@@ -85,13 +82,13 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .f-barra :is(.topo,.aba){grid-column:1/-1}
 .f-barra .linha{height:72px} .f-barra .pts span{line-height:72px} .f-barra .linha+.linha{border-top:0;border-left:4px solid var(--tinta)}
 .f-barra .linha .pts{font-size:58px}
-.f-barra .linha.b{grid-template-columns:84px 56px 34px 250px 64px 12px} .f-barra .linha.b.semlogo{grid-template-columns:84px 56px 34px 302px 12px 12px}
-.f-barra .b .pts{grid-column:1} .f-barra .b .sets{grid-column:2} .f-barra .b .saque{grid-column:3;margin-left:10px} .f-barra .b .nome{grid-column:4;text-align:right;padding:0 10px 0 0} .f-barra .b .logo{grid-column:5;margin-left:6px} .f-barra .b .cor{grid-column:6}
+.f-barra .linha.b{grid-template-columns:84px 56px 284px 64px 12px} .f-barra .linha.b.semlogo{grid-template-columns:84px 56px 336px 12px 12px}
+.f-barra .b .pts{grid-column:1} .f-barra .b .sets{grid-column:2} .f-barra .b .nome{grid-column:3;text-align:right;padding:0 10px 0 0} .f-barra .b .logo{grid-column:4;margin-left:6px} .f-barra .b .cor{grid-column:5}
 .f-barra #alerta>div{justify-content:center}
 
 /* formato compacto: só o essencial */
 .f-compacto .topo,.f-compacto .logo{display:none}
-.f-compacto .linha,.f-compacto .linha.semlogo{height:50px;grid-template-columns:10px 0 170px 30px 40px 66px}
+.f-compacto .linha,.f-compacto .linha.semlogo{height:50px;grid-template-columns:10px 0 200px 40px 66px}
 .f-compacto .linha .nome{font-size:29px} .f-compacto .sets{font-size:28px} .f-compacto .pts{font-size:42px} .f-compacto .pts span{line-height:50px}
 .f-compacto .aba>div{font-size:21px;padding:0 10px}
 
@@ -104,7 +101,6 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .f-colunas .linha .cor{width:100%;height:10px;flex:none}
 .f-colunas .linha .logo{width:84px;height:84px;margin:12px 0 0}
 .f-colunas .linha .nome{width:100%;text-align:center;padding:8px 12px;font-size:32px}
-.f-colunas .saque{position:absolute;right:10px;top:20px}
 .f-colunas .pts{width:100%;height:112px;font-size:104px} .f-colunas .pts span{line-height:112px}
 .f-colunas .sets{order:2;width:100%;height:44px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:28px} .f-colunas .sets::before{content:"Sets";color:var(--cinza)}
 
@@ -164,8 +160,8 @@ body[data-so=tempo]>#placar{visibility:hidden}
 <body>
 <section id="placar" class="se fora semlogo">
   <div class="topo"><span id="evento" class="corta"></span><span id="rotuloSet"></span></div>
-  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
-  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
+  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
+  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div id="alerta" class="aba"><div></div></div>
 </section>
 
@@ -183,8 +179,6 @@ body[data-so=tempo]>#placar{visibility:hidden}
   <div class="duelo"><div class="lado a"><img class="logo" alt=""><b></b></div><div class="lado b"><img class="logo" alt=""><b></b></div></div>
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
 </section>
-
-<svg width="0" height="0" style="position:absolute"><symbol id="bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" style="fill:var(--bola)" stroke="#0c1424" stroke-width="1.5"/><g fill="none" stroke="#0c1424" stroke-width="1.7"><path d="M12 12C11 7 13 3 17 2.5M12 12c4.500-1.500 8.500 0 10.500 3M12 12c-3.500 3-4 7-2 11M8 1.800C6 5 6.500 9 12 12M22.500 9c-4-1.500-7.500-.5-10.500 3M3 18c3.500.5 7-2 9-6"/></g></symbol></svg>
 
 <script>/*REGRAS*/</script>
 <script>/*NUVEM*/</script>
@@ -229,7 +223,6 @@ function desenhar() {
     txt($('.sets', l), calc.sets[t]);
     const o = Regras.outro(t), feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
     $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x[t]; if (x[t] > x[o]) c.className = 'g'; return c; }));
-    $('.saque', l).classList.toggle('on', calc.saque === t);
     const cx = $('.pts', l), novo = String(calc.pts[t]);
     if (cx.textContent !== novo) {
       const subiu = cx.textContent !== '' && +novo > +cx.textContent;

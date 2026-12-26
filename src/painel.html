@@ -43,9 +43,8 @@ main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 
 details{border:1px solid var(--linha);border-radius:8px;padding:0 14px}
 details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-weight:700}
-.lado.invertida .a,#dAcerto .invertida>:first-child{order:2}
+#dAcerto .invertida>:first-child{order:2}
 #dAcerto .linhaBt{position:sticky;bottom:-20px;background:var(--fundo);padding:10px 0;margin:0}
-.cheio{background:var(--cor)!important;color:var(--txt);min-height:60px}
 #dObs ol{padding-left:24px;display:grid;gap:6px}
 
 /* os dois times: a metade inteira é o botão de ponto */
@@ -59,9 +58,9 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 .mais .meio img{width:clamp(48px,9vw,120px);height:clamp(48px,9vw,120px);object-fit:contain}
 .mais .pts{font-size:170px;line-height:1;font-weight:900}
 .mais small{font-size:19px;font-weight:650}
-.acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
 .acoes button{padding:8px}
-.acoes button.on{border-color:var(--bola);box-shadow:inset 0 0 0 1px var(--bola)}
+.acoes .sinal{font-size:40px!important;line-height:1;font-weight:900;min-height:60px;padding:0}
 .setsde{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;color:var(--cinza)} .setsde b{color:var(--giz);font-size:24px;font-weight:900}
 .pinos{display:inline-flex;gap:5px} .pinos i{width:14px;height:14px;border:2px solid var(--cinza)} .pinos i.on{background:var(--giz);border-color:var(--giz)}
 .setsde .pinos i{width:22px;height:12px}
@@ -140,19 +139,19 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .mais .nome{font-size:28px} .mais .meio{flex-direction:column;gap:8px} .mais .meio img{width:72px;height:72px} .mais .pts{font-size:clamp(84px,32vw,180px)} .mais small{font-size:17px}
 }
 @media (max-width:820px),(max-height:500px){body.comtempo .mais{min-height:clamp(96px,100dvh - var(--resto) - 170px,520px)} body.comtempo .mais .meio img{display:none} #emTempo{padding:10px 12px}}
-@media (max-width:820px) and (max-height:740px),(max-height:500px){body:is(.comtempo,.comaviso) .acoes{display:none}}
+@media (max-width:820px) and (max-height:740px),(max-height:500px){body.comtempo .acoes,body.comaviso .acoes .tempo{display:none}}
 @media (max-height:500px){body.comtempo .consertar{display:none} #emTempo p{font-size:20px} #emTempo div{grid-template-columns:1fr 1fr 1fr 1fr}}
 @media (max-height:680px){.mais .meio img{display:none!important}}
 @media (max-width:560px){
   #emTempo div{display:grid;grid-template-columns:1fr 1fr;width:100%} #emTempo button{padding:4px;font-size:18px}
   .acoes button{padding:4px;font-size:17px;letter-spacing:0} .barra button{padding:8px 12px}
-  .acoes{grid-template-columns:minmax(0,1fr)}
-  .duas{grid-template-columns:minmax(0,1fr)} .duas.lado{grid-template-columns:1fr 1fr}
+  .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1}
+  .duas{grid-template-columns:minmax(0,1fr)}
   dialog{padding:14px} dialog .cab{top:-14px}
 }
 @media (max-height:500px){
   .mais{min-height:clamp(90px,100dvh - 246px,300px);padding:6px 8px} .mais .pts{font-size:clamp(56px,24vh,110px)} .mais small{display:none}
-  .acoes{grid-template-columns:1fr 1fr} .consertar button{min-height:44px} .setsde{display:none}
+  .acoes{grid-template-columns:1fr 1fr 1.6fr} .acoes .tempo{grid-column:auto} .acoes .sinal{min-height:44px} .consertar button{min-height:44px} .setsde{display:none}
   #abas button{min-height:44px} main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .preparar{grid-template-columns:1fr 1fr}
 }
@@ -221,7 +220,6 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   <div class="cab"><h2 id="tCorrigir">O que você quer corrigir?</h2><button type="button" data-fechar>Fechar</button></div>
   <div class="grupo">
     <fieldset id="cFim"><legend>O jogo já terminou</legend><p>Para mexer nos pontos, volte para o último set. Depois é só encerrar o jogo de novo.</p><button type="button" id="reabrir">Voltar ao último set</button></fieldset>
-    <fieldset data-emjogo><legend>Tirar um ponto</legend><div class="duas lado"><button type="button" class="cheio a" data-menos="a"></button><button type="button" class="cheio b" data-menos="b"></button></div></fieldset>
     <fieldset data-emjogo><legend>Um ponto foi para o time errado</legend>
       <p class="dica" id="dicaPontos">Os pontos marcados neste set, do primeiro ao último. O número é quanto o time tinha depois do ponto. Toque no que está errado.</p>
       <div id="pontos"></div>
@@ -263,7 +261,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <details><summary>Mais opções</summary><div class="grupo">
     <fieldset><legend>Acabamento</legend><div class="duas">
       <label>Cantos<select data-k="cantos"><option value="retos">Retos</option><option value="redondos">Arredondados</option></select></label>
-      <label>Cor de destaque (bola do saque e set point)<input data-k="destaque" type="color"></label>
+      <label>Cor de destaque (set point e último ponto)<input data-k="destaque" type="color"></label>
       <label>Cor de fundo (em Minhas cores)<input data-k="fundo" type="color"></label>
     </div></fieldset>
     <fieldset><legend>Últimos pontos</legend>
@@ -393,7 +391,7 @@ function situacao(s) {
 /* ---------- desenho ---------- */
 for (const m of $$('.metade')) m.innerHTML = `<div class="setsde"></div>
   <button class="mais" type="button" data-f="ponto"><span class="nome"></span><span class="meio"><img alt="" hidden><span class="pts"></span></span><small></small></button>
-  <div class="acoes"><button type="button" data-f="tempo" class="tempo"></button><button type="button" data-f="saque">Saque</button></div>`;
+  <div class="acoes"><button type="button" data-f="menos" class="sinal">−</button><button type="button" data-f="ponto" class="sinal">+</button><button type="button" data-f="tempo" class="tempo"></button></div>`;
 const nome = t => estado.config.times[t].curto || estado.config.times[t].nome;
 
 /* Momento em que os times trocam de quadra: começo de cada set e metade do set decisivo. */
@@ -413,7 +411,7 @@ function oQueDesfaz(antes, depois) {
   if (antes.seq.length < depois.seq.length) return 'Desfazer ponto';
   if (mudou('seq')) return 'Desfazer correção';
   if (mudou('tempos')) return 'Desfazer tempo';
-  return mudou('saqueManual') || mudou('primeiro') ? 'Desfazer saque' : 'Desfazer';
+  return 'Desfazer';
 }
 const vazio = j => { const { a, b } = R.calcular(j, estado.config).pts; return !a && !b && !j.parciais.length; };
 function desenhar() {
@@ -430,9 +428,10 @@ function desenhar() {
     const mais = $('.mais', m); mais.disabled = travado;
     $('small', m).textContent = travado ? 'Set terminado' : matchMedia('(pointer:coarse)').matches ? 'Toque para marcar ponto' : `Clique para marcar ponto (tecla ${esquerda ? '←' : '→'})`;
     mais.setAttribute('aria-label', `Ponto para ${config.times[t].nome}, está com ${c.pts[t]}`);
-    const me = $(`[data-menos=${t}]`); me.textContent = `Tirar 1 de ${nome(t)} (tem ${c.pts[t]})`; me.disabled = jogo.fim || !c.pts[t];
+    const me = $('[data-f=menos]', m), ms = $('.sinal[data-f=ponto]', m); me.disabled = jogo.fim || !c.pts[t]; ms.disabled = travado;
+    me.setAttribute('aria-label', `Tirar um ponto de ${nome(t)}`); ms.setAttribute('aria-label', `Somar um ponto para ${nome(t)}`);
     const tp = $('.tempo', m); tp.setAttribute('aria-label', `Pedir tempo para ${nome(t)}, já pediu ${jogo.tempos[t]} de ${config.temposPorSet}`); tp.innerHTML = `Pedir tempo${config.temposPorSet <= 3 ? pinos(jogo.tempos[t], config.temposPorSet) : ''}`; tp.disabled = travado || jogo.tempos[t] >= config.temposPorSet;
-    const sq = $('[data-f=saque]', m); sq.classList.toggle('on', c.saque === t); sq.textContent = c.saque === t ? 'Está sacando' : 'Colocar para sacar'; sq.disabled = jogo.fim; sq.setAttribute('aria-pressed', c.saque === t);
+
   }
   $('#aviso').hidden = !c.alerta; $('#aviso span').textContent = c.setGanho ? `${nome(c.setGanho)} fechou o set em ${c.pts[c.setGanho]} a ${c.pts[R.outro(c.setGanho)]}` : c.alerta;
   $('#encerrar').hidden = !c.setGanho; $('#denovo').hidden = !jogo.fim || MARCAR;
@@ -445,7 +444,6 @@ function desenhar() {
   document.body.classList.toggle('comaviso', !!c.alerta || !$('#avisoLado').hidden);
   $('#desfazer').disabled = !passado.length;
   $('#desfazer span').textContent = passado.length && vazio(jogo) && !vazio(passado[passado.length - 1]) && passado[passado.length - 1].parciais.length + R.calcular(passado[passado.length - 1], config).linha.length > 1 ? 'Voltar ao jogo anterior' : passado.length ? oQueDesfaz(passado[passado.length - 1], jogo) : 'Desfazer';
-  $('#dCorrigir .lado').classList.toggle('invertida', invertida);
   $('#rTimes').textContent = `${config.times.a.nome} e ${config.times.b.nome}`;
   $('#rRegras').textContent = `${config.maxSets === 1 ? '1 set' : 'Melhor de ' + config.maxSets}, até ${config.pontosSet} pontos`;
   $('#dicaPontos').hidden = !c.linha.length;
@@ -515,9 +513,7 @@ const acoes = {
   ponto(t) { if (travado()) recado('Este set já terminou. Encerre o set ou desfaça o último ponto.'); else jogo(R.ponto(estado.jogo, t)); },
   menos: t => jogo(R.tirarPonto(estado.jogo, t)),
   tempo: t => jogo(R.pedirTempo(estado.jogo, t, estado.config, agora())),
-  saque: t => jogo(R.sacar(estado.jogo, t)),
 };
-for (const b of $$('[data-menos]')) b.onclick = () => acoes.menos(b.dataset.menos);
 $('#abrirCorrigir').onclick = () => { corrigindo = -1; desenhar(); $('#dCorrigir').showModal(); };
 $('.quadra').onclick = ev => { const b = ev.target.closest('[data-f]'); if (b) acoes[b.dataset.f](b.closest('.metade').dataset.t); };
 function desfazer() {
