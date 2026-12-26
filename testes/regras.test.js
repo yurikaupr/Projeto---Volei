@@ -21,21 +21,21 @@ test('quinto set vai até 15 e fecha o jogo', () => {
 });
 test('sequência numera os pontos de cada time e conta o embalo', () => {
   const k = R.calcular(marcar(R.novoJogo(), 'abbb'), c);
-  assert.deepEqual(k.linha.map(x => x.t + x.v), ['a1', 'b1', 'b2', 'b3']); assert.deepEqual(k.embalo, { t: 'b', n: 3 }); assert.equal(k.saque, 'b');
+  assert.deepEqual(k.linha.map(x => x.t + x.v), ['a1', 'b1', 'b2', 'b3']); assert.deepEqual(k.embalo, { t: 'b', n: 3 });
 });
 test('corrigir, tirar e acertar pontos', () => {
   let j = R.trocarPonto(marcar(R.novoJogo(), 'aab'), 0);
   assert.deepEqual(R.calcular(j, c).pts, { a: 1, b: 2 });
   j = R.tirarPonto(j, 'a'); assert.deepEqual(R.calcular(j, c).pts, { a: 0, b: 2 });
-  j = R.acertar(j, 10, 12); assert.deepEqual(R.calcular(j, c).pts, { a: 10, b: 12 }); assert.equal(R.calcular(j, c).saque, 'b');
+  j = R.acertar(j, 10, 12); assert.deepEqual(R.calcular(j, c).pts, { a: 10, b: 12 });
   j = R.tirarPonto(j, 'a'); assert.equal(R.calcular(j, c).pts.a, 9);
 });
 test('tempos: limite por set, zera no set seguinte, some quando sai ponto', () => {
-  let j = R.sacar(R.novoJogo(), 'a');
+  let j = R.novoJogo();
   for (let i = 0; i < 3; i++) j = R.pedirTempo(j, 'a', c, 1000);
   assert.equal(j.tempos.a, 2); assert.equal(j.tempo.ate, 31000);
   j = R.ponto(j, 'a'); assert.equal(j.tempo, null);
-  j = set(j, 24, 0); assert.equal(j.tempos.a, 0); assert.equal(R.calcular(j, c).saque, 'b');
+  j = set(j, 24, 0); assert.equal(j.tempos.a, 0);
 });
 test('corrigir parcial pode reabrir ou encerrar o jogo', () => {
   let j = R.novoJogo(); for (let i = 0; i < 3; i++) j = set(j, 25, 3);

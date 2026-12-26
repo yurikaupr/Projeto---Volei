@@ -1,7 +1,7 @@
 /* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
   const outro = t => (t === 'a' ? 'b' : 'a');
-  const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, primeiro: null, saqueManual: null, tempos: { a: 0, b: 0 }, tempo: null });
+  const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
   const configPadrao = () => ({
     times: {
@@ -35,21 +35,18 @@ const Regras = (() => {
     else for (const t of ['a', 'b']) {
       if (venceu({ ...pts, [t]: pts[t] + 1 }, t, max)) alerta = `${s[t] === precisa(c) - 1 ? 'Match point' : 'Set point'}: ${nome(c, t)}`;
     }
-    const saque = j.fim ? null : j.saqueManual || j.seq[j.seq.length - 1] || j.primeiro;
-    return { pts, sets: s, linha, embalo, alerta, saque, setGanho: j.fim ? null : vencedor, alvo: max };
+    return { pts, sets: s, linha, embalo, alerta, setGanho: j.fim ? null : vencedor, alvo: max };
   }
 
-  const ponto = (j, t) => ({ ...j, seq: [...j.seq, t], saqueManual: null, tempo: null });
+  const ponto = (j, t) => ({ ...j, seq: [...j.seq, t], tempo: null });
   function tirarPonto(j, t) {
     const i = j.seq.lastIndexOf(t);
-    if (i >= 0) return { ...j, seq: j.seq.filter((_, k) => k !== i), saqueManual: null };
+    if (i >= 0) return { ...j, seq: j.seq.filter((_, k) => k !== i) };
     return j.base[t] > 0 ? { ...j, base: { ...j.base, [t]: j.base[t] - 1 } } : j;
   }
-  const trocarPonto = (j, i) => ({ ...j, seq: j.seq.map((t, k) => (k === i ? outro(t) : t)), saqueManual: null });
-  const apagarPonto = (j, i) => ({ ...j, seq: j.seq.filter((_, k) => k !== i), saqueManual: null });
-  const acertar = (j, a, b) => ({ ...j, seq: [], base: { a, b }, saqueManual: calcSaque(j) });
-  const calcSaque = j => j.saqueManual || j.seq[j.seq.length - 1] || j.primeiro;
-  const sacar = (j, t) => (j.seq.length || j.base.a || j.base.b ? { ...j, saqueManual: t } : { ...j, primeiro: t, saqueManual: null });
+  const trocarPonto = (j, i) => ({ ...j, seq: j.seq.map((t, k) => (k === i ? outro(t) : t)) });
+  const apagarPonto = (j, i) => ({ ...j, seq: j.seq.filter((_, k) => k !== i) });
+  const acertar = (j, a, b) => ({ ...j, seq: [], base: { a, b } });
   function pedirTempo(j, t, c, agora) {
     if (j.tempos[t] >= c.temposPorSet) return j;
     return { ...j, tempos: { ...j.tempos, [t]: j.tempos[t] + 1 }, tempo: { t, ate: agora + c.segTempo * 1000 } };
@@ -68,8 +65,7 @@ const Regras = (() => {
     if (j.fim || p.a === p.b) return j;
     const n = { ...j, parciais: [...j.parciais, p], tempo: null }, s = sets(n);
     if (Math.max(s.a, s.b) >= precisa(c)) return { ...n, fim: true };
-    const decisivo = n.parciais.length === c.maxSets - 1;
-    return { ...n, ...setVazio(), primeiro: j.primeiro && !decisivo ? outro(j.primeiro) : null };
+    return { ...n, ...setVazio() };
   }
   /* Volta para o último set, com os pontos que ele tinha, para corrigir depois do fim do jogo. */
   const reabrir = j => (j.fim ? { ...j, fim: false, parciais: j.parciais.slice(0, -1) } : j);
@@ -95,6 +91,6 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, sacar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
