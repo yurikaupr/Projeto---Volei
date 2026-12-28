@@ -110,3 +110,12 @@ const Regras = (() => {
   return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
+
+/* As cenas que o painel cria no OBS e os blocos de cada uma. A tela usa a lista para saber quando sair. */
+const CENAS_OBS = [
+  ['Vôlei 1: abertura', ['abertura']],
+  ['Vôlei 2: placar', ['placar', 'tempo']],
+  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
+  ['Vôlei 4: resultado dos sets', ['placar', 'tempo', 'parciais']],
+  ['Vôlei 5: só a câmera', []],
+];

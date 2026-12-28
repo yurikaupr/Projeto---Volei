@@ -29,9 +29,9 @@ body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha
 body[data-cantos=redondos]{--raio:16px}
 /* Titans: azul, vermelho e branco chapados, prata de apoio, Barlow Condensed e o canto cortado do escudo */
 body[data-tema=titans]{--tinta:#0a2752;--tinta-2:#0e336b;--linha:#5f7dab;--giz:#fff;--cinza:#c3c3c3;--ptsF:#fff;--ptsT:#0e336b;--realce:#fff;--corte:16px;font-family:"Titans","Placar",sans-serif;letter-spacing:.01em}
-body[data-tema=titans] :is(.topo,#seq header,#parciais header,#abertura footer){background:#de1b1b;color:#fff;border-bottom:3px solid #fff}
+body[data-tema=titans] :is(#parciais header,#abertura footer){background:#de1b1b;color:#fff;border-bottom:3px solid #fff}
 body[data-tema=titans] #abertura footer{border-bottom:0;border-top:4px solid #fff}
-body[data-tema=titans] :is(.topo span,#parciais header span,#abertura footer span){color:#fff}
+body[data-tema=titans] :is(#parciais header span,#abertura footer span){color:#fff}
 body[data-tema=titans] .sets{background:#c3c3c3;color:#0e336b} body[data-tema=titans] .f-colunas .sets::before{color:#0e336b}
 body[data-tema=titans] #alerta>div{background:#de1b1b;color:#fff;border-top:3px solid #fff}
 body[data-tema=titans] .faixa li b{box-shadow:inset 0 0 0 2px rgb(255 255 255/.4)} body[data-tema=titans] .faixa li.ultimo b{box-shadow:0 0 0 4px #fff}
@@ -47,8 +47,6 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #placar:is(.se,.sd,.ce){top:48px} #placar:is(.ie,.id,.cb){bottom:48px}
 #placar.fora{opacity:0;transform:translateY(-60px)}
 #placar:is(.ie,.id,.cb).fora{transform:translateY(60px)}
-.topo{display:flex;justify-content:space-between;gap:24px;background:var(--tinta);padding:7px 16px;font-size:22px;font-weight:650;color:var(--cinza)}
-#evento{max-width:330px} #rotuloSet{color:var(--giz)}
 .linha{display:grid;grid-template-columns:12px 64px 284px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
 .linha>*{grid-row:1}
 .linha+.linha{border-top:2px solid var(--tinta)}
@@ -80,7 +78,7 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 
 /* formato barra: uma linha só, com os pontos no meio */
 #placar.f-barra{display:grid;grid-template-columns:1fr 1fr}
-.f-barra :is(.topo,.aba){grid-column:1/-1}
+.f-barra .aba{grid-column:1/-1}
 .f-barra .linha{height:72px} .f-barra .pts span{line-height:72px} .f-barra .linha+.linha{border-top:0;border-left:4px solid var(--tinta)}
 .f-barra .linha .pts{font-size:58px}
 .f-barra .linha.b{grid-template-columns:84px 56px 284px 64px 12px} .f-barra .linha.b.semlogo{grid-template-columns:84px 56px 336px 12px 12px}
@@ -88,15 +86,14 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .f-barra #alerta>div{justify-content:center}
 
 /* formato compacto: só o essencial */
-.f-compacto .topo,.f-compacto .logo{display:none}
+.f-compacto .logo{display:none}
 .f-compacto .linha,.f-compacto .linha.semlogo{height:50px;grid-template-columns:10px 0 200px 40px 66px}
 .f-compacto .linha .nome{font-size:29px} .f-compacto .sets{font-size:28px} .f-compacto .pts{font-size:42px} .f-compacto .pts span{line-height:50px}
 .f-compacto .aba>div{font-size:21px;padding:0 10px}
 
 /* formato colunas: um bloco por time, com o logo em cima */
 #placar.f-colunas{display:grid;grid-template-columns:240px 240px}
-.f-colunas :is(.topo,.aba){grid-column:1/-1}
-.f-colunas #evento{max-width:300px}
+.f-colunas .aba{grid-column:1/-1}
 .f-colunas .linha,.f-colunas .linha.semlogo{position:relative;height:auto;display:flex;flex-direction:column;gap:0}
 .f-colunas .linha+.linha{border-top:0;border-left:2px solid var(--tinta)}
 .f-colunas .linha .cor{width:100%;height:10px;flex:none}
@@ -118,9 +115,8 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .cartao{border-radius:var(--raio,0)} #seq.dir{border-radius:var(--raio,0) 0 0 var(--raio,0)} #seq.esq{border-radius:0 var(--raio,0) var(--raio,0) 0}
 #seq.dir{right:0;transform:translateX(102%)} #seq.esq{left:0;transform:translateX(-102%)}
 #seq.on{transform:none;visibility:visible;transition:transform .8s var(--curva)}
-#seq header{display:flex;justify-content:space-between;gap:40px;padding:12px 24px;font-size:26px;font-weight:700}
-#seq header b{color:var(--realce);font-weight:750}
-.faixa{display:flex;height:70px;background:var(--tinta-2);border-top:2px solid var(--tinta)}
+.faixa{display:flex;height:70px;background:var(--tinta-2)}
+.faixa+.faixa{border-top:2px solid var(--tinta)}
 .faixa .time{width:250px;background:var(--cor);color:var(--txt);font-size:34px;font-weight:750;line-height:70px;padding:0 20px}
 .faixa ol{display:flex;list-style:none;padding:0 10px}
 .faixa li{width:62px;display:grid;place-items:center;font-size:34px;font-weight:800}
@@ -153,14 +149,14 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #abertura .lado b.longo{font-size:58px}
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
-/* Um link por elemento: #so=placar, tempo, seq, parciais ou abertura. Sem isso, mostra o placar e o contador. */
-body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
-body[data-so=tempo]>#placar{visibility:hidden}
+/* Sem #so, um link só com todos os blocos: o painel escolhe quais aparecem. Com #so=placar, tempo, seq, parciais
+   ou abertura, o link mostra sempre aquele bloco e quem esconde é o OBS. O placar fica invisível quando só serve de medida. */
+body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura){display:none}
+body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hidden}
 </style>
 </head>
 <body>
 <section id="placar" class="se fora semlogo">
-  <div class="topo"><span id="evento" class="corta"></span><span id="rotuloSet"></span></div>
   <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div id="alerta" class="aba"><div></div></div>
@@ -169,7 +165,6 @@ body[data-so=tempo]>#placar{visibility:hidden}
 <section id="tempo" class="se a"><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></section>
 
 <section id="seq" class="dir">
-  <header><span id="seqTitulo"></span><b id="seqEmbalo"></b></header>
   <div class="faixa a"><span class="time corta"></span><ol></ol></div>
   <div class="faixa b"><span class="time corta"></span><ol></ol></div>
 </section>
@@ -293,6 +288,15 @@ const Regras = (() => {
   return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
+
+/* As cenas que o painel cria no OBS e os blocos de cada uma. A tela usa a lista para saber quando sair. */
+const CENAS_OBS = [
+  ['Vôlei 1: abertura', ['abertura']],
+  ['Vôlei 2: placar', ['placar', 'tempo']],
+  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
+  ['Vôlei 4: resultado dos sets', ['placar', 'tempo', 'parciais']],
+  ['Vôlei 5: só a câmera', []],
+];
 </script>
 <script>/* Liga painéis e telas em aparelhos diferentes pelo Firebase Realtime Database, usando só a API REST.
    O estado tem três partes independentes (jogo, config, tela), cada uma com sua revisão. Assim uma pessoa
@@ -376,15 +380,29 @@ const { sala = '', so = '' } = lerEndereco(), CHAVE = 'placar-volei-tela' + sala
 if (so) document.body.dataset.so = so;
 const PREVIA = window.parent !== window;
 let nuvem = null, desenhado = false,
-  estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: {} }, seqAntes = '';
+  estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: { placar: true } }, seqAntes = '';
 
-/* Quem mostra e esconde é o OBS. Quando a fonte volta a aparecer, a animação de entrada roda de novo. */
+/* Quando a fonte volta a aparecer no OBS, a animação de entrada roda de novo. */
 let visivel = true;
 window.addEventListener('obsSourceVisibleChanged', ev => {
   visivel = !!ev.detail.visible; if (!desenhado) return;
-  if (!visivel) $('#seq').classList.remove('quieto');
+  if (visivel) saindo = false; else $('#seq').classList.remove('quieto');
   mostrar();
 });
+/* Nas cenas que o painel cria, o bloco sai animado enquanto o OBS troca de cena. */
+let saindo = false, cenaAntes = '';
+const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
+if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (!cenaAntes) trocouCena(c.name); });
+function trocouCena(nome) {
+  if (nome === cenaAntes) return;
+  const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
+  if (!so) return;
+  saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));
+  if (desenhado) { relogio(); mostrar(); }
+}
+/* O painel ligado ao OBS avisa quando a troca começa. O aviso do próprio OBS só chega no fim dela. */
+window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome));
+window.addEventListener('obsSceneChanged', ev => trocouCena(ev.detail.name));
 
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
    direto pelo OBS, repetido a cada 2 s. Vale sempre a revisão mais nova de cada parte. */
@@ -398,6 +416,10 @@ function receber(e) {
 window.addEventListener('placar-volei', ev => { try { const m = JSON.parse(ev.detail.json); if (!sala || m.sala === sala) receber(m.estado); } catch {} });
 window.addEventListener('message', ev => { if (ev.source === window.parent && ev.data && ev.data.placarVolei) receber(ev.data.placarVolei); });
 
+/* 100% já é um placar com cerca de um terço da largura da tela, para dar para ler no celular. */
+const escala = c => (c.tamanho || 100) / 100 * 1.2;
+/* No link único, a abertura ocupa a tela sozinha. */
+const noAr = k => { if (!visivel || saindo) return false; if (so) return so === k; const { tela } = estado; return k === 'abertura' ? !!tela.abertura : !tela.abertura && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
@@ -427,14 +449,12 @@ function desenhar() {
   for (const t of ['a', 'b']) $('.linha.' + t).classList.toggle('semlogo', semLogo || (config.formato === 'barra' && !config.times[t].logo));
   for (const img of document.querySelectorAll('.linha .logo')) img.style.visibility = img.hasAttribute('src') ? '' : 'hidden';
 
-  const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
-  txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
   const p = $('#placar'), pos = config.posicao || 'se';
-  p.className = `${pos} f-${config.formato || 'tv'}${visivel ? '' : ' fora'}`;
+  p.className = `${pos} f-${config.formato || 'tv'}${noAr('placar') || (so && so !== 'placar') ? '' : ' fora'}`;
   Object.assign(document.body.dataset, { tema: config.tema || 'titans', cantos: config.cantos || 'retos' });
   document.body.removeAttribute('style');
   if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
-  raiz.setProperty('--tam', (config.tamanho || 100) / 100);
+  raiz.setProperty('--tam', escala(config));
   const destaque = (config.tema || 'titans') === 'titans' ? '#ffffff' : config.destaque || '#ffd21f';
   raiz.setProperty('--bola', destaque); raiz.setProperty('--bolaT', Regras.corDoTexto(destaque));
 
@@ -443,8 +463,6 @@ function desenhar() {
 
   /* sequência */
   const n = config.qtdSeq || 10, lista = calc.linha.slice(-n);
-  txt($('#seqTitulo'), `Últimos pontos, ${numeroSet}`);
-  txt($('#seqEmbalo'), calc.embalo ? `${config.times[calc.embalo.t].curto || config.times[calc.embalo.t].nome}: ${calc.embalo.n} pontos seguidos` : '');
   const chave = JSON.stringify([jogo.parciais.length, n, calc.linha]);
   if (chave !== seqAntes) {
     const aberta = $('#seq').classList.contains('on');
@@ -479,10 +497,10 @@ function desenhar() {
   relogio(); mostrar();
 }
 function mostrar() {
-  $('#placar').classList.toggle('fora', !visivel);
-  for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', visivel && so === k);
+  $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
+  for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
   /* Sem nenhum ponto marcado no set não há o que listar: a sequência entra no primeiro. */
-  const s = $('#seq'), on = visivel && so === 'seq' && !!estado.jogo.seq.length;
+  const s = $('#seq'), on = noAr('seq') && !!estado.jogo.seq.length;
   if (s.classList.contains('on') !== on) { if (on) { s.classList.remove('quieto'); void s.offsetWidth; } s.classList.toggle('on', on); }
 }
 
@@ -493,11 +511,17 @@ function relogio() {
   const s = $('#seq'), lado = config.ladoSeq === 'esq' ? 'esq' : 'dir';
   if (!s.classList.contains(lado)) { s.classList.remove('esq', 'dir'); s.classList.add(lado); }
   const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
-  const caixa = $('#placar'), alerta = $('#alerta').classList.contains('on') ? 44 : 0, tam = (config.tamanho || 100) / 100;
+  const caixa = $('#placar'), alerta = $('#alerta').classList.contains('on') ? 44 : 0, tam = escala(config);
   const dist = `${Math.round(48 + (caixa.offsetHeight - $('#alerta').offsetHeight + alerta) * tam + 12)}px`, emBaixo = ['ie', 'id', 'cb'].includes(config.posicao);
   tEl.style.width = `${config.formato === 'barra' ? 500 : caixa.offsetWidth || 500}px`; tEl.style.fontSize = config.formato === 'compacto' ? '22px' : '';
   tEl.style.top = emBaixo ? 'auto' : dist; tEl.style.bottom = emBaixo ? dist : 'auto';
-  const mostra = falta > 0;
+  /* Placar embaixo: os blocos que ficariam por cima dele sobem, com folga para o aviso e o contador. */
+  const w = caixa.offsetWidth * tam, x = { ie: 56, id: 1864 - w, cb: 960 - w / 2 }[config.posicao], topo = 48 + (caixa.offsetHeight - $('#alerta').offsetHeight + 44 + 64) * tam + 28;
+  for (const [el, x0] of [[s, lado === 'dir' ? 1920 - s.offsetWidth : 0], [$('#parciais'), 360]]) {
+    const bate = emBaixo && x < x0 + el.offsetWidth && x + w > x0;
+    el.style.bottom = bate ? `${Math.round(Math.min(topo, 1032 - el.offsetHeight))}px` : '';
+  }
+  const mostra = falta > 0 && noAr('tempo');
   tEl.className = `${config.posicao || 'se'} ${t ? t.t : tEl.dataset.t || 'a'}${mostra ? ' on' : ''}`;
   if (mostra) {
     tEl.dataset.t = t.t;

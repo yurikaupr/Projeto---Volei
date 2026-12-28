@@ -16,12 +16,14 @@ class ConexaoOBS {
     ws.onmessage = async ev => {
       const { op, d } = JSON.parse(ev.data);
       if (op === 0) {
-        const id = { rpcVersion: 1, eventSubscriptions: 1 };
+        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 }; /* avisos gerais e de transição */
         if (d.authentication) id.authentication = await this.assinar(d.authentication);
         if (ws === this.ws) ws.send(JSON.stringify({ op: 1, d: id }));
       } else if (op === 2) this.mudar('conectado');
       else if (op === 5 && d.eventType === 'CustomEvent' && d.eventData && d.eventData.placarVolei) {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
+      } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
+        this.cenaAtual().then(nome => this.evento('placar-volei-cena', { nome })).catch(e => console.error(e));
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -47,24 +49,44 @@ class ConexaoOBS {
     });
   }
   /* O estado vai como texto porque o OBS descarta nulos e listas simples dentro de objetos. */
-  paraTela(estado) {
-    return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name: 'placar-volei', event_data: { json: JSON.stringify(estado) } } });
-  }
+  paraTela(estado) { return this.evento('placar-volei', { json: JSON.stringify(estado) }); }
+  evento(event_name, event_data) { return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } }); }
   paraPaineis(msg) { return this.pedir('BroadcastCustomEvent', { eventData: { placarVolei: JSON.stringify(msg) } }); }
 
-  /* Cria (ou conserta) uma fonte de navegador na cena atual, ocupando a tela toda. */
-  async criarFonte(nome, ajustes, visivel = true) {
-    const { sceneName: cena } = await this.pedir('GetCurrentProgramScene');
+  async cenaAtual() { return (await this.pedir('GetCurrentProgramScene')).sceneName; }
+  async item(cena, fonte) {
+    try { return (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: fonte })).sceneItemId; }
+    catch (e) { if (e.codigo === 600) return null; throw e; }
+  }
+  async mostrarItem(cena, id, sim) { await this.pedir('SetSceneItemEnabled', { sceneName: cena, sceneItemId: id, sceneItemEnabled: sim }); }
+  async esconderFonte(cena, nome) { const id = await this.item(cena, nome); if (id !== null) await this.mostrarItem(cena, id, false); }
+
+  /* Põe (ou conserta) uma fonte de navegador na cena, visível e ocupando a tela toda. */
+  async criarFonte(cena, nome, ajustes) {
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'browser_source' });
-    let item;
+    let id;
     if (inputs.some(i => i.inputName === nome)) {
       await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
-      try { item = (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: nome })).sceneItemId; }
-      catch { item = (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId; }
-    } else item = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes, sceneItemEnabled: visivel })).sceneItemId;
+      /* Sem isto a fonte continuaria com a versão antiga da página. */
+      await this.pedir('PressInputPropertiesButton', { inputName: nome, propertyName: 'refreshnocache' });
+      id = await this.item(cena, nome) ?? (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId;
+    } else id = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes })).sceneItemId;
     const { baseWidth, baseHeight } = await this.pedir('GetVideoSettings');
-    await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: item, sceneItemTransform: {
+    await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: id, sceneItemTransform: {
       positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
-    return cena;
+    await this.mostrarItem(cena, id, true);
+  }
+
+  /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.
+     O esmaecer de 0,8 s dá tempo de o bloco sair animado, mesmo que a transição do OBS seja um corte seco. */
+  async criarCena(nome, base) {
+    try {
+      await this.pedir('CreateScene', { sceneName: nome });
+      const { transitions } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
+      if (t) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: t.transitionName, transitionDuration: 800 });
+    } catch (e) { if (e.codigo !== 601) throw e; }
+    if (await this.item(nome, base) !== null) return;
+    const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
+    await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
   }
 }
