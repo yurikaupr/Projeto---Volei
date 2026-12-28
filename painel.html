@@ -578,6 +578,13 @@ class ConexaoOBS {
   async mostrarItem(cena, id, sim) { await this.pedir('SetSceneItemEnabled', { sceneName: cena, sceneItemId: id, sceneItemEnabled: sim }); }
   async esconderFonte(cena, nome) { const id = await this.item(cena, nome); if (id !== null) await this.mostrarItem(cena, id, false); }
 
+  /* Ocupa a tela toda. Refeito a cada montagem: se a resolução do OBS mudar, os itens antigos ficam deslocados. */
+  async encaixar(cena, id) {
+    const { baseWidth, baseHeight } = await this.pedir('GetVideoSettings');
+    await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: id, sceneItemTransform: {
+      positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
+  }
+
   /* Põe (ou conserta) uma fonte de navegador na cena, visível e ocupando a tela toda. */
   async criarFonte(cena, nome, ajustes) {
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'browser_source' });
@@ -588,9 +595,7 @@ class ConexaoOBS {
       await this.pedir('PressInputPropertiesButton', { inputName: nome, propertyName: 'refreshnocache' });
       id = await this.item(cena, nome) ?? (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId;
     } else id = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'browser_source', inputSettings: ajustes })).sceneItemId;
-    const { baseWidth, baseHeight } = await this.pedir('GetVideoSettings');
-    await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: id, sceneItemTransform: {
-      positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
+    await this.encaixar(cena, id);
     await this.mostrarItem(cena, id, true);
   }
 
@@ -635,6 +640,7 @@ class ConexaoOBS {
     const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
     for (const i of sceneItems) if (i.sourceName !== base) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
     if (!sceneItems.some(i => i.sourceName === base)) await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
+    await this.encaixar(nome, await this.item(nome, base));
     const { baseWidth: l, baseHeight: a } = await this.pedir('GetVideoSettings'), { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
     const passos = [[4, 'area'], [16, 'area'], [8, 'bilinear'], [4, 'bilinear'], [1, 'bicubic']];
     for (const [i, [d, sampling]] of passos.entries()) {
@@ -652,9 +658,10 @@ class ConexaoOBS {
       const { transitions } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
       if (t) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: t.transitionName, transitionDuration: 800 });
     } catch (e) { if (e.codigo !== 601) throw e; }
-    if (await this.item(nome, base) !== null) return;
+    const ja = await this.item(nome, base); if (ja !== null) return this.encaixar(nome, ja);
     const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
     await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
+    await this.encaixar(nome, sceneItemId);
   }
 }
 </script>
