@@ -84,6 +84,8 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .f-liga .linha+.linha{border-top:0;border-left:2px solid var(--tinta)}
 .f-liga .cor{grid-column:1} .f-liga .nome{grid-column:2;text-align:center;font-size:35px;padding:0 10px} .f-liga .logo{grid-column:3;margin:auto} .f-liga .sets{grid-column:4;font-size:34px} .f-liga .pts{grid-column:5;font-size:46px} .f-liga .pts span{line-height:54px}
 .f-liga .b .pts{grid-column:1} .f-liga .b .sets{grid-column:2} .f-liga .b .logo{grid-column:3} .f-liga .b .nome{grid-column:4} .f-liga .b .cor{grid-column:5}
+.f-liga .nome.longo{font-size:26px}
+.f-liga .nome.enorme{font-size:21px;white-space:normal;line-height:1;text-wrap:balance}
 .f-liga .aba{grid-row:1;justify-self:end} .f-liga .aba.b{grid-column:2;justify-self:start} .f-liga:not(.ie,.id,.cb) .aba{grid-row:3}
 .f-liga .aba.on{height:36px} .f-liga #alerta>div{height:36px;font-size:25px;padding:0 18px;border:0!important;white-space:nowrap}
 
@@ -152,9 +154,49 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #abertura .lado b.longo{font-size:58px}
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
+/* ---------- apresentação do time: quadra com as camisas numeradas, líbero, reservas e técnico ---------- */
+.esc{position:absolute;inset:0;overflow:hidden;background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
+.esc.on{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--curva)}
+.esc .chao{position:absolute;inset:0;width:1920px;height:1080px}
+.esc .risco{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.esc .topo{position:absolute;left:60px;top:34px;height:150px;width:1310px;display:flex;align-items:center;gap:30px}
+.esc .topo .logo{width:150px;height:150px;margin:0}
+.esc .topo b{font-size:96px;font-weight:900;line-height:1;text-transform:uppercase} .esc .topo b.longo{font-size:66px}
+.jog{position:absolute;width:330px;margin-left:-165px;display:flex;flex-direction:column;align-items:center}
+.camisa{position:relative;width:188px;height:180px;display:grid;place-items:center;color:var(--txt);font-size:84px;font-weight:900}
+.camisa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible} .camisa path{fill:var(--cor);stroke:#fff;stroke-width:6;stroke-linejoin:round}
+.camisa span{position:relative;margin-top:12px}
+.jog .nome{max-width:100%;background:#fff;color:#0c1424;height:52px;line-height:52px;padding:0 20px;font-size:36px;font-weight:900;text-transform:uppercase;margin-top:-6px}
+.jog .nome.longo{font-size:27px} .jog .func{background:var(--tinta);color:var(--giz);height:34px;line-height:34px;padding:0 16px;font-size:23px;font-weight:700}
+.jog.frente{width:228px;margin-left:-114px} .jog.frente .camisa{width:157px;height:150px;font-size:68px} .jog.frente .nome{height:44px;line-height:44px;font-size:30px;padding:0 14px} .jog.frente .nome.longo{font-size:22px} .jog.frente .func{height:30px;line-height:30px;font-size:20px}
+.lado2{position:absolute;right:0;top:0;bottom:0;width:480px;background:var(--tinta);border-left:8px solid var(--cor);padding:44px 40px;display:flex;flex-direction:column;gap:26px}
+.lado2 h3{font-size:28px;font-weight:700;color:var(--cinza);margin-bottom:10px}
+.lado2 .lib{display:flex;align-items:center;gap:18px;font-size:38px;font-weight:900;text-transform:uppercase;height:112px} .lado2 .lib .camisa{flex:none;width:110px;height:105px;font-size:46px;color:var(--cor)} .lado2 .lib .camisa path{fill:var(--txt);stroke:var(--cor)}
+.lado2 ol{list-style:none;display:grid;gap:6px} .lado2 li{height:var(--alt,52px);display:flex;align-items:center;font-size:calc(var(--alt,52px)*.58);font-weight:800;text-transform:uppercase;background:var(--tinta-2)}
+.lado2 li i{flex:none;font-style:normal;width:68px;align-self:stretch;display:grid;place-items:center;background:var(--cor);color:var(--txt);margin-right:16px}
+.lado2 .tec{margin-top:auto} .lado2 .tec b{display:block;font-size:40px;font-weight:900;text-transform:uppercase}
+.esc.on:not(.quieto) .risco{animation:risca .9s .35s ease-out both} .esc.on:not(.quieto) .rede{animation:surge .5s .8s both}
+.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} .esc.on:not(.quieto) .lado2{animation:vemDir .7s 1s var(--curva) both}
+.esc.on:not(.quieto) .jog .camisa{animation:cai .55s calc(1s + var(--n)*.32s) var(--curva) both}
+.esc.on:not(.quieto) .jog :is(.nome,.func){animation:abre .4s calc(1.25s + var(--n)*.32s) var(--curva) both}
+.esc.on:not(.quieto) .lado2 :is(h3,.lib,li,.tec b){animation:vemDir .5s calc(3s + var(--n,0)*.09s) var(--curva) both}
+@keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes surge{from{opacity:0}}
+@keyframes vemEsq{from{opacity:0;transform:translateX(-160px)}} @keyframes vemDir{from{opacity:0;transform:translateX(160px)}}
+@keyframes cai{from{opacity:0;transform:translateY(-90px) scale(.5)}} @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+/* ---------- visual da TV: faixa branca, azul vivo e areia. Fica no fim para valer sobre as partes de cima ---------- */
+body[data-tema=tv]{--tinta:#0b0a5c;--tinta-2:#1c10d8;--linha:#6f68ee;--giz:#fff;--cinza:#d3d1fb;--ptsF:#fff;--ptsT:#1c10d8;--realce:#fff;--areia:#86775a;font-family:"Titans","Placar",sans-serif}
+body[data-tema=tv] :is(.linha .nome,.pts,.sets,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
+body[data-tema=tv] #alerta>div{background:var(--tinta-2);color:#fff;text-transform:uppercase} body[data-tema=tv] #tempo{background:var(--tinta-2);color:#fff;text-transform:uppercase}
+body[data-tema=tv] .f-liga .linha{position:relative;background:#fff} body[data-tema=tv] .f-liga .nome{color:var(--ptsT)} body[data-tema=tv] .f-liga .sets{background:var(--areia);color:#fff}
+body[data-tema=tv] .f-liga .pts{border:solid var(--ptsT);border-width:0 0 0 3px} body[data-tema=tv] .f-liga .linha+.linha{border-left:0}
+body[data-tema=tv] .f-liga .cor{position:absolute;left:0;right:0;bottom:0;height:6px;grid-column:1/4;z-index:1} body[data-tema=tv] .f-liga .b .cor{grid-column:3/6}
+body[data-tema=tv] .faixa .time{background:var(--tinta);color:#fff} body[data-tema=tv] .faixa li{border-top:2px solid var(--linha)} body[data-tema=tv] .faixa+.faixa{border-left:2px solid var(--linha)}
+body[data-tema=tv] .faixa li b{background:none;color:#fff} body[data-tema=tv] .faixa li.atual b{background:#fff;color:var(--ptsT)}
+body[data-tema=tv] #parciais td.t{background:#fff;color:var(--ptsT)} body[data-tema=tv] #parciais td.s{background:#0c0c14;color:#fff} body[data-tema=tv] #parciais tr+tr td{border-top-color:var(--linha)}
+body[data-tema=tv] .esc{--tinta:#07063f;--tinta-2:#0d0b66} body[data-tema=tv] .jog .nome{color:var(--ptsT)} body[data-tema=tv] .jog .func{background:var(--areia)}
 /* Sem #so, um link só com todos os blocos: o painel escolhe quais aparecem. Com #so=placar, tempo, seq, parciais
    ou abertura, o link mostra sempre aquele bloco e quem esconde é o OBS. O placar fica invisível quando só serve de medida. */
-body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura){display:none}
+body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura),body[data-so=escA]>section:not(#escA),body[data-so=escB]>section:not(#escB){display:none}
 body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hidden}
 </style>
 </head>
@@ -179,10 +221,13 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
 </section>
 
+<section id="escA" class="esc a"></section>
+<section id="escB" class="esc b"></section>
+
 <script>/* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
-  /* As posições passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
-  const comoNaTV = c => (!c || c.lugar ? c : { ...c, formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 1 });
+  /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
+  const comoNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -191,7 +236,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'titans', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 1, segSeq: 12,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -286,12 +331,35 @@ const Regras = (() => {
     return { '--tinta': fundo, '--tinta-2': contraste(claro, texto) >= 4.5 ? claro : fundo, '--linha': mistura(fundo, texto, .3), '--giz': texto, '--cinza': contraste(mistura(texto, fundo, .2), claro) >= 4.5 ? mistura(texto, fundo, .2) : texto,
       '--ptsF': texto, '--ptsT': contraste(fundo, texto) >= 4.5 ? fundo : corDoTexto(texto), '--realce': contraste(destaque, fundo) >= 4.5 ? destaque : texto };
   }
+  /* Quem entra na apresentação: só quem veio. pos vai de 1 a 6; líbero é quem tem essa função. */
+  const FUNCOES = ['Ponta', 'Central', 'Oposto', 'Oposta', 'Levantador', 'Levantadora', 'Líbero'];
+  function escalacao(time) {
+    const veio = (time.jogadores || []).filter(x => !x.fora && (x.nome || x.num)), titulares = {};
+    const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
+    for (const x of veio) if (x.pos && !liberos.includes(x)) titulares[x.pos] = x;
+    const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
+    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]) };
+  }
+  /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
+  function escalar(jogadores, id, pos) {
+    const antes = jogadores.find(x => x.id === id).pos || 0;
+    return jogadores.map(x => (x.id === id ? { ...x, pos } : pos && x.pos === pos ? { ...x, pos: x.fora ? 0 : antes } : x));
+  }
+  /* Lista colada: uma pessoa por linha, como "7 Ana, ponta". Número e função podem faltar. */
+  function lerLista(texto) {
+    const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i), partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
+      const f = partes.length > 1 && FUNCOES.find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
+    }).filter(x => x.nome || x.num);
+  }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
@@ -302,6 +370,8 @@ const CENAS_OBS = [
   ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
   ['Vôlei 4: resultado dos sets', ['parciais']],
   ['Vôlei 5: só a câmera', []],
+  ['Vôlei 6: apresentação do primeiro time', ['escA']],
+  ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];
 </script>
 <script>/* Liga painéis e telas em aparelhos diferentes pelo Firebase Realtime Database, usando só a API REST.
@@ -425,7 +495,8 @@ window.addEventListener('message', ev => { if (ev.source === window.parent && ev
 /* A faixa já tem as medidas da TV. Os outros formatos crescem 20% para dar para ler no celular. */
 const faixa = c => (c.formato || 'liga') === 'liga', escala = c => (c.tamanho || 100) / 100 * (faixa(c) ? 1 : 1.2);
 /* No link único, a abertura e o resultado dos sets tiram o placar da tela, como na TV. */
-const noAr = k => { if (!visivel || saindo) return false; if (so) return so === k; const { tela } = estado; return k === 'abertura' ? !!tela.abertura : !tela.abertura && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
+const CHEIAS = ['abertura', 'escA', 'escB'];
+const noAr = k => { if (!visivel || saindo) return false; if (so) return so === k; const { tela } = estado; return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
@@ -434,7 +505,8 @@ function desenhar() {
     const time = config.times[t], M = t.toUpperCase();
     raiz.setProperty('--cor' + M, time.cor); raiz.setProperty('--txt' + M, time.txt);
     const l = $('.linha.' + t);
-    txt($('.nome', l), time.curto || time.nome);
+    const nome = faixa(config) ? time.nome : time.curto || time.nome;
+    txt($('.nome', l), nome); $('.nome', l).classList.toggle('longo', nome.length > 20); $('.nome', l).classList.toggle('enorme', nome.length > 25);
     txt($('.sets', l), calc.sets[t]);
     const feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
     $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x.v ? '–' : x[t]; if (Regras.dono(x) === t) c.className = 'g'; return c; }));
@@ -457,11 +529,11 @@ function desenhar() {
 
   const p = $('#placar'), pos = config.posicao || 'cb';
   p.className = `${pos} f-${config.formato || 'liga'}${noAr('placar') || (so && so !== 'placar') ? '' : ' fora'}`;
-  Object.assign(document.body.dataset, { tema: config.tema || 'titans', cantos: config.cantos || 'retos' });
+  Object.assign(document.body.dataset, { tema: config.tema || 'tv', cantos: config.cantos || 'retos' });
   document.body.removeAttribute('style');
   if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
   raiz.setProperty('--tam', escala(config));
-  const destaque = (config.tema || 'titans') === 'titans' ? '#ffffff' : config.destaque || '#ffd21f';
+  const destaque = { titans: '#ffffff', tv: '#1c10d8' }[config.tema || 'tv'] || config.destaque || '#ffd21f';
   raiz.setProperty('--bola', destaque); raiz.setProperty('--bolaT', Regras.corDoTexto(destaque));
 
   aviso = calc.aviso; if (calc.alerta) txt($('#alerta div'), faixa(config) ? aviso.texto : calc.alerta);
@@ -493,7 +565,7 @@ function desenhar() {
   if (!jogo.fim && (calc.pts.a || calc.pts.b)) cols.push({ ...calc.pts });
   for (const t of ['a', 'b']) {
     const tr = corpo.insertRow(); tr.className = t;
-    const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].curto || config.times[t].nome;
+    const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].nome;
     if (config.times[t].logo) { const im = new Image(); im.src = config.times[t].logo; im.alt = ''; c.prepend(im); }
     const s = tr.insertCell(); s.className = 's'; s.textContent = calc.sets[t];
     for (const x of cols) { const d = tr.insertCell(); d.textContent = x.v ? '–' : x[t]; if (x.fechado && Regras.dono(x) === t) d.className = 'g'; }
@@ -501,11 +573,41 @@ function desenhar() {
 
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
   $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
+  for (const t of ['a', 'b']) apresentar(t, config.times[t]);
   relogio(); mostrar();
+}
+/* Só refaz quando muda alguma coisa do time; se já está no ar, troca sem repetir a animação. */
+const CAMISA = '<svg viewBox="0 0 200 192"><path d="M62 14 78 9Q100 34 122 9L138 14 193 46 172 90 150 78V186H50V78L28 90 7 46Z"/></svg>';
+const LUGAR = { 4: [485, 366], 3: [720, 366], 2: [955, 366], 5: [355, 668], 6: [720, 668], 1: [1085, 668] };
+function apresentar(t, time) {
+  const s = $('#esc' + t.toUpperCase()), chave = JSON.stringify([time.nome, time.logo, time.tecnico, time.jogadores]); if (s.dataset.chave === chave) return;
+  s.dataset.chave = chave; s.classList.toggle('quieto', s.classList.contains('on'));
+  const e = Regras.escalacao(time), novo = (tag, classe, texto) => { const x = document.createElement(tag); if (classe) x.className = classe; if (texto !== undefined) x.textContent = texto; return x; };
+  const camisa = num => { const c = novo('div', 'camisa'); c.innerHTML = CAMISA; c.append(novo('span', '', num)); return c; };
+  s.innerHTML = `<svg class="chao" viewBox="0 0 1920 1080"><path d="M0 0H1920V262H0Z" fill="var(--tinta)"/><path d="M400 330H1040L1370 1030H70Z" fill="#fff" fill-opacity=".14"/>
+    <path class="risco" pathLength="1" d="M400 330H1040L1370 1030H70Z"/><path class="risco" pathLength="1" d="M318 503H1122"/>
+    <g class="rede"><path d="M372 212V336M1068 212V336" stroke="var(--cinza)" stroke-width="12"/><path d="M372 236H1068M372 258H1068M372 280H1068M${Array.from({ length: 28 }, (_, i) => `${396 + i * 24} 216V300`).join('M')}" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/><path d="M372 218H1068" stroke="#fff" stroke-width="12"/><path d="M372 300H1068" stroke="#fff" stroke-width="5"/></g></svg>`;
+  const topo = novo('div', 'topo'); if (time.logo) { const i = novo('img', 'logo'); i.src = time.logo; i.alt = ''; topo.append(i); }
+  topo.append(novo('b', 'corta' + (time.nome.length > 18 ? ' longo' : ''), time.nome)); s.append(topo);
+  [4, 3, 2, 5, 6, 1].forEach((p, n) => {
+    const x = e.titulares[p]; if (!x) return;
+    const j = novo('div', 'jog' + (n < 3 ? ' frente' : '')); j.style.cssText = `left:${LUGAR[p][0]}px;top:${LUGAR[p][1]}px;--n:${n}`;
+    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); if (x.funcao) j.append(novo('div', 'func', x.funcao)); s.append(j);
+  });
+  const l = novo('div', 'lado2'); let n = 0; const vez = x => { x.style.setProperty('--n', n++); return x; };
+  if (e.liberos.length) { const d = novo('div'); d.append(vez(novo('h3', '', e.liberos.length > 1 ? 'Líberos' : 'Líbero'))); for (const x of e.liberos) { const r = vez(novo('div', 'lib')); r.append(camisa(x.num), novo('span', 'corta', x.nome)); d.append(r); } l.append(d); }
+  if (e.reservas.length) {
+    const d = novo('div'), ol = novo('ol'); d.append(vez(novo('h3', '', 'Reservas')), ol);
+    ol.style.setProperty('--alt', Math.min(52, Math.floor((800 - e.liberos.length * 112 - (e.liberos.length ? 70 : 0)) / e.reservas.length) - 6) + 'px');
+    for (const x of e.reservas) { const li = vez(novo('li')); li.append(novo('i', '', x.num), novo('span', 'corta', x.nome)); ol.append(li); } l.append(d);
+  }
+  if (time.tecnico) { const d = novo('div', 'tec'); d.append(vez(novo('h3', '', 'Técnico')), vez(novo('b', 'corta', time.tecnico))); l.append(d); }
+  if (l.children.length) s.append(l);
 }
 function mostrar() {
   $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
   for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
+  for (const k of ['escA', 'escB']) { const e = $('#' + k), on = noAr(k); if (on && !e.classList.contains('on')) e.classList.remove('quieto'); e.classList.toggle('on', on); }
   /* Sem nenhum ponto marcado no set não há o que listar: a sequência entra no primeiro. */
   const s = $('#seq'), on = noAr('seq') && !!estado.jogo.seq.length;
   if (s.classList.contains('on') !== on) { if (on) { s.classList.remove('quieto'); void s.offsetWidth; } s.classList.toggle('on', on); }

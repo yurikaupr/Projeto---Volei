@@ -1,7 +1,7 @@
 /* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
-  /* As posições passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
-  const comoNaTV = c => (!c || c.lugar ? c : { ...c, formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 1 });
+  /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
+  const comoNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -10,7 +10,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'titans', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 1, segSeq: 12,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -105,12 +105,35 @@ const Regras = (() => {
     return { '--tinta': fundo, '--tinta-2': contraste(claro, texto) >= 4.5 ? claro : fundo, '--linha': mistura(fundo, texto, .3), '--giz': texto, '--cinza': contraste(mistura(texto, fundo, .2), claro) >= 4.5 ? mistura(texto, fundo, .2) : texto,
       '--ptsF': texto, '--ptsT': contraste(fundo, texto) >= 4.5 ? fundo : corDoTexto(texto), '--realce': contraste(destaque, fundo) >= 4.5 ? destaque : texto };
   }
+  /* Quem entra na apresentação: só quem veio. pos vai de 1 a 6; líbero é quem tem essa função. */
+  const FUNCOES = ['Ponta', 'Central', 'Oposto', 'Oposta', 'Levantador', 'Levantadora', 'Líbero'];
+  function escalacao(time) {
+    const veio = (time.jogadores || []).filter(x => !x.fora && (x.nome || x.num)), titulares = {};
+    const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
+    for (const x of veio) if (x.pos && !liberos.includes(x)) titulares[x.pos] = x;
+    const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
+    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]) };
+  }
+  /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
+  function escalar(jogadores, id, pos) {
+    const antes = jogadores.find(x => x.id === id).pos || 0;
+    return jogadores.map(x => (x.id === id ? { ...x, pos } : pos && x.pos === pos ? { ...x, pos: x.fora ? 0 : antes } : x));
+  }
+  /* Lista colada: uma pessoa por linha, como "7 Ana, ponta". Número e função podem faltar. */
+  function lerLista(texto) {
+    const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i), partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
+      const f = partes.length > 1 && FUNCOES.find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
+    }).filter(x => x.nome || x.num);
+  }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
@@ -121,4 +144,6 @@ const CENAS_OBS = [
   ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
   ['Vôlei 4: resultado dos sets', ['parciais']],
   ['Vôlei 5: só a câmera', []],
+  ['Vôlei 6: apresentação do primeiro time', ['escA']],
+  ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];
