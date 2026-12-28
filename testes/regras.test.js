@@ -79,7 +79,20 @@ test('somar e tirar sets à mão', () => {
 });
 
 test('configuração antiga vai uma vez para as posições da TV e mantém os times', () => {
-  const antiga = { ...R.configPadrao(), formato: 'tv', posicao: 'se', tamanho: 140 }; delete antiga.lugar; antiga.times.a.nome = 'Titans';
-  const k = R.comoNaTV(antiga); assert.deepEqual([k.formato, k.posicao, k.tamanho, k.ladoSeq, k.times.a.nome], ['liga', 'cb', 100, 'esq', 'Titans']);
+  const antiga = { ...R.configPadrao(), formato: 'tv', posicao: 'se', tamanho: 140, tema: 'noite' }; delete antiga.lugar; antiga.times.a.nome = 'Titans';
+  const k = R.comoNaTV(antiga); assert.deepEqual([k.formato, k.posicao, k.tamanho, k.ladoSeq, k.tema, k.times.a.nome], ['liga', 'cb', 100, 'esq', 'tv', 'Titans']);
   const escolhida = { ...k, posicao: 'se' }; assert.equal(R.comoNaTV(escolhida), escolhida);
+});
+
+test('apresentação usa só quem veio, e a escalação troca posições', () => {
+  const j = (id, pos, extra = {}) => ({ id, num: String(id), nome: 'J' + id, funcao: '', pos, ...extra });
+  let l = [j(1, 1), j(2, 2), j(3, 0, { funcao: 'Líbero' }), j(12, 0), j(7, 0), j(5, 3, { fora: true })];
+  let e = R.escalacao({ jogadores: l });
+  assert.deepEqual([e.titulares[1].id, e.titulares[2].id, e.liberos.map(x => x.id), e.reservas.map(x => x.id), e.faltam], [1, 2, [3], [7, 12], [3, 4, 5, 6]]);
+  l = R.escalar(l, 1, 2); assert.deepEqual([l[0].pos, l[1].pos], [2, 1]);
+  l = R.escalar(l, 7, 3); assert.deepEqual([l[4].pos, l[5].pos], [3, 0]);
+  assert.deepEqual(R.escalacao({}).reservas, []);
+});
+test('lista colada vira jogadores', () => {
+  assert.deepEqual(R.lerLista('7 Ana Paula, ponta\n\n10 - Bia - líbero\nCarla\nnº 3 Duda'), [{ num: '7', nome: 'Ana Paula', funcao: 'Ponta' }, { num: '10', nome: 'Bia', funcao: 'Líbero' }, { num: '', nome: 'Carla', funcao: '' }, { num: '3', nome: 'Duda', funcao: '' }]);
 });

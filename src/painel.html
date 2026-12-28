@@ -110,10 +110,16 @@ dialog{margin:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 2
 dialog::backdrop{background:rgb(4 8 16/.75)}
 dialog .cab{position:sticky;top:-20px;background:var(--fundo);padding:8px 0;z-index:1;align-items:center}
 form,.grupo{display:grid;gap:14px}
+#dJogadores{width:min(940px,calc(100vw - 24px))}
+.abas2{display:grid;grid-template-columns:1fr 1fr;gap:8px} .abas2 button[aria-pressed=true]{background:var(--giz);color:var(--fundo)}
+.jogador{display:grid;grid-template-columns:74px 70px minmax(0,1fr) 150px 200px 48px;gap:8px;align-items:center} .jogador :is(input,select,button){min-width:0;width:100%;padding:6px 10px}
+.jogador .veio{display:grid;place-items:center;min-height:48px;cursor:pointer} .jogador .veio input{width:28px;height:28px;min-height:0;padding:0;accent-color:var(--vermelho)}
+.jogador.faltou :is(input[data-j],select){opacity:.45} .jogador.titulo{color:var(--cinza);font-weight:600;font-size:17px;align-items:end}
+#listaJogadores{display:grid;gap:8px} #resumoTime{font-weight:700} #dJogadores .quadro{margin-top:0}
 fieldset{border:1px solid var(--linha);border-radius:8px;padding:14px;display:grid;gap:12px;min-width:0;align-content:start}
 legend{padding:0 6px;font-weight:700}
 label{display:grid;gap:4px;font-weight:600;min-width:0}
-input:not([type=color],[type=file]),select{width:100%;min-height:44px;background:var(--caixa);border:1px solid #71809c;border-radius:6px;padding:8px 12px}
+textarea{width:100%;font:inherit;color:inherit;resize:vertical} input:not([type=color],[type=file],[type=checkbox]),select,textarea{width:100%;min-height:44px;background:var(--caixa);border:1px solid #71809c;border-radius:6px;padding:8px 12px}
 input[type=color]{width:100%;height:44px;background:var(--caixa);border:1px solid #71809c;border-radius:6px;padding:4px}
 input[type=file]{max-width:100%;width:100%}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -157,6 +163,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1}
   .setsde{gap:6px} .setsde .pinos{display:none} .setsde button{width:42px}
   .duas{grid-template-columns:minmax(0,1fr)}
+  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador [data-j=funcao]{grid-column:1/3;grid-row:2} .jogador [data-j=pos]{grid-column:3/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
   dialog{padding:14px} dialog .cab{top:-14px}
 }
 @media (max-height:500px){
@@ -216,6 +223,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   <div class="preparar" data-parte="preparar">
     <section class="bloco"><h2>Antes do jogo</h2>
       <button id="abrirConfig" type="button"><span>Times<small id="rTimes"></small></span></button>
+      <button id="abrirJogadores" type="button"><span>Jogadores<small id="rJogadores"></small></span></button>
       <button id="abrirRegras" type="button"><span>Regras do jogo<small id="rRegras"></small></span></button>
       <button id="abrirVisual" type="button"><span>Visual do placar<small>Formato, cores, posição e tamanho</small></span></button>
       <button id="nova" type="button"><span>Nova partida<small>Zera pontos, sets e tempos</small></span></button>
@@ -258,6 +266,21 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       </div>
     </fieldset>
   </form>
+</dialog>
+
+<dialog id="dJogadores" aria-labelledby="tJogadores">
+  <div class="cab"><h2 id="tJogadores">Jogadores</h2><button type="button" data-fechar>Pronto</button></div>
+  <div class="grupo">
+    <div class="abas2" id="qualTime"><button type="button" data-time="a"></button><button type="button" data-time="b"></button></div>
+    <p class="dica">Desmarque quem não veio. Quem começa recebe uma posição de 1 a 6; o resto fica na reserva.</p>
+    <div id="listaJogadores"></div>
+    <button id="maisJogador" type="button">Adicionar jogador</button>
+    <label>Técnico<input id="tecnico" maxlength="24" autocomplete="off"></label>
+    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, como: 7 Ana, ponta<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
+    <p id="resumoTime" role="status"></p>
+    <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
+    <button id="repetir" type="button">Ver a animação de novo</button>
+  </div>
 </dialog>
 
 <dialog id="dVisual" aria-labelledby="tVisual">
@@ -464,7 +487,8 @@ function desenhar() {
   document.body.classList.toggle('comaviso', !!c.alerta || !$('#avisoLado').hidden);
   $('#desfazer').disabled = !passado.length;
   $('#desfazer span').textContent = passado.length && vazio(jogo) && !vazio(passado[passado.length - 1]) && passado[passado.length - 1].parciais.length + R.calcular(passado[passado.length - 1], config).linha.length > 1 ? 'Voltar ao jogo anterior' : passado.length ? oQueDesfaz(passado[passado.length - 1], jogo) : 'Desfazer';
-  $('#rTimes').textContent = `${config.times.a.nome} e ${config.times.b.nome}`;
+  $('#rTimes').textContent = `${config.times.a.nome} e ${config.times.b.nome}`; pintarTime();
+  const semLista = t => !(config.times[t].jogadores || []).length; $('#rJogadores').textContent = semLista('a') && semLista('b') ? 'Quem veio, quem começa e o número' : ['a', 'b'].map(t => `${config.times[t].nome}: ${resumo(t)}`).join('. ');
   $('#rRegras').textContent = `${config.maxSets === 1 ? '1 set' : 'Melhor de ' + config.maxSets}, até ${config.pontosSet} pontos`;
   $('#dicaPontos').hidden = !c.linha.length;
 
@@ -501,6 +525,8 @@ const BLOCOS = [
   { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe ligado: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo' },
   { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
   { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set. O placar sai enquanto ele aparece.', fonte: 'Vôlei: resultado dos sets' },
+  { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. Ocupa a tela toda.', fonte: 'Vôlei: apresentação do primeiro time' },
+  { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. Ocupa a tela toda.', fonte: 'Vôlei: apresentação do segundo time' },
 ];
 /* Antes do jogo ainda não há o que mostrar em alguns blocos: a prévia usa um exemplo e avisa. */
 function exemplo(so, j) {
@@ -510,30 +536,35 @@ function exemplo(so, j) {
   if (so === 'parciais' && !j.parciais.length) return { ...j, parciais: [{ a: 25, b: 20 }, { a: 22, b: 25 }] };
   return j;
 }
+const temJogador = t => (estado.config.times[t].jogadores || []).some(x => !x.fora && (x.nome || x.num));
+const EXEMPLO = ['Ponta', 'Central', 'Oposto', 'Ponta', 'Central', 'Levantador', 'Líbero', '', '', ''].map((funcao, i) => ({ id: i + 1, num: String(i * 2 + 1), nome: 'Jogador ' + (i + 1), funcao, pos: i < 6 ? i + 1 : 0 }));
+const comExemplo = t => ({ ...estado.config, times: { ...estado.config.times, [t]: { ...estado.config.times[t], jogadores: EXEMPLO, tecnico: estado.config.times[t].tecnico || 'Nome' } } });
 function pintarBlocos() {
   if (MARCAR || document.body.dataset.aba !== 'live') return;
   const pv = $('#previa'), t = estado.tela; pv.style.transform = `scale(${pv.parentElement.clientWidth / 1920})`; pv.contentWindow?.postMessage({ placarVolei: estado }, '*');
-  for (const { so, chave } of BLOCOS) {
+  const cheia = ['abertura', 'escA', 'escB'].find(k => t[k]);
+  for (const { so, chave, time } of BLOCOS) {
+    if (time) $('b', chave).textContent = 'Apresentação: ' + estado.config.times[time].nome;
     const on = so === 'tempo' ? t.tempo !== false : !!t[so]; chave.setAttribute('aria-pressed', String(on));
-    $('em', chave).textContent = !on ? 'escondido' : t.abertura && so !== 'abertura' ? 'volta depois da abertura' : t.parciais && ['placar', 'tempo'].includes(so) ? 'volta depois do resultado' : so === 'tempo' ? 'automático' : so === 'seq' && !estado.jogo.seq.length ? 'espera o próximo ponto' : 'aparecendo';
+    $('em', chave).textContent = !on ? 'escondido' : cheia && so !== cheia ? `volta depois da ${cheia === 'abertura' ? 'abertura' : 'apresentação'}` : time && !temJogador(time) ? 'cadastre os jogadores' : t.parciais && ['placar', 'tempo'].includes(so) ? 'volta depois do resultado' : so === 'tempo' ? 'automático' : so === 'seq' && !estado.jogo.seq.length ? 'espera o próximo ponto' : 'aparecendo';
   }
   if (!$('#cadaBloco').open) return;
-  for (const { so, quadro, aviso } of BLOCOS) {
-    const j = exemplo(so, estado.jogo); aviso.hidden = j === estado.jogo;
+  for (const { so, quadro, aviso, time } of BLOCOS) {
+    const j = exemplo(so, estado.jogo), semTime = time && !temJogador(time); aviso.hidden = j === estado.jogo && !semTime;
     quadro.style.transform = `scale(${quadro.parentElement.clientWidth / 1920})`;
-    quadro.contentWindow?.postMessage({ placarVolei: { ...estado, jogo: j } }, '*');
+    quadro.contentWindow?.postMessage({ placarVolei: { ...estado, jogo: j, config: semTime ? comExemplo(time) : estado.config } }, '*');
   }
 }
 /* Últimos pontos, resultado e abertura usam o mesmo espaço: entra um, sai o outro. */
 function alternar(k) {
   const t = { ...estado.tela, seqAte: 0 }; t[k] = k === 'tempo' ? t.tempo === false : !t[k];
-  const grupo = ['seq', 'parciais', 'abertura']; if (t[k] && grupo.includes(k)) for (const o of grupo) if (o !== k) t[o] = false;
+  const grupo = ['seq', 'parciais', 'abertura', 'escA', 'escB']; if (t[k] && grupo.includes(k)) for (const o of grupo) if (o !== k) t[o] = false;
   mudar({ tela: t });
 }
 function criarChaves() {
   for (const b of BLOCOS) {
     b.chave = document.createElement('button'); b.chave.type = 'button'; b.chave.dataset.tela = b.so;
-    b.chave.innerHTML = `<span>${b.titulo}<small>${b.dica}</small></span><em></em>`; b.chave.onclick = () => { alternar(b.so); pintarBlocos(); }; $('#chaves').append(b.chave);
+    b.chave.innerHTML = `<span><b>${b.titulo}</b><small>${b.dica}</small></span><em></em>`; b.chave.onclick = () => { alternar(b.so); pintarBlocos(); }; $('#chaves').append(b.chave);
   }
   $('#previa').src = 'placar.html';
 }
@@ -583,7 +614,7 @@ let tRecado; function recado(m) { const r = $('#recado'); r.textContent = m; r.c
 for (const b of $$('[data-fechar]')) b.onclick = () => b.closest('dialog').close();
 $('#fTimes').innerHTML = ['a', 'b'].map(t => `<fieldset><legend>${t === 'a' ? 'Primeiro time' : 'Segundo time'}</legend>
   <label>Nome<input data-t="${t}" data-k="nome" maxlength="30" autocomplete="off"></label>
-  <label>Nome curto, para o placar<input data-t="${t}" data-k="curto" maxlength="14" autocomplete="off"></label>
+  <label>Nome curto, para os últimos pontos<input data-t="${t}" data-k="curto" maxlength="14" autocomplete="off"></label>
   <label>Cor<input data-t="${t}" data-k="cor" type="color"></label>
   <label>Logo<input data-t="${t}" data-k="logo" type="file" accept="image/*"></label>
   <button type="button" data-tira="${t}">Tirar logo</button>
@@ -597,9 +628,60 @@ function preencherConfig() {
 function abrir(janela, secao, titulo) { const d = $(janela); for (const x of $$('[data-secao]', d)) x.classList.toggle('fora', x.dataset.secao !== secao); $('h2', d).textContent = titulo; d.showModal(); d.scrollTop = 0; }
 $('#abrirConfig').onclick = () => { preencherConfig(); abrir('#dConfig', 'times', 'Times'); };
 $('#abrirRegras').onclick = () => { preencherConfig(); abrir('#dConfig', 'regras', 'Regras do jogo'); };
+/* ---------- jogadores: a lista fica com o time, e a apresentação usa só quem veio ---------- */
+let timeAberto = 'a';
+const lista = () => estado.config.times[timeAberto].jogadores || [];
+const novoJogador = (l, x = {}) => ({ id: Math.max(0, ...l.map(y => y.id)) + 1, num: '', nome: '', funcao: '', pos: 0, ...x });
+function resumo(t) {
+  const time = estado.config.times[t], l = time.jogadores || []; if (!l.length) return 'ninguém cadastrado';
+  const e = R.escalacao(time), veio = l.filter(x => !x.fora).length;
+  return `${veio} de ${l.length} vieram, ${e.faltam.length ? `falta a posição ${e.faltam.join(', ')}` : 'titulares completos'}`;
+}
+function pintarTime() {
+  if (!$('#dJogadores').open) return;
+  const q = $('#previaTime'); q.style.transform = `scale(${q.parentElement.clientWidth / 1920})`;
+  $('#resumoTime').textContent = `${estado.config.times[timeAberto].nome}: ${resumo(timeAberto)}${temJogador(timeAberto) ? '' : '. Abaixo, um exemplo.'}`;
+  q.contentWindow?.postMessage({ placarVolei: temJogador(timeAberto) ? estado : { ...estado, config: comExemplo(timeAberto) } }, '*');
+}
+function abrirTime(t) {
+  timeAberto = t; for (const b of $$('#qualTime button')) { b.textContent = estado.config.times[b.dataset.time].nome; b.setAttribute('aria-pressed', String(b.dataset.time === t)); }
+  $('#tecnico').value = estado.config.times[t].tecnico || ''; const url = 'placar.html#so=esc' + t.toUpperCase();
+  if (!$('#previaTime').src.endsWith(url)) { const n = $('#previaTime').cloneNode(); n.src = url; $('#previaTime').replaceWith(n); }
+  listar(); pintarTime();
+}
+function listar() {
+  const l = lista(), op = (v, txt, atual) => `<option value="${v}"${String(v) === String(atual) ? ' selected' : ''}>${txt}</option>`;
+  $('#listaJogadores').innerHTML = l.length ? '<div class="jogador titulo"><span>Veio</span><span>Número</span><span>Nome</span><span>Função</span><span>No jogo</span></div>' + l.map(x => `<div class="jogador${x.fora ? ' faltou' : ''}" data-id="${x.id}">
+    <label class="veio"><input type="checkbox" data-j="veio" aria-label="Veio" ${x.fora ? '' : 'checked'}></label><input data-j="num" inputmode="numeric" maxlength="2" aria-label="Número" placeholder="Nº" autocomplete="off"><input data-j="nome" maxlength="24" aria-label="Nome" placeholder="Nome" autocomplete="off">
+    <select data-j="funcao" aria-label="Função">${op('', 'Função', x.funcao)}${R.FUNCOES.map(f => op(f, f, x.funcao)).join('')}</select>
+    <select data-j="pos" aria-label="No jogo" ${x.funcao === 'Líbero' ? 'disabled' : ''}>${x.funcao === 'Líbero' ? '<option>Líbero</option>' : op(0, 'Reserva', x.pos || 0) + [1, 2, 3, 4, 5, 6].map(p => op(p, `Posição ${p}${p === 1 ? ' (saque)' : ''}`, x.pos)).join('')}</select>
+    <button type="button" data-tirar aria-label="Apagar da lista">×</button></div>`).join('') : '';
+  l.forEach((x, i) => { const d = $$('#listaJogadores [data-id]')[i]; $('[data-j=num]', d).value = x.num; $('[data-j=nome]', d).value = x.nome; });
+}
+const guardarLista = l => mudarTime(timeAberto, { jogadores: l });
+$('#abrirJogadores').onclick = () => { $('#dJogadores').showModal(); abrirTime(timeAberto); $('#dJogadores').scrollTop = 0; };
+$('#qualTime').onclick = ev => { if (ev.target.dataset.time) abrirTime(ev.target.dataset.time); };
+$('#listaJogadores').addEventListener('input', ev => {
+  const k = ev.target.dataset.j, id = Number(ev.target.closest('[data-id]').dataset.id), v = ev.target.value;
+  if (k === 'pos') guardarLista(R.escalar(lista(), id, Number(v)));
+  else guardarLista(lista().map(x => (x.id !== id ? x : k === 'veio' ? { ...x, fora: !ev.target.checked } : k === 'funcao' ? { ...x, funcao: v, pos: v === 'Líbero' ? 0 : x.pos } : { ...x, [k]: k === 'num' ? v.replace(/\D/g, '') : v })));
+  if (['pos', 'veio', 'funcao'].includes(k)) { listar(); $(`[data-id="${id}"] [data-j=${k}]`)?.focus(); }
+});
+function maisUm() { guardarLista([...lista(), novoJogador(lista())]); listar(); $$('#listaJogadores [data-j=num]').at(-1).focus(); }
+$('#maisJogador').onclick = maisUm;
+$('#listaJogadores').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset.j === 'nome') { ev.preventDefault(); maisUm(); } });
+$('#listaJogadores').addEventListener('click', ev => {
+  if (!('tirar' in ev.target.dataset)) return; const id = Number(ev.target.closest('[data-id]').dataset.id), x = lista().find(y => y.id === id);
+  if (x.nome && !confirm(`Apagar ${x.nome} da lista? Se só faltou hoje, basta desmarcar "Veio".`)) return;
+  guardarLista(lista().filter(y => y.id !== id)); listar();
+});
+$('#tecnico').oninput = ev => mudarTime(timeAberto, { tecnico: ev.target.value });
+$('#usarLista').onclick = () => { let l = lista(); for (const x of R.lerLista($('#listaColada').value)) l = [...l, novoJogador(l, x)]; guardarLista(l); $('#listaColada').value = ''; listar(); };
+$('#repetir').onclick = () => $('#previaTime').contentWindow.location.reload();
+
 /* ---------- visual: cada opção mostra o placar de verdade, com os times atuais ---------- */
 const FORMATOS = { liga: ['Faixa, como na TV', 1002], tv: ['Caixa com os sets', 480], caixa: ['Caixa', 500], compacto: ['Compacto', 316], colunas: ['Colunas', 480] };
-const TEMAS = { titans: 'Titans', noite: 'Escuro', claro: 'Claro', cores: 'Cores dos times', vidro: 'Transparente', meu: 'Minhas cores' };
+const TEMAS = { tv: 'Como na TV', titans: 'Titans', noite: 'Escuro', claro: 'Claro', cores: 'Cores dos times', vidro: 'Transparente', meu: 'Minhas cores' };
 const minis = [];
 const comPadrao = () => ({ ...R.configPadrao(), ...estado.config });
 function pintarMinis() {
@@ -740,7 +822,7 @@ aba('jogo');
 
 /* ---------- início ---------- */
 addEventListener('resize', pintarBlocos);
-addEventListener('message', ev => { if (!ev.data?.placarPronto) return; pintarMinis(); pintarBlocos(); });
+addEventListener('message', ev => { if (!ev.data?.placarPronto) return; pintarMinis(); pintarBlocos(); pintarTime(); });
 desenhar(); situacao('parado');
 if (ler('obs', null)) obs.conectar(ligar.endereco, ligar.senha);
 </script>
