@@ -84,6 +84,13 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 #corrigir{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 
 
+.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin-bottom:12px} .live .dica{font-size:17px;margin-top:6px} #cadaBloco{margin-top:12px}
+#chaves{display:grid;gap:8px;align-content:start}
+#chaves button{display:flex;gap:12px;justify-content:space-between;align-items:center;min-height:64px;text-align:left}
+#chaves small{display:block;font-size:17px;font-weight:500;color:var(--cinza)}
+#chaves em{font-style:normal;font-weight:500;color:var(--cinza);text-align:right}
+#chaves button[aria-pressed=true]{background:var(--giz);color:var(--fundo);border-color:var(--giz)}
+#chaves button[aria-pressed=true] small{color:#46536b} #chaves button[aria-pressed=true] em{color:#b01212;font-weight:750}
 #blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
 #blocos article{display:grid;gap:8px;align-content:start;min-width:0}
 #blocos h3{font-size:20px;font-weight:700} #blocos p{font-size:17px;color:var(--cinza)}
@@ -131,7 +138,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   #aviso,#avisoLado{flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:19px} #aviso button,#avisoLado button{flex:none;padding:6px 10px}
   main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));gap:10px}
   .barra{gap:8px;margin:-10px -10px 0;padding:8px 10px} .barra h1{font-size:25px} .barra img{width:28px;height:40px} #rede{font-size:17px}
-  .preparar{grid-template-columns:minmax(0,1fr);gap:10px}
+  .preparar,.live{grid-template-columns:minmax(0,1fr);gap:10px}
   .consertar{gap:10px} .consertar button{min-height:54px;padding:4px;font-size:19px}
   body.marcar main{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   #abas{position:fixed;inset:auto 0 0;margin:0;z-index:5;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--fundo);border-top:1px solid var(--linha)}
@@ -156,7 +163,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .mais{min-height:clamp(90px,100dvh - 246px,300px);padding:6px 8px} .mais .pts{font-size:clamp(56px,24vh,110px)} .mais small{display:none}
   .acoes{grid-template-columns:1fr 1fr 1.6fr} .acoes .tempo{grid-column:auto} .acoes .sinal{min-height:44px} .consertar button{min-height:44px} .setsde{display:none}
   #abas button{min-height:44px} main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-  .preparar{grid-template-columns:1fr 1fr}
+  .preparar,.live{grid-template-columns:1fr 1fr}
 }
 @media (max-width:370px){.barra img{display:none} .acoes button{font-size:15px} .barra h1{font-size:20px} #rede{font-size:15px} .mais small{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -169,7 +176,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <h1 id="titulo">1º set</h1>
     <nav id="abas" aria-label="Partes do painel">
       <button type="button" data-aba="jogo">Jogo</button>
-      <button type="button" data-aba="live">Prévia</button>
+      <button type="button" data-aba="live">Na live</button>
       <button type="button" data-aba="preparar">Preparar</button>
     </nav>
     <span id="rede" role="status"></span>
@@ -200,8 +207,10 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   </div>
 
   <section class="bloco" data-parte="live">
-    <div class="cab"><h2>Como cada bloco fica na live</h2><p>Aqui é só para ver. Você mostra e esconde no OBS.</p></div>
-    <div id="blocos"></div>
+    <div class="cab"><h2>O que aparece na live</h2><p>Clique para mostrar ou esconder.</p></div>
+    <div class="live"><div id="chaves"></div><div><div class="quadro"><iframe id="previa" title="Prévia da live" tabindex="-1"></iframe></div><p class="dica">Prévia do link único, como está agora.</p></div></div>
+    <p class="dica">Os botões valem para o link único do OBS. Se você usa um link para cada bloco, mostre e esconda pelo olho no OBS.</p>
+    <details id="cadaBloco"><summary>Ver cada bloco sem pôr na live</summary><div id="blocos"></div></details>
   </section>
 
   <div class="preparar" data-parte="preparar">
@@ -214,7 +223,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <section class="bloco"><h2>Só na primeira vez</h2>
       <button id="abrirFontes" type="button"><span>Colocar o placar no OBS<small>O programa que faz a live</small></span></button>
       <button id="abrirCelular" type="button"><span>Marcar pontos pelo celular<small>Aponte a câmera para o código</small></span></button>
-      <button id="ligacao" type="button"><span>Funcionar sem internet<small>Opcional, uma reserva se ela cair. <b></b></small></span></button>
+      <button id="ligacao" type="button"><span>Conectar o painel ao OBS<small>Opcional. Monta as cenas e funciona sem internet. <b></b></small></span></button>
     </section>
   </div>
 </main>
@@ -287,16 +296,21 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <details><summary>Abrir este painel completo em outro aparelho</summary><div class="links" id="linkPainel"></div></details>
   </div>
   <div id="fFontes" class="grupo" data-secao="fontes">
-    <ol><li>Abra o OBS, o programa que faz a live.</li><li>Embaixo, no quadro <b>Fontes</b>, clique em <b>+</b> e escolha <b>Navegador</b>. Clique em OK.</li><li>No campo <b>URL</b>, apague o que estiver escrito e cole um link daqui.</li><li>Ponha largura <b>1920</b> e altura <b>1080</b>, e clique em OK.</li><li>Repita para cada bloco. Para mostrar ou esconder, clique no olho ao lado do nome dele no OBS.</li></ol>
-    <div class="links" id="linksObs"></div>
+    <ol><li>Abra o OBS, o programa que faz a live.</li><li>Embaixo, no quadro <b>Fontes</b>, clique em <b>+</b> e escolha <b>Navegador</b>. Clique em OK.</li><li>No campo <b>URL</b>, apague o que estiver escrito e cole o link abaixo.</li><li>Ponha largura <b>1920</b> e altura <b>1080</b>, e clique em OK. Cada bloco já fica no lugar certo.</li></ol>
+    <div class="links" id="linkUnico"></div>
+    <p class="dica">Você escolhe o que aparece em <b>Na live</b>, neste painel.</p>
+    <details><summary>Prefiro controlar pelo OBS, com um link para cada bloco</summary><div class="grupo"><p class="dica">Crie uma fonte para cada link e use o olho ao lado do nome para mostrar ou esconder. Não use junto com o link único.</p><div class="links" id="linksObs"></div></div></details>
   </div>
   <form id="fObs" data-secao="direto"><fieldset><legend>Ligar direto no OBS deste PC</legend>
-    <p id="dicaDireto">Não é obrigatório. Serve para o placar continuar mudando se a internet cair. Faça no PC em que o OBS está aberto.</p>
+    <p id="dicaDireto">Não é obrigatório. O painel monta as cenas para você, e o placar continua mudando se a internet cair. Faça no PC em que o OBS está aberto.</p>
     <ol class="dica"><li>No OBS, abra o menu Ferramentas e clique em Configurações do Servidor WebSocket.</li><li>Marque Ativar servidor WebSocket e clique em Aplicar.</li><li>Clique em Mostrar informações de conexão, copie a senha e cole aqui.</li></ol>
     <label>Senha do servidor<input id="senha" type="password" autocomplete="off"></label>
     <label>Endereço<input id="endereco" autocomplete="off" spellcheck="false"></label>
     <p id="obsMsg" role="status"></p>
-    <div class="linhaBt"><button class="principal">Conectar</button><button id="criarFonte" type="button" disabled>Criar os blocos na cena atual do OBS</button></div>
+    <div class="linhaBt"><button class="principal">Conectar</button></div>
+    <p class="dica">Depois de conectar, o painel monta tudo no OBS para você. Escolha um jeito:</p>
+    <div class="linhaBt"><button id="criarUnica" type="button" disabled>Uma fonte só, com tudo</button><button id="criarCenas" type="button" disabled>Uma cena para cada bloco</button></div>
+    <p class="dica"><b>Uma fonte só:</b> entra na cena atual e você controla em Na live, neste painel.<br><b>Uma cena para cada bloco:</b> antes, deixe no ar a cena da sua câmera. Ela aparece por baixo em todas, e você controla trocando de cena no OBS.</p>
   </fieldset></form></div>
 </dialog>
 
@@ -387,7 +401,7 @@ const SITUACAO = {
 };
 function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
-  $('#obsMsg').textContent = SITUACAO[s][1]; $('#criarFonte').disabled = s !== 'conectado';
+  $('#obsMsg').textContent = SITUACAO[s][1]; $('#criarCenas').disabled = $('#criarUnica').disabled = s !== 'conectado';
   if (s === 'conectado') { falhaMostrada = false; obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
@@ -479,11 +493,11 @@ $('#emTempo').onclick = ev => {
 const pinos = (tem, total) => `<span class="pinos" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < tem ? ' class="on"' : ''}></i>`).join('')}</span>`;
 setInterval(emTempo, 300);
 
-/* ---------- blocos: cada um é um link próprio, que o OBS mostra ou esconde ---------- */
+/* ---------- blocos: no link único, o painel mostra e esconde; nos links separados, o OBS ---------- */
 const BLOCOS = [
-  { so: 'abertura', titulo: 'Abertura', dica: 'Os dois times, para antes do jogo.', fonte: 'Vôlei: abertura' },
-  { so: 'placar', titulo: 'Placar', dica: 'Times, sets e pontos.', fonte: 'Placar de vôlei', ligado: true },
-  { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe sempre ligado no OBS: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo', ligado: true },
+  { so: 'abertura', titulo: 'Abertura', dica: 'Os dois times, para antes do jogo. O placar sai enquanto ela aparece.', fonte: 'Vôlei: abertura' },
+  { so: 'placar', titulo: 'Placar', dica: 'Times, sets e pontos.', fonte: 'Placar de vôlei' },
+  { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe ligado: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo' },
   { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
   { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set.', fonte: 'Vôlei: resultado dos sets' },
 ];
@@ -497,12 +511,32 @@ function exemplo(so, j) {
 }
 function pintarBlocos() {
   if (MARCAR || document.body.dataset.aba !== 'live') return;
+  const pv = $('#previa'), t = estado.tela; pv.style.transform = `scale(${pv.parentElement.clientWidth / 1920})`; pv.contentWindow?.postMessage({ placarVolei: estado }, '*');
+  for (const { so, chave } of BLOCOS) {
+    const on = so === 'tempo' ? t.tempo !== false : !!t[so]; chave.setAttribute('aria-pressed', String(on));
+    $('em', chave).textContent = !on ? 'escondido' : t.abertura && so !== 'abertura' ? 'volta depois da abertura' : so === 'tempo' ? 'automático' : so === 'seq' && !estado.jogo.seq.length ? 'espera o próximo ponto' : 'aparecendo';
+  }
+  if (!$('#cadaBloco').open) return;
   for (const { so, quadro, aviso } of BLOCOS) {
     const j = exemplo(so, estado.jogo); aviso.hidden = j === estado.jogo;
     quadro.style.transform = `scale(${quadro.parentElement.clientWidth / 1920})`;
     quadro.contentWindow?.postMessage({ placarVolei: { ...estado, jogo: j } }, '*');
   }
 }
+/* Últimos pontos, resultado e abertura usam o mesmo espaço: entra um, sai o outro. */
+function alternar(k) {
+  const t = { ...estado.tela, seqAte: 0 }; t[k] = k === 'tempo' ? t.tempo === false : !t[k];
+  const grupo = ['seq', 'parciais', 'abertura']; if (t[k] && grupo.includes(k)) for (const o of grupo) if (o !== k) t[o] = false;
+  mudar({ tela: t });
+}
+function criarChaves() {
+  for (const b of BLOCOS) {
+    b.chave = document.createElement('button'); b.chave.type = 'button'; b.chave.dataset.tela = b.so;
+    b.chave.innerHTML = `<span>${b.titulo}<small>${b.dica}</small></span><em></em>`; b.chave.onclick = () => { alternar(b.so); pintarBlocos(); }; $('#chaves').append(b.chave);
+  }
+  $('#previa').src = 'placar.html';
+}
+$('#cadaBloco').ontoggle = () => { if ($('#cadaBloco').open && !BLOCOS[0].quadro) criarBlocos(); pintarBlocos(); };
 function criarBlocos() {
   for (const b of BLOCOS) {
     const a = document.createElement('article');
@@ -571,7 +605,7 @@ function pintarMinis() {
   if (!$('#dVisual').open) return;
   const c = comPadrao();
   for (const { quadro, k, v } of minis) {
-    const cfg = { ...c, posicao: 'se', tamanho: 100, [k]: v }, larg = FORMATOS[cfg.formato][1] + 40 + (cfg.formato === 'tv' ? estado.jogo.parciais.length * 54 : 0), alt = { tv: 250, caixa: 250, barra: 200, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
+    const cfg = { ...c, posicao: 'se', tamanho: 100 / 1.2, [k]: v }, larg = FORMATOS[cfg.formato][1] + 40 + (cfg.formato === 'tv' ? estado.jogo.parciais.length * 54 : 0), alt = { tv: 250, caixa: 250, barra: 200, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
     const e = Math.min(d.clientWidth / larg, d.clientHeight / alt);
     quadro.style.transform = `translate(${(d.clientWidth - larg * e) / 2 - 36 * e}px,${(d.clientHeight - alt * e) / 2 - 28 * e}px) scale(${e})`;
     quadro.contentWindow?.postMessage({ placarVolei: { ...estado, config: cfg, tela: { placar: true } } }, '*');
@@ -647,7 +681,7 @@ $('#nova').onclick = $('#denovo').onclick = () => $('#dNova').showModal();
 $('#novaSim').onclick = () => { jogo(R.novoJogo()); $('#dNova').close(); recado('Partida zerada.'); };
 
 const ligar = ler('obs', { endereco: 'ws://127.0.0.1:4455', senha: '' });
-$('#ligacao').onclick = () => { $('#senha').value = ligar.senha; $('#endereco').value = ligar.endereco; abrir('#dObs', 'direto', 'Funcionar sem internet'); };
+$('#ligacao').onclick = () => { $('#senha').value = ligar.senha; $('#endereco').value = ligar.endereco; abrir('#dObs', 'direto', 'Conectar o painel ao OBS'); };
 $('#abrirFontes').onclick = () => abrir('#dObs', 'fontes', 'Colocar o placar no OBS');
 $('#abrirCelular').onclick = () => abrir('#dObs', 'celular', 'Marcar pontos pelo celular');
 $('#abrirFontes').hidden = $('#abrirCelular').hidden = $('#dicaDireto').hidden = !NA_WEB;
@@ -662,20 +696,41 @@ function porLink(caixa, titulo, url) {
 if (NA_WEB && !MARCAR) {
   porLink($('#linkMarcar'), 'Marcar pontos', linkDe('painel.html', { modo: 'marcar' }));
   porLink($('#linkPainel'), 'Painel completo', linkDe('painel.html'));
+  porLink($('#linkUnico'), 'Link único, com tudo', linkDe('placar.html'));
   for (const { titulo, so } of BLOCOS) porLink($('#linksObs'), titulo, linkDe('placar.html', { so }));
   const q = qrcode(0, 'M'); q.addData(linkDe('painel.html', { modo: 'marcar' })); q.make(); $('#qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
 }
 /* No celular, a tela não apaga enquanto a página estiver aberta. */
 if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', acordar); addEventListener('click', acordar, { once: true }); acordar(); }
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
-const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', { so }) });
-$('#criarFonte').onclick = async () => {
-  try { if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false); let cena; for (const { so, fonte, ligado } of BLOCOS) cena = await obs.criarFonte(fonte, fonteAjustes(so), !!ligado); $('#obsMsg').textContent = `Pronto: os blocos estão na cena "${cena}". Mostre ou esconda pelo olho, no OBS.`; setTimeout(() => enviar(false), 1000); }
-  catch (e) { $('#obsMsg').textContent = 'Não consegui criar a fonte: ' + e.message; }
-};
+const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', so && { so }) });
+/* ---------- montar o OBS ---------- */
+const FONTE_UNICA = 'Vôlei: tudo em um';
+async function montar(fazer) {
+  try {
+    if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false);
+    const cena = await obs.cenaAtual();
+    if (CENAS_OBS.some(([n]) => n === cena)) { $('#obsMsg').textContent = 'No OBS, volte para a cena da sua câmera e clique de novo.'; return; }
+    $('#obsMsg').textContent = 'Montando no OBS…'; $('#obsMsg').textContent = await fazer(cena); setTimeout(() => enviar(false), 1000);
+  } catch (e) { $('#obsMsg').textContent = 'Não consegui montar no OBS: ' + e.message; }
+}
+$('#criarUnica').onclick = () => montar(async cena => {
+  for (const { fonte } of BLOCOS) await obs.esconderFonte(cena, fonte);
+  await obs.criarFonte(cena, FONTE_UNICA, fonteAjustes(''));
+  return `Pronto, na cena "${cena}". Mostre ou esconda em Na live, neste painel.`;
+});
+$('#criarCenas').onclick = () => montar(async base => {
+  /* Na cena da câmera não pode sobrar placar, senão ele apareceria duas vezes. */
+  for (const f of [FONTE_UNICA, ...BLOCOS.map(b => b.fonte)]) await obs.esconderFonte(base, f);
+  for (const [nome, blocos] of CENAS_OBS) {
+    await obs.criarCena(nome, base);
+    for (const so of blocos) await obs.criarFonte(nome, BLOCOS.find(b => b.so === so).fonte, fonteAjustes(so));
+  }
+  return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;
+});
 
 /* ---------- abas ---------- */
-function aba(k) { document.body.dataset.aba = k; for (const b of $$('#abas button')) b.setAttribute('aria-current', String(b.dataset.aba === k)); scrollTo(0, 0); if (k === 'live' && !BLOCOS[0].quadro) criarBlocos(); pintarBlocos(); }
+function aba(k) { document.body.dataset.aba = k; for (const b of $$('#abas button')) b.setAttribute('aria-current', String(b.dataset.aba === k)); scrollTo(0, 0); if (k === 'live' && !BLOCOS[0].chave) criarChaves(); pintarBlocos(); }
 for (const b of $$('#abas button')) b.onclick = () => aba(b.dataset.aba);
 aba('jogo');
 
