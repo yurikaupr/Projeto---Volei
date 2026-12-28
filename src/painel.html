@@ -112,7 +112,7 @@ dialog .cab{position:sticky;top:-20px;background:var(--fundo);padding:8px 0;z-in
 form,.grupo{display:grid;gap:14px}
 #dJogadores{width:min(940px,calc(100vw - 24px))}
 .abas2{display:grid;grid-template-columns:1fr 1fr;gap:8px} .abas2 button[aria-pressed=true]{background:var(--giz);color:var(--fundo)}
-.jogador{display:grid;grid-template-columns:74px 70px minmax(0,1fr) 150px 200px 48px;gap:8px;align-items:center} .jogador :is(input,select,button){min-width:0;width:100%;padding:6px 10px}
+.jogador{display:grid;grid-template-columns:74px 70px minmax(0,1fr) 200px 48px;gap:8px;align-items:center} .jogador :is(input,select,button){min-width:0;width:100%;padding:6px 10px}
 .jogador .veio{display:grid;place-items:center;min-height:48px;cursor:pointer} .jogador .veio input{width:28px;height:28px;min-height:0;padding:0;accent-color:var(--vermelho)}
 .jogador.faltou :is(input[data-j],select){opacity:.45} .jogador.titulo{color:var(--cinza);font-weight:600;font-size:17px;align-items:end}
 #listaJogadores{display:grid;gap:8px} #resumoTime{font-weight:700} #dJogadores .quadro{margin-top:0}
@@ -163,7 +163,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1}
   .setsde{gap:6px} .setsde .pinos{display:none} .setsde button{width:42px}
   .duas{grid-template-columns:minmax(0,1fr)}
-  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador .veio::after{content:"Veio";font-size:15px;color:var(--cinza)} .jogador [data-j=funcao]{grid-column:1/3;grid-row:2} .jogador [data-j=pos]{grid-column:3/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
+  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador .veio::after{content:"Veio";font-size:15px;color:var(--cinza)} .jogador [data-j=pos]{grid-column:2/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
   dialog{padding:14px} dialog .cab{top:-14px}
 }
 @media (max-height:500px){
@@ -276,7 +276,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <div id="listaJogadores"></div>
     <button id="maisJogador" type="button">Adicionar jogador</button>
     <label>Técnico<input id="tecnico" maxlength="24" autocomplete="off"></label>
-    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, como: 7 Ana, ponta<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
+    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, como: 7 Ana. No líbero, escreva: 13 Gabi, líbero<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
     <button id="apagarLista" type="button">Apagar a lista deste time</button>
     <p id="resumoTime" role="status"></p>
     <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
@@ -337,7 +337,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <p class="dica"><b>Uma fonte só:</b> entra na cena atual e você controla em Na live, neste painel.<br><b>Uma cena para cada bloco:</b> antes, deixe no ar a cena da sua câmera. Ela aparece por baixo em todas, e você controla trocando de cena no OBS.</p>
     <details id="comLogo"><summary>Transição com o logo do Titans</summary><div class="grupo">
       <ol class="dica"><li><a href="transicao-titans.webm" download>Baixe o vídeo da transição</a> e guarde numa pasta que você não vá apagar.</li><li>No OBS, no quadro Transições de cena, clique em <b>+</b> e escolha <b>Stinger</b>. Clique em OK.</li><li>Em Arquivo de vídeo, clique em Explorar, escolha o vídeo que baixou e clique em OK. O resto o painel ajusta.</li></ol>
-      <label>Onde usar<select id="ondeLogo"><option value="cheias">Só na abertura e na apresentação dos times</option><option value="todas">Em todas as cenas do placar</option><option value="nao">Não usar</option></select></label>
+      <label>Onde usar<select id="ondeLogo"><option value="todas">Em toda troca de cena</option><option value="cheias">Só na abertura e na apresentação dos times</option><option value="nao">Não usar</option></select></label>
       <button id="usarLogo" type="button" disabled>Usar nas cenas</button><p id="logoMsg" role="status"></p>
       <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa.</p></div></details>
   </fieldset></form></div>
@@ -436,7 +436,7 @@ const SITUACAO = {
 function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
-  if (s === 'conectado') { falhaMostrada = false; obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
+  if (s === 'conectado') { falhaMostrada = false; if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
 /* ---------- desenho ---------- */
@@ -535,8 +535,8 @@ const BLOCOS = [
   { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe ligado: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo' },
   { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
   { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set. O placar sai enquanto ele aparece.', fonte: 'Vôlei: resultado dos sets' },
-  { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. Ocupa a tela toda.', fonte: 'Vôlei: apresentação do primeiro time' },
-  { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. Ocupa a tela toda.', fonte: 'Vôlei: apresentação do segundo time' },
+  { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do primeiro time' },
+  { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do segundo time' },
 ];
 /* Antes do jogo ainda não há o que mostrar em alguns blocos: a prévia usa um exemplo e avisa. */
 function exemplo(so, j) {
@@ -661,10 +661,9 @@ function abrirTime(t) {
 }
 function listar() {
   const l = lista(), op = (v, txt, atual) => `<option value="${v}"${String(v) === String(atual) ? ' selected' : ''}>${txt}</option>`;
-  $('#listaJogadores').innerHTML = l.length ? '<div class="jogador titulo"><span>Veio</span><span>Número</span><span>Nome</span><span>Função</span><span>No jogo</span></div>' + l.map(x => `<div class="jogador${x.fora ? ' faltou' : ''}" data-id="${x.id}">
+  $('#listaJogadores').innerHTML = l.length ? '<div class="jogador titulo"><span>Veio</span><span>Número</span><span>Nome</span><span>No jogo</span></div>' + l.map(x => `<div class="jogador${x.fora ? ' faltou' : ''}" data-id="${x.id}">
     <label class="veio"><input type="checkbox" data-j="veio" aria-label="Veio" ${x.fora ? '' : 'checked'}></label><input data-j="num" inputmode="numeric" maxlength="2" aria-label="Número" placeholder="Nº" autocomplete="off"><input data-j="nome" maxlength="24" aria-label="Nome" placeholder="Nome" autocomplete="off">
-    <select data-j="funcao" aria-label="Função">${op('', 'Função', x.funcao)}${R.FUNCOES.map(f => op(f, f, x.funcao)).join('')}</select>
-    <select data-j="pos" aria-label="No jogo" ${x.funcao === 'Líbero' ? 'disabled' : ''}>${x.funcao === 'Líbero' ? '<option>Líbero</option>' : op(0, 'Reserva', x.pos || 0) + [1, 2, 3, 4, 5, 6].map(p => op(p, `Posição ${p}${p === 1 ? ' (saque)' : ''}`, x.pos)).join('')}</select>
+    <select data-j="pos" aria-label="No jogo">${op(0, 'Reserva', x.pos || 0) + op('libero', 'Líbero', x.funcao === 'Líbero' ? 'libero' : '') + [1, 2, 3, 4, 5, 6].map(p => op(p, `Posição ${p}${p === 1 ? ' (saque)' : ''}`, x.pos)).join('')}</select>
     <button type="button" data-tirar aria-label="Apagar da lista">×</button></div>`).join('') : '';
   l.forEach((x, i) => { const d = $$('#listaJogadores [data-id]')[i]; $('[data-j=num]', d).value = x.num; $('[data-j=nome]', d).value = x.nome; });
 }
@@ -673,9 +672,9 @@ $('#abrirJogadores').onclick = () => { $('#dJogadores').showModal(); abrirTime(t
 $('#qualTime').onclick = ev => { if (ev.target.dataset.time) abrirTime(ev.target.dataset.time); };
 $('#listaJogadores').addEventListener('input', ev => {
   const k = ev.target.dataset.j, id = Number(ev.target.closest('[data-id]').dataset.id), v = ev.target.value;
-  if (k === 'pos') guardarLista(R.escalar(lista(), id, Number(v)));
-  else guardarLista(lista().map(x => (x.id !== id ? x : k === 'veio' ? { ...x, fora: !ev.target.checked } : k === 'funcao' ? { ...x, funcao: v, pos: v === 'Líbero' ? 0 : x.pos } : { ...x, [k]: k === 'num' ? v.replace(/\D/g, '') : v })));
-  if (['pos', 'veio', 'funcao'].includes(k)) { listar(); $(`[data-id="${id}"] [data-j=${k}]`)?.focus(); }
+  if (k === 'pos') guardarLista(R.escalar(lista().map(x => (x.id === id ? { ...x, funcao: v === 'libero' ? 'Líbero' : '' } : x)), id, Number(v) || 0));
+  else guardarLista(lista().map(x => (x.id !== id ? x : k === 'veio' ? { ...x, fora: !ev.target.checked } : { ...x, [k]: k === 'num' ? v.replace(/\D/g, '') : v })));
+  if (['pos', 'veio'].includes(k)) { listar(); $(`[data-id="${id}"] [data-j=${k}]`)?.focus(); }
 });
 function maisUm() { guardarLista([...lista(), novoJogador(lista())]); listar(); $$('#listaJogadores [data-j=num]').at(-1).focus(); }
 $('#maisJogador').onclick = maisUm;
@@ -803,25 +802,25 @@ if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
 const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', so && { so }) });
 /* ---------- transição com o logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
-const logo = ler('logo', { nome: '', onde: 'cheias' }); $('#ondeLogo').value = logo.onde;
+const logo = ler('logo', { nome: '', onde: 'todas', v: 2 }); if (logo.v !== 2) { logo.v = 2; logo.onde = 'todas'; gravar('logo', logo); } $('#ondeLogo').value = logo.onde;
 const telaCheia = cena => (CENAS_OBS.find(([n]) => n === cena) || ['', []])[1].some(b => ['abertura', 'escA', 'escB'].includes(b));
-const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || telaCheia(cena) || telaCheia(destino));
+const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || telaCheia(cena) || telaCheia(destino), logo.onde === 'todas');
 $('#usarLogo').onclick = async () => {
   const diga = t => { $('#logoMsg').textContent = t; }; diga('Procurando no OBS…');
   try {
     logo.onde = $('#ondeLogo').value; const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
     if (nome === null) return diga('Não achei a transição no OBS. Confira se você criou o Stinger e escolheu o arquivo transicao-titans.webm.');
-    logo.nome = nome; gravar('logo', logo); const n = await prepararLogo(await obs.cenaAtual());
+    logo.nome = nome; gravar('logo', logo); if (logo.onde !== 'todas' && nome) await obs.soltarLogo(nome); const n = await prepararLogo(await obs.cenaAtual());
     diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem o logo.' : 'Pronto! Troque de cena no OBS para ver.');
   } catch (e) { diga('Não consegui ajustar no OBS: ' + e.message); }
 };
 /* ---------- montar o OBS ---------- */
-const FONTE_UNICA = 'Vôlei: tudo em um';
+const FONTE_UNICA = 'Vôlei: tudo em um', FUNDO_DESFOCADO = 'Vôlei: fundo desfocado (não clicar)';
 async function montar(fazer) {
   try {
     if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false);
     const cena = await obs.cenaAtual();
-    if (CENAS_OBS.some(([n]) => n === cena)) { $('#obsMsg').textContent = 'No OBS, volte para a cena da sua câmera e clique de novo.'; return; }
+    if (cena === FUNDO_DESFOCADO || CENAS_OBS.some(([n]) => n === cena)) { $('#obsMsg').textContent = 'No OBS, volte para a cena da sua câmera e clique de novo.'; return; }
     $('#obsMsg').textContent = 'Montando no OBS…'; $('#obsMsg').textContent = await fazer(cena); setTimeout(() => enviar(false), 1000);
   } catch (e) { $('#obsMsg').textContent = 'Não consegui montar no OBS: ' + e.message; }
 }
@@ -833,8 +832,10 @@ $('#criarUnica').onclick = () => montar(async cena => {
 $('#criarCenas').onclick = () => montar(async base => {
   /* Na cena da câmera não pode sobrar placar, senão ele apareceria duas vezes. */
   for (const f of [FONTE_UNICA, ...BLOCOS.map(b => b.fonte)]) await obs.esconderFonte(base, f);
+  await obs.criarFundo(FUNDO_DESFOCADO, base);
   for (const [nome, blocos] of CENAS_OBS) {
-    await obs.criarCena(nome, base);
+    if (blocos.some(b => b.startsWith('esc'))) { await obs.criarCena(nome, FUNDO_DESFOCADO); await obs.tirarItem(nome, base); }
+    else await obs.criarCena(nome, base);
     for (const { so, fonte } of BLOCOS) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
     for (const so of blocos) await obs.criarFonte(nome, BLOCOS.find(b => b.so === so).fonte, fonteAjustes(so));
   }
