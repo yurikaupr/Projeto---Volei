@@ -155,7 +155,9 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
 /* ---------- apresentação do time: quadra com as camisas numeradas, líbero, reservas e técnico ---------- */
-.esc{position:absolute;inset:0;overflow:hidden;background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
+/* Quadro menor que a tela: em volta aparece a câmera, que o painel desfoca no OBS. */
+#veu{position:absolute;inset:0;background:#05061e;opacity:0;transition:opacity .6s} #veu:has(~.esc.on){opacity:.35}
+.esc{position:absolute;inset:0;overflow:hidden;transform:scale(.84);background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
 .esc.on{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--curva)}
 .esc .chao{position:absolute;inset:0;width:1920px;height:1080px}
 .esc .risco{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
@@ -176,10 +178,10 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .lado2 li i{flex:none;font-style:normal;width:68px;align-self:stretch;display:grid;place-items:center;background:var(--cor);color:var(--txt);margin-right:16px}
 .lado2 .tec{margin-top:auto} .lado2 .tec b{display:block;font-size:40px;font-weight:900;text-transform:uppercase}
 .esc.on:not(.quieto) .risco{animation:risca .9s .35s ease-out both} .esc.on:not(.quieto) .rede{animation:surge .5s .8s both}
-.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} .esc.on:not(.quieto) .lado2{animation:vemDir .7s 1s var(--curva) both}
-.esc.on:not(.quieto) .jog .camisa{animation:cai .55s calc(1s + var(--n)*.32s) var(--curva) both}
-.esc.on:not(.quieto) .jog :is(.nome,.func){animation:abre .4s calc(1.25s + var(--n)*.32s) var(--curva) both}
-.esc.on:not(.quieto) .lado2 :is(h3,.lib,li,.tec b){animation:vemDir .5s calc(3s + var(--n,0)*.09s) var(--curva) both}
+.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} /* Um jogador a cada 2 s; dois segundos depois do último, a coluna da direita entra inteira. */
+.esc{--passo:2s} .esc.on:not(.quieto) .lado2{animation:vemDir .8s calc(1s + var(--qtd,6)*var(--passo)) var(--curva) both}
+.esc.on:not(.quieto) .jog .camisa{animation:cai .55s calc(1s + var(--n)*var(--passo)) var(--curva) both}
+.esc.on:not(.quieto) .jog :is(.nome,.func){animation:abre .4s calc(1.35s + var(--n)*var(--passo)) var(--curva) both}
 @keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes surge{from{opacity:0}}
 @keyframes vemEsq{from{opacity:0;transform:translateX(-160px)}} @keyframes vemDir{from{opacity:0;transform:translateX(160px)}}
 @keyframes cai{from{opacity:0;transform:translateY(-90px) scale(.5)}} @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
@@ -221,6 +223,7 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
 </section>
 
+<div id="veu"></div>
 <section id="escA" class="esc a"></section>
 <section id="escB" class="esc b"></section>
 
@@ -595,19 +598,20 @@ function apresentar(t, time) {
     <g class="rede"><path d="M372 212V336M1068 212V336" stroke="var(--cinza)" stroke-width="12"/><path d="M372 236H1068M372 258H1068M372 280H1068M${Array.from({ length: 28 }, (_, i) => `${396 + i * 24} 216V300`).join('M')}" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/><path d="M372 218H1068" stroke="#fff" stroke-width="12"/><path d="M372 300H1068" stroke="#fff" stroke-width="5"/></g></svg>`;
   const topo = novo('div', 'topo'); if (time.logo) { const i = novo('img', 'logo'); i.src = time.logo; i.alt = ''; topo.append(i); }
   topo.append(novo('b', 'corta' + (time.nome.length > 18 ? ' longo' : ''), time.nome)); s.append(topo);
-  [4, 3, 2, 5, 6, 1].forEach((p, n) => {
-    const x = e.titulares[p]; if (!x) return;
-    const j = novo('div', 'jog' + (n < 3 ? ' frente' : '')); j.style.cssText = `left:${LUGAR[p][0]}px;top:${LUGAR[p][1]}px;--n:${n}`;
-    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); if (x.funcao) j.append(novo('div', 'func', x.funcao)); s.append(j);
+  const ordem = [4, 3, 2, 5, 6, 1].filter(p => e.titulares[p]); s.style.setProperty('--qtd', ordem.length);
+  ordem.forEach((p, n) => {
+    const x = e.titulares[p];
+    const j = novo('div', 'jog' + (p > 1 && p < 5 ? ' frente' : '')); j.style.cssText = `left:${LUGAR[p][0]}px;top:${LUGAR[p][1]}px;--n:${n}`;
+    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); j.append(novo('div', 'func', 'Posição ' + p)); s.append(j);
   });
-  const l = novo('div', 'lado2'); let n = 0; const vez = x => { x.style.setProperty('--n', n++); return x; };
-  if (e.liberos.length) { const d = novo('div'); d.append(vez(novo('h3', '', e.liberos.length > 1 ? 'Líberos' : 'Líbero'))); for (const x of e.liberos) { const r = vez(novo('div', 'lib')); r.append(camisa(x.num), novo('span', 'corta', x.nome)); d.append(r); } l.append(d); }
+  const l = novo('div', 'lado2');
+  if (e.liberos.length) { const d = novo('div'); d.append(novo('h3', '', e.liberos.length > 1 ? 'Líberos' : 'Líbero')); for (const x of e.liberos) { const r = novo('div', 'lib'); r.append(camisa(x.num), novo('span', 'corta', x.nome)); d.append(r); } l.append(d); }
   if (e.reservas.length) {
-    const d = novo('div'), ol = novo('ol'); d.append(vez(novo('h3', '', 'Reservas')), ol);
+    const d = novo('div'), ol = novo('ol'); d.append(novo('h3', '', 'Reservas'), ol);
     ol.style.setProperty('--alt', Math.min(52, Math.floor((800 - e.liberos.length * 112 - (e.liberos.length ? 70 : 0)) / e.reservas.length) - 6) + 'px');
-    for (const x of e.reservas) { const li = vez(novo('li')); li.append(novo('i', '', x.num), novo('span', 'corta', x.nome)); ol.append(li); } l.append(d);
+    for (const x of e.reservas) { const li = novo('li'); li.append(novo('i', '', x.num), novo('span', 'corta', x.nome)); ol.append(li); } l.append(d);
   }
-  if (time.tecnico) { const d = novo('div', 'tec'); d.append(vez(novo('h3', '', 'Técnico')), vez(novo('b', 'corta', time.tecnico))); l.append(d); }
+  if (time.tecnico) { const d = novo('div', 'tec'); d.append(novo('h3', '', 'Técnico'), novo('b', 'corta', time.tecnico)); l.append(d); }
   if (l.children.length) s.append(l);
 }
 function mostrar() {

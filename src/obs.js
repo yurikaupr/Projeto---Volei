@@ -93,7 +93,7 @@ class ConexaoOBS {
     return achou;
   }
   /* Diz a cada cena do placar com que transição ela entra: a do logo ou o esmaecer. */
-  async transicaoDasCenas(logo, comLogo) {
+  async transicaoDasCenas(logo, comLogo, sempre) {
     const [{ scenes }, { transitions }] = await Promise.all([this.pedir('GetSceneList'), this.pedir('GetSceneTransitionList')]);
     if (logo && !transitions.some(t => t.transitionName === logo)) logo = null;
     const esmaecer = transitions.find(t => t.transitionKind === 'fade_transition'), nossas = scenes.filter(s => CENAS_OBS.some(([n]) => n === s.sceneName));
@@ -101,7 +101,30 @@ class ConexaoOBS {
       const t = logo && comLogo(sceneName) ? logo : esmaecer && esmaecer.transitionName;
       if (t) await this.pedir('SetSceneSceneTransitionOverride', { sceneName, transitionName: t, transitionDuration: 800 });
     }
+    /* A transição atual do OBS vale para as outras cenas, como a da câmera e a do replay. */
+    if (logo && sempre) await this.pedir('SetCurrentSceneTransition', { transitionName: logo });
     return nossas.length;
+  }
+  async soltarLogo(logo) {
+    const { transitions, currentSceneTransitionName: atual } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
+    if (atual === logo && t) await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
+  }
+
+  async tirarItem(cena, fonte) { const sceneItemId = await this.item(cena, fonte); if (sceneItemId !== null) await this.pedir('RemoveSceneItem', { sceneName: cena, sceneItemId }); }
+  /* Cena auxiliar com a câmera desfocada, para ficar atrás da apresentação. O OBS não tem filtro de desfoque:
+     encolher bastante a imagem e aumentar de novo, com o filtro de escala que já vem nele, dá o mesmo efeito. */
+  async criarFundo(nome, base) {
+    try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
+    for (const i of sceneItems) if (i.sourceName !== base) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
+    if (!sceneItems.some(i => i.sourceName === base)) await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
+    const { baseWidth: l, baseHeight: a } = await this.pedir('GetVideoSettings'), { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
+    const passos = [[4, 'area'], [16, 'area'], [8, 'bilinear'], [4, 'bilinear'], [1, 'bicubic']];
+    for (const [i, [d, sampling]] of passos.entries()) {
+      const filterName = 'Desfoque ' + (i + 1), filterSettings = { resolution: `${Math.round(l / d)}x${Math.round(a / d)}`, sampling };
+      if (filters.some(f => f.filterName === filterName)) await this.pedir('SetSourceFilterSettings', { sourceName: nome, filterName, filterSettings });
+      else await this.pedir('CreateSourceFilter', { sourceName: nome, filterName, filterKind: 'scale_filter', filterSettings });
+    }
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.
