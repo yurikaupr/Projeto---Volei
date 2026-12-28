@@ -267,7 +267,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <fieldset><legend>Formato</legend><div class="modelos" id="mFormato"></div></fieldset>
     <fieldset><legend>Cores</legend><div class="modelos" id="mTema"></div></fieldset>
     <fieldset><legend>Posição e tamanho</legend><div class="duas">
-      <label>Posição na tela<select data-k="posicao"><option value="se">Em cima, à esquerda</option><option value="ce">Em cima, no meio</option><option value="sd">Em cima, à direita</option><option value="ie">Embaixo, à esquerda</option><option value="cb">Embaixo, no meio</option><option value="id">Embaixo, à direita</option></select></label>
+      <label>Posição na tela<select data-k="posicao"><option value="cb">Embaixo, no meio, como na TV</option><option value="se">Em cima, à esquerda</option><option value="ce">Em cima, no meio</option><option value="sd">Em cima, à direita</option><option value="ie">Embaixo, à esquerda</option><option value="id">Embaixo, à direita</option></select></label>
       <label>Tamanho<select data-k="tamanho"><option value="80">Pequeno</option><option value="100">Normal</option><option value="120">Grande</option><option value="140">Muito grande</option></select></label>
     </div></fieldset>
     <details><summary>Mais opções</summary><div class="grupo">
@@ -278,8 +278,8 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     </div></fieldset>
     <fieldset><legend>Últimos pontos</legend>
       <div class="duas">
-        <label>Entra pela<select data-k="ladoSeq"><option value="dir">Direita</option><option value="esq">Esquerda</option></select></label>
-        <label>Quantos pontos mostrar<select data-k="qtdSeq"><option>5</option><option>10</option><option>15</option><option>20</option></select></label>
+        <label>Lado da tela<select data-k="ladoSeq"><option value="esq">Esquerda, como na TV</option><option value="dir">Direita</option></select></label>
+        <label>Quantos pontos mostrar<select data-k="qtdSeq"><option>5</option><option>8</option><option>10</option></select></label>
 
       </div>
     </fieldset>
@@ -351,7 +351,8 @@ document.body.classList.toggle('marcar', MARCAR);
 let nuvem = null; const agora = () => (nuvem ? nuvem.agora() : Date.now());
 
 const padrao = () => ({ revs: {}, jogo: R.novoJogo(), config: R.configPadrao(), tela: { placar: true, tempo: true, seq: false, seqAte: 0, parciais: false, abertura: false } });
-let estado = { ...padrao(), ...ler('estado', {}) }, passado = ler('passado', []), invertida = ler('invertida', false), corrigindo = -1;
+let estado = { ...padrao(), ...ler('estado', {}) }; estado.config = R.comoNaTV(estado.config);
+let passado = ler('passado', []), invertida = ler('invertida', false), corrigindo = -1;
 
 /* ---------- mudar e enviar ---------- */
 function mudar(parte, lembrar = true) {
@@ -385,7 +386,7 @@ const obs = new ConexaoOBS({
 function receber(novo, daqui) {
   const m = mesclar(estado, novo); if (m === estado) return;
   if (m.jogo !== estado.jogo && JSON.stringify(m.jogo) !== JSON.stringify(estado.jogo)) { guardar(); corrigindo = -1; }
-  estado = m; gravar('estado', estado); desenhar(); enviar(!!daqui && !!nuvem);
+  estado = { ...m, config: R.comoNaTV(m.config) }; gravar('estado', estado); desenhar(); enviar(!!daqui && !!nuvem);
 }
 const REDE = { ligada: ['Conectado', false], caiu: ['Sem conexão, tentando de novo', true], negada: ['O Firebase recusou o acesso', true] };
 if (NA_WEB) {
@@ -499,7 +500,7 @@ const BLOCOS = [
   { so: 'placar', titulo: 'Placar', dica: 'Times, sets e pontos.', fonte: 'Placar de vôlei' },
   { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe ligado: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo' },
   { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
-  { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set.', fonte: 'Vôlei: resultado dos sets' },
+  { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set. O placar sai enquanto ele aparece.', fonte: 'Vôlei: resultado dos sets' },
 ];
 /* Antes do jogo ainda não há o que mostrar em alguns blocos: a prévia usa um exemplo e avisa. */
 function exemplo(so, j) {
@@ -514,7 +515,7 @@ function pintarBlocos() {
   const pv = $('#previa'), t = estado.tela; pv.style.transform = `scale(${pv.parentElement.clientWidth / 1920})`; pv.contentWindow?.postMessage({ placarVolei: estado }, '*');
   for (const { so, chave } of BLOCOS) {
     const on = so === 'tempo' ? t.tempo !== false : !!t[so]; chave.setAttribute('aria-pressed', String(on));
-    $('em', chave).textContent = !on ? 'escondido' : t.abertura && so !== 'abertura' ? 'volta depois da abertura' : so === 'tempo' ? 'automático' : so === 'seq' && !estado.jogo.seq.length ? 'espera o próximo ponto' : 'aparecendo';
+    $('em', chave).textContent = !on ? 'escondido' : t.abertura && so !== 'abertura' ? 'volta depois da abertura' : t.parciais && ['placar', 'tempo'].includes(so) ? 'volta depois do resultado' : so === 'tempo' ? 'automático' : so === 'seq' && !estado.jogo.seq.length ? 'espera o próximo ponto' : 'aparecendo';
   }
   if (!$('#cadaBloco').open) return;
   for (const { so, quadro, aviso } of BLOCOS) {
@@ -597,7 +598,7 @@ function abrir(janela, secao, titulo) { const d = $(janela); for (const x of $$(
 $('#abrirConfig').onclick = () => { preencherConfig(); abrir('#dConfig', 'times', 'Times'); };
 $('#abrirRegras').onclick = () => { preencherConfig(); abrir('#dConfig', 'regras', 'Regras do jogo'); };
 /* ---------- visual: cada opção mostra o placar de verdade, com os times atuais ---------- */
-const FORMATOS = { tv: ['TV, com os sets', 480], caixa: ['Caixa', 500], barra: ['Barra', 1004], compacto: ['Compacto', 316], colunas: ['Colunas', 480] };
+const FORMATOS = { liga: ['Faixa, como na TV', 1002], tv: ['Caixa com os sets', 480], caixa: ['Caixa', 500], compacto: ['Compacto', 316], colunas: ['Colunas', 480] };
 const TEMAS = { titans: 'Titans', noite: 'Escuro', claro: 'Claro', cores: 'Cores dos times', vidro: 'Transparente', meu: 'Minhas cores' };
 const minis = [];
 const comPadrao = () => ({ ...R.configPadrao(), ...estado.config });
@@ -605,9 +606,11 @@ function pintarMinis() {
   if (!$('#dVisual').open) return;
   const c = comPadrao();
   for (const { quadro, k, v } of minis) {
-    const cfg = { ...c, posicao: 'se', tamanho: 100 / 1.2, [k]: v }, larg = FORMATOS[cfg.formato][1] + 40 + (cfg.formato === 'tv' ? estado.jogo.parciais.length * 54 : 0), alt = { tv: 250, caixa: 250, barra: 200, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
+    const cfg = { ...c, posicao: 'se', tamanho: 100, [k]: v }; if (cfg.formato !== 'liga') cfg.tamanho /= 1.2;
+    /* nas cores, a faixa aparece de perto, só o meio dela */
+    const perto = k === 'tema' && cfg.formato === 'liga', larg = perto ? 560 : FORMATOS[cfg.formato][1] + 40 + (cfg.formato === 'tv' ? estado.jogo.parciais.length * 54 : 0), alt = { tv: 250, caixa: 250, liga: 170, compacto: 185, colunas: 440 }[cfg.formato], d = quadro.parentElement;
     const e = Math.min(d.clientWidth / larg, d.clientHeight / alt);
-    quadro.style.transform = `translate(${(d.clientWidth - larg * e) / 2 - 36 * e}px,${(d.clientHeight - alt * e) / 2 - 28 * e}px) scale(${e})`;
+    quadro.style.transform = `translate(${(d.clientWidth - larg * e) / 2 - (perto ? 277 : 36) * e}px,${(d.clientHeight - alt * e) / 2 - 28 * e}px) scale(${e})`;
     quadro.contentWindow?.postMessage({ placarVolei: { ...estado, config: cfg, tela: { placar: true } } }, '*');
   }
 }
@@ -622,7 +625,7 @@ function preencherVisual() { const c = comPadrao(); for (const i of $$('#fVisual
 $('#abrirVisual').onclick = () => { if (!minis.length) criarMinis(); preencherVisual(); $('#dVisual').showModal(); pintarMinis(); };
 $('#fVisual').addEventListener('input', ev => {
   const { k } = ev.target.dataset; if (!k) return; const v = typeof comPadrao()[k] === 'number' ? Number(ev.target.value) : ev.target.value; const muda = { [k]: v };
-  if (k === 'formato' && v === 'barra' && ['se', 'sd'].includes(comPadrao().posicao)) muda.posicao = 'ce';
+  if (k === 'formato' && v === 'liga') muda.posicao = 'cb';
   if (k === 'fundo') muda.tema = 'meu';
   mudar({ config: { ...estado.config, ...muda } }); preencherVisual();
 });
@@ -724,6 +727,7 @@ $('#criarCenas').onclick = () => montar(async base => {
   for (const f of [FONTE_UNICA, ...BLOCOS.map(b => b.fonte)]) await obs.esconderFonte(base, f);
   for (const [nome, blocos] of CENAS_OBS) {
     await obs.criarCena(nome, base);
+    for (const { so, fonte } of BLOCOS) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
     for (const so of blocos) await obs.criarFonte(nome, BLOCOS.find(b => b.so === so).fonte, fonteAjustes(so));
   }
   return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;

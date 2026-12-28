@@ -77,3 +77,9 @@ test('somar e tirar sets à mão', () => {
   assert.deepEqual(h.parciais, [{ a: 25, b: 0 }]); assert.deepEqual(R.calcular(h, c3).pts, { a: 0, b: 0 });
   assert.deepEqual(R.editarParcial(j, 0, 20, 25, c3).parciais, [{ a: 20, b: 25 }]);
 });
+
+test('configuração antiga vai uma vez para as posições da TV e mantém os times', () => {
+  const antiga = { ...R.configPadrao(), formato: 'tv', posicao: 'se', tamanho: 140 }; delete antiga.lugar; antiga.times.a.nome = 'Titans';
+  const k = R.comoNaTV(antiga); assert.deepEqual([k.formato, k.posicao, k.tamanho, k.ladoSeq, k.times.a.nome], ['liga', 'cb', 100, 'esq', 'Titans']);
+  const escolhida = { ...k, posicao: 'se' }; assert.equal(R.comoNaTV(escolhida), escolhida);
+});

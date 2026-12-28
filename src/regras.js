@@ -1,5 +1,7 @@
 /* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
+  /* As posições passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
+  const comoNaTV = c => (!c || c.lugar ? c : { ...c, formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 1 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -8,7 +10,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'se', formato: 'tv', tema: 'titans', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'dir', qtdSeq: 10, segSeq: 12,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'titans', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 1, segSeq: 12,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -31,13 +33,14 @@ const Regras = (() => {
       if (k >= 3) embalo = { t, n: k };
     }
     const vencedor = ['a', 'b'].find(t => venceu(pts, t, max)) || null;
-    let alerta = '';
-    if (j.fim) alerta = `Vitória: ${nome(c, s.a > s.b ? 'a' : 'b')}`;
-    else if (vencedor) alerta = `Set: ${nome(c, vencedor)}`;
+    /* aviso: o mesmo que o alerta, curto e com o lado, para a faixa em cima do placar */
+    let alerta = '', aviso = null;
+    if (j.fim) { const t = s.a > s.b ? 'a' : 'b'; alerta = `Vitória: ${nome(c, t)}`; aviso = { t, texto: 'Vitória' }; }
+    else if (vencedor) { alerta = `Set: ${nome(c, vencedor)}`; aviso = { t: vencedor, texto: 'Fechou o set' }; }
     else for (const t of ['a', 'b']) {
-      if (venceu({ ...pts, [t]: pts[t] + 1 }, t, max)) alerta = `${s[t] === precisa(c) - 1 ? 'Match point' : 'Set point'}: ${nome(c, t)}`;
+      if (venceu({ ...pts, [t]: pts[t] + 1 }, t, max)) { const jogo = s[t] === precisa(c) - 1; alerta = `${jogo ? 'Match point' : 'Set point'}: ${nome(c, t)}`; aviso = { t, texto: jogo ? 'Ponto do jogo' : 'Ponto do set' }; }
     }
-    return { pts, sets: s, linha, embalo, alerta, setGanho: j.fim ? null : vencedor, alvo: max };
+    return { pts, sets: s, linha, embalo, alerta, aviso, setGanho: j.fim ? null : vencedor, alvo: max };
   }
 
   const ponto = (j, t) => ({ ...j, seq: [...j.seq, t], tempo: null });
@@ -107,7 +110,7 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
@@ -116,6 +119,6 @@ const CENAS_OBS = [
   ['Vôlei 1: abertura', ['abertura']],
   ['Vôlei 2: placar', ['placar', 'tempo']],
   ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
-  ['Vôlei 4: resultado dos sets', ['placar', 'tempo', 'parciais']],
+  ['Vôlei 4: resultado dos sets', ['parciais']],
   ['Vôlei 5: só a câmera', []],
 ];
