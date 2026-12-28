@@ -1,6 +1,6 @@
 /* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber }) { this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar }) { this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -23,7 +23,7 @@ class ConexaoOBS {
       else if (op === 5 && d.eventType === 'CustomEvent' && d.eventData && d.eventData.placarVolei) {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
-        this.cenaAtual().then(nome => this.evento('placar-volei-cena', { nome })).catch(e => console.error(e));
+        this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -75,6 +75,33 @@ class ConexaoOBS {
     await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: id, sceneItemTransform: {
       positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
     await this.mostrarItem(cena, id, true);
+  }
+
+  /* O WebSocket não cria transições: a pessoa cria um Stinger com o nosso vídeo, e aqui o painel o acha pelo
+     nome do arquivo e acerta o ponto de corte. Os ajustes só podem ser lidos e gravados na transição atual. */
+  async acharLogo() {
+    const { transitions, currentSceneTransitionName: antes } = await this.pedir('GetSceneTransitionList'); let achou = null;
+    try {
+      for (const t of transitions.filter(x => x.transitionKind === 'obs_stinger_transition')) {
+        await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
+        const { transitionSettings: a } = await this.pedir('GetCurrentSceneTransition');
+        if (!/transicao-(titans|geral)[^\\/]*\.webm$/i.test((a && a.path) || '')) continue;
+        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: 750 } });
+        achou = t.transitionName; break;
+      }
+    } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
+    return achou;
+  }
+  /* Diz a cada cena do placar com que transição ela entra: a do logo ou o esmaecer. */
+  async transicaoDasCenas(logo, comLogo) {
+    const [{ scenes }, { transitions }] = await Promise.all([this.pedir('GetSceneList'), this.pedir('GetSceneTransitionList')]);
+    if (logo && !transitions.some(t => t.transitionName === logo)) logo = null;
+    const esmaecer = transitions.find(t => t.transitionKind === 'fade_transition'), nossas = scenes.filter(s => CENAS_OBS.some(([n]) => n === s.sceneName));
+    for (const { sceneName } of nossas) {
+      const t = logo && comLogo(sceneName) ? logo : esmaecer && esmaecer.transitionName;
+      if (t) await this.pedir('SetSceneSceneTransitionOverride', { sceneName, transitionName: t, transitionDuration: 800 });
+    }
+    return nossas.length;
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.

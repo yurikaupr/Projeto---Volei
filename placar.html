@@ -349,10 +349,13 @@ const Regras = (() => {
   function lerLista(texto) {
     const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i), partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
-      const f = partes.length > 1 && FUNCOES.find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i); let partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
+      const tec = m[2].match(/^t[ée]cnic[oa]\b[\s:,.\-–]*(.+)$/i); if (tec && !m[1]) return { tecnico: tec[1].trim().slice(0, 24) };
+      /* Sem vírgula, a função é a última palavra: "7 Ana ponta". */
+      if (partes.length === 1) { const p = partes[0].split(/\s+/), fim = limpo(p[p.length - 1]); if (p.length > 1 && FUNCOES.some(x => limpo(x) === fim)) partes = [p.slice(0, -1).join(' '), p[p.length - 1]]; }
+      const f = partes.length > 1 && [...FUNCOES].sort((a, b) => b.length - a.length).find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
       return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
-    }).filter(x => x.nome || x.num);
+    }).filter(x => x.nome || x.num || x.tecnico);
   }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
@@ -466,18 +469,21 @@ window.addEventListener('obsSourceVisibleChanged', ev => {
   mostrar();
 });
 /* Nas cenas que o painel cria, o bloco sai animado enquanto o OBS troca de cena. */
-let saindo = false, cenaAntes = '';
+let saindo = false, cenaAntes = '', esperando = 0;
 const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
-if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (!cenaAntes) trocouCena(c.name); });
-function trocouCena(nome) {
+if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
+function trocouCena(nome, espera = 0) {
   if (nome === cenaAntes) return;
   const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
   if (!so) return;
   saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));
+  /* Com a transição do logo, a entrada só começa quando a tela vai abrir; antes disso ninguém a veria. */
+  clearTimeout(esperando); esperando = 0;
+  if (espera && agora && agora.includes(so) && !(antes || []).includes(so)) esperando = setTimeout(() => { esperando = 0; if (desenhado) { relogio(); mostrar(); } }, espera);
   if (desenhado) { relogio(); mostrar(); }
 }
 /* O painel ligado ao OBS avisa quando a troca começa. O aviso do próprio OBS só chega no fim dela. */
-window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome));
+window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome, ev.detail.espera));
 window.addEventListener('obsSceneChanged', ev => trocouCena(ev.detail.name));
 
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
@@ -496,7 +502,7 @@ window.addEventListener('message', ev => { if (ev.source === window.parent && ev
 const faixa = c => (c.formato || 'liga') === 'liga', escala = c => (c.tamanho || 100) / 100 * (faixa(c) ? 1 : 1.2);
 /* No link único, a abertura e o resultado dos sets tiram o placar da tela, como na TV. */
 const CHEIAS = ['abertura', 'escA', 'escB'];
-const noAr = k => { if (!visivel || saindo) return false; if (so) return so === k; const { tela } = estado; return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
+const noAr = k => { if (!visivel || saindo || esperando) return false; if (so) return so === k; const { tela } = estado; return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
