@@ -116,27 +116,18 @@ class ConexaoOBS {
   }
 
   async tirarItem(cena, fonte) { const sceneItemId = await this.item(cena, fonte); if (sceneItemId !== null) await this.pedir('RemoveSceneItem', { sceneName: cena, sceneItemId }); }
-  /* Cena auxiliar com a câmera desfocada, para ficar atrás da apresentação. O OBS não tem filtro de desfoque:
-     encolher bastante a imagem e aumentar de novo, com o filtro de escala que já vem nele, dá o mesmo efeito. */
+  /* Cena auxiliar com a câmera, para ficar atrás da apresentação. Os filtros dela (embaçar, escurecer) são postos à mão no OBS. */
   async criarFundo(nome, base) {
     try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
     const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
     for (const i of sceneItems) if (i.sourceName !== base) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
     if (!sceneItems.some(i => i.sourceName === base)) await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
-    await this.encaixar(nome, await this.item(nome, base));
+    await this.encaixar(nome, await this.item(nome, base)); await this.tirarDesfoque(nome);
   }
-  /* Encolhe a imagem pela metade várias vezes e aumenta do mesmo jeito: cada passo a mais dobra o embaçado. Nível 0 tira tudo. */
-  async desfocar(nome, nivel) {
-    const { baseWidth: l, baseHeight: a } = await this.pedir('GetVideoSettings'), { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
-    const fundo = nivel ? nivel + 2 : 0, passos = [];
-    for (let i = 1; i <= fundo; i++) passos.push(2 ** i);
-    for (let i = fundo - 1; i >= 0; i--) passos.push(2 ** i);
-    for (const [i, d] of passos.entries()) {
-      const filterName = 'Desfoque ' + (i + 1), filterSettings = { resolution: `${Math.max(2, Math.round(l / d))}x${Math.max(2, Math.round(a / d))}`, sampling: 'bilinear' };
-      if (filters.some(f => f.filterName === filterName)) await this.pedir('SetSourceFilterSettings', { sourceName: nome, filterName, filterSettings });
-      else await this.pedir('CreateSourceFilter', { sourceName: nome, filterName, filterKind: 'scale_filter', filterSettings });
-    }
-    for (const { filterName } of filters) if (/^Desfoque \d+$/.test(filterName) && +filterName.slice(9) > passos.length) await this.pedir('RemoveSourceFilter', { sourceName: nome, filterName });
+  /* Versões antigas do painel punham aqui filtros "Desfoque 1", "Desfoque 2"... Tira só esses; os da pessoa ficam. */
+  async tirarDesfoque(nome) {
+    const { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
+    for (const { filterName } of filters) if (/^Desfoque \d+$/.test(filterName)) await this.pedir('RemoveSourceFilter', { sourceName: nome, filterName });
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.
