@@ -123,10 +123,13 @@ const Regras = (() => {
   function lerLista(texto) {
     const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i), partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
-      const f = partes.length > 1 && FUNCOES.find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i); let partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
+      const tec = m[2].match(/^t[ée]cnic[oa]\b[\s:,.\-–]*(.+)$/i); if (tec && !m[1]) return { tecnico: tec[1].trim().slice(0, 24) };
+      /* Sem vírgula, a função é a última palavra: "7 Ana ponta". */
+      if (partes.length === 1) { const p = partes[0].split(/\s+/), fim = limpo(p[p.length - 1]); if (p.length > 1 && FUNCOES.some(x => limpo(x) === fim)) partes = [p.slice(0, -1).join(' '), p[p.length - 1]]; }
+      const f = partes.length > 1 && [...FUNCOES].sort((a, b) => b.length - a.length).find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
       return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
-    }).filter(x => x.nome || x.num);
+    }).filter(x => x.nome || x.num || x.tecnico);
   }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {

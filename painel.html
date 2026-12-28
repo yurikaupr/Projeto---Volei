@@ -164,7 +164,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1}
   .setsde{gap:6px} .setsde .pinos{display:none} .setsde button{width:42px}
   .duas{grid-template-columns:minmax(0,1fr)}
-  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador [data-j=funcao]{grid-column:1/3;grid-row:2} .jogador [data-j=pos]{grid-column:3/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
+  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador .veio::after{content:"Veio";font-size:15px;color:var(--cinza)} .jogador [data-j=funcao]{grid-column:1/3;grid-row:2} .jogador [data-j=pos]{grid-column:3/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
   dialog{padding:14px} dialog .cab{top:-14px}
 }
 @media (max-height:500px){
@@ -278,6 +278,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <button id="maisJogador" type="button">Adicionar jogador</button>
     <label>Técnico<input id="tecnico" maxlength="24" autocomplete="off"></label>
     <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, como: 7 Ana, ponta<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
+    <button id="apagarLista" type="button">Apagar a lista deste time</button>
     <p id="resumoTime" role="status"></p>
     <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
     <button id="repetir" type="button">Ver a animação de novo</button>
@@ -335,6 +336,11 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <p class="dica">Depois de conectar, o painel monta tudo no OBS para você. Escolha um jeito:</p>
     <div class="linhaBt"><button id="criarUnica" type="button" disabled>Uma fonte só, com tudo</button><button id="criarCenas" type="button" disabled>Uma cena para cada bloco</button></div>
     <p class="dica"><b>Uma fonte só:</b> entra na cena atual e você controla em Na live, neste painel.<br><b>Uma cena para cada bloco:</b> antes, deixe no ar a cena da sua câmera. Ela aparece por baixo em todas, e você controla trocando de cena no OBS.</p>
+    <details id="comLogo"><summary>Transição com o logo do Titans</summary><div class="grupo">
+      <ol class="dica"><li><a href="transicao-titans.webm" download>Baixe o vídeo da transição</a> e guarde numa pasta que você não vá apagar.</li><li>No OBS, no quadro Transições de cena, clique em <b>+</b> e escolha <b>Stinger</b>. Clique em OK.</li><li>Em Arquivo de vídeo, clique em Explorar, escolha o vídeo que baixou e clique em OK. O resto o painel ajusta.</li></ol>
+      <label>Onde usar<select id="ondeLogo"><option value="cheias">Só na abertura e na apresentação dos times</option><option value="todas">Em todas as cenas do placar</option><option value="nao">Não usar</option></select></label>
+      <button id="usarLogo" type="button" disabled>Usar nas cenas</button><p id="logoMsg" role="status"></p>
+      <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa.</p></div></details>
   </fieldset></form></div>
 </dialog>
 
@@ -481,10 +487,13 @@ const Regras = (() => {
   function lerLista(texto) {
     const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i), partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
-      const f = partes.length > 1 && FUNCOES.find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i); let partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
+      const tec = m[2].match(/^t[ée]cnic[oa]\b[\s:,.\-–]*(.+)$/i); if (tec && !m[1]) return { tecnico: tec[1].trim().slice(0, 24) };
+      /* Sem vírgula, a função é a última palavra: "7 Ana ponta". */
+      if (partes.length === 1) { const p = partes[0].split(/\s+/), fim = limpo(p[p.length - 1]); if (p.length > 1 && FUNCOES.some(x => limpo(x) === fim)) partes = [p.slice(0, -1).join(' '), p[p.length - 1]]; }
+      const f = partes.length > 1 && [...FUNCOES].sort((a, b) => b.length - a.length).find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
       return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
-    }).filter(x => x.nome || x.num);
+    }).filter(x => x.nome || x.num || x.tecnico);
   }
   /* Preto ou branco por cima da cor do time, o que tiver mais contraste. */
   function corDoTexto(hex) {
@@ -508,7 +517,7 @@ const CENAS_OBS = [
 </script>
 <script>/* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber }) { this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar }) { this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -531,7 +540,7 @@ class ConexaoOBS {
       else if (op === 5 && d.eventType === 'CustomEvent' && d.eventData && d.eventData.placarVolei) {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
-        this.cenaAtual().then(nome => this.evento('placar-volei-cena', { nome })).catch(e => console.error(e));
+        this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -583,6 +592,33 @@ class ConexaoOBS {
     await this.pedir('SetSceneItemTransform', { sceneName: cena, sceneItemId: id, sceneItemTransform: {
       positionX: 0, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } });
     await this.mostrarItem(cena, id, true);
+  }
+
+  /* O WebSocket não cria transições: a pessoa cria um Stinger com o nosso vídeo, e aqui o painel o acha pelo
+     nome do arquivo e acerta o ponto de corte. Os ajustes só podem ser lidos e gravados na transição atual. */
+  async acharLogo() {
+    const { transitions, currentSceneTransitionName: antes } = await this.pedir('GetSceneTransitionList'); let achou = null;
+    try {
+      for (const t of transitions.filter(x => x.transitionKind === 'obs_stinger_transition')) {
+        await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
+        const { transitionSettings: a } = await this.pedir('GetCurrentSceneTransition');
+        if (!/transicao-(titans|geral)[^\\/]*\.webm$/i.test((a && a.path) || '')) continue;
+        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: 750 } });
+        achou = t.transitionName; break;
+      }
+    } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
+    return achou;
+  }
+  /* Diz a cada cena do placar com que transição ela entra: a do logo ou o esmaecer. */
+  async transicaoDasCenas(logo, comLogo) {
+    const [{ scenes }, { transitions }] = await Promise.all([this.pedir('GetSceneList'), this.pedir('GetSceneTransitionList')]);
+    if (logo && !transitions.some(t => t.transitionName === logo)) logo = null;
+    const esmaecer = transitions.find(t => t.transitionKind === 'fade_transition'), nossas = scenes.filter(s => CENAS_OBS.some(([n]) => n === s.sceneName));
+    for (const { sceneName } of nossas) {
+      const t = logo && comLogo(sceneName) ? logo : esmaecer && esmaecer.transitionName;
+      if (t) await this.pedir('SetSceneSceneTransitionOverride', { sceneName, transitionName: t, transitionDuration: 800 });
+    }
+    return nossas.length;
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.
@@ -3014,6 +3050,10 @@ function falhou(e) { if (falhaMostrada || obs.situacao !== 'conectado') return; 
 /* Outro painel aberto (por exemplo, um para quem marca e um para quem dirige a live) fica igual a este. */
 const obs = new ConexaoOBS({
   aoMudar: situacao,
+  async aoTrocar(cena, transicao) {
+    await obs.evento('placar-volei-cena', { nome: cena, espera: logo.nome && transicao === logo.nome ? 850 : 0 });
+    if (logo.nome && logo.onde === 'cheias') await prepararLogo(cena);
+  },
   aoReceber(m) {
     if (m.de === EU || (m.sala || '') !== sala) return;
     if (m.pedir) obs.paraPaineis({ de: EU, sala, estado }).catch(() => {}); else receber(m.estado, true);
@@ -3038,7 +3078,7 @@ const SITUACAO = {
 };
 function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
-  $('#obsMsg').textContent = SITUACAO[s][1]; $('#criarCenas').disabled = $('#criarUnica').disabled = s !== 'conectado';
+  $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
   if (s === 'conectado') { falhaMostrada = false; obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
@@ -3289,7 +3329,10 @@ $('#listaJogadores').addEventListener('click', ev => {
   guardarLista(lista().filter(y => y.id !== id)); listar();
 });
 $('#tecnico').oninput = ev => mudarTime(timeAberto, { tecnico: ev.target.value });
-$('#usarLista').onclick = () => { let l = lista(); for (const x of R.lerLista($('#listaColada').value)) l = [...l, novoJogador(l, x)]; guardarLista(l); $('#listaColada').value = ''; listar(); };
+$('#usarLista').onclick = () => {
+  let l = lista(); for (const x of R.lerLista($('#listaColada').value)) if (x.tecnico) { $('#tecnico').value = x.tecnico; mudarTime(timeAberto, x); } else l = [...l, novoJogador(l, x)];
+  guardarLista(l); $('#listaColada').value = ''; listar(); };
+$('#apagarLista').onclick = () => { if (lista().length && confirm(`Apagar os ${lista().length} jogadores deste time? Não dá para desfazer.`)) { guardarLista([]); listar(); } };
 $('#repetir').onclick = () => $('#previaTime').contentWindow.location.reload();
 
 /* ---------- visual: cada opção mostra o placar de verdade, com os times atuais ---------- */
@@ -3402,6 +3445,19 @@ if (NA_WEB && !MARCAR) {
 if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', acordar); addEventListener('click', acordar, { once: true }); acordar(); }
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
 const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', so && { so }) });
+/* ---------- transição com o logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
+const logo = ler('logo', { nome: '', onde: 'cheias' }); $('#ondeLogo').value = logo.onde;
+const telaCheia = cena => (CENAS_OBS.find(([n]) => n === cena) || ['', []])[1].some(b => ['abertura', 'escA', 'escB'].includes(b));
+const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || telaCheia(cena) || telaCheia(destino));
+$('#usarLogo').onclick = async () => {
+  const diga = t => { $('#logoMsg').textContent = t; }; diga('Procurando no OBS…');
+  try {
+    logo.onde = $('#ondeLogo').value; const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
+    if (nome === null) return diga('Não achei a transição no OBS. Confira se você criou o Stinger e escolheu o arquivo transicao-titans.webm.');
+    logo.nome = nome; gravar('logo', logo); const n = await prepararLogo(await obs.cenaAtual());
+    diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem o logo.' : 'Pronto! Troque de cena no OBS para ver.');
+  } catch (e) { diga('Não consegui ajustar no OBS: ' + e.message); }
+};
 /* ---------- montar o OBS ---------- */
 const FONTE_UNICA = 'Vôlei: tudo em um';
 async function montar(fazer) {
@@ -3425,6 +3481,7 @@ $('#criarCenas').onclick = () => montar(async base => {
     for (const { so, fonte } of BLOCOS) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
     for (const so of blocos) await obs.criarFonte(nome, BLOCOS.find(b => b.so === so).fonte, fonteAjustes(so));
   }
+  if (logo.nome) await prepararLogo(base);
   return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;
 });
 

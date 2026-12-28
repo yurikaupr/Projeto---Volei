@@ -96,3 +96,7 @@ test('apresentação usa só quem veio, e a escalação troca posições', () =>
 test('lista colada vira jogadores', () => {
   assert.deepEqual(R.lerLista('7 Ana Paula, ponta\n\n10 - Bia - líbero\nCarla\nnº 3 Duda'), [{ num: '7', nome: 'Ana Paula', funcao: 'Ponta' }, { num: '10', nome: 'Bia', funcao: 'Líbero' }, { num: '', nome: 'Carla', funcao: '' }, { num: '3', nome: 'Duda', funcao: '' }]);
 });
+
+test('lista colada aceita função sem vírgula, feminino e técnico', () => {
+  assert.deepEqual(R.lerLista('7 Ana ponta\n11 Fabi, levantadora\nTécnico: Marcos Silva\n4 Ponta\n9 João Pedro'), [{ num: '7', nome: 'Ana', funcao: 'Ponta' }, { num: '11', nome: 'Fabi', funcao: 'Levantadora' }, { tecnico: 'Marcos Silva' }, { num: '4', nome: 'Ponta', funcao: '' }, { num: '9', nome: 'João Pedro', funcao: '' }]);
+});
