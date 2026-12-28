@@ -136,7 +136,9 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  /* Atrás da apresentação: força do embaçado (0 a 5) e quanto escurecer (0 a 80%). */
+  const fundoDe = config => ({ desfoque: 4, escuro: 0, ...config.fundo });
+  return { fundoDe, FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 

@@ -124,13 +124,19 @@ class ConexaoOBS {
     for (const i of sceneItems) if (i.sourceName !== base) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
     if (!sceneItems.some(i => i.sourceName === base)) await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
     await this.encaixar(nome, await this.item(nome, base));
+  }
+  /* Encolhe a imagem pela metade várias vezes e aumenta do mesmo jeito: cada passo a mais dobra o embaçado. Nível 0 tira tudo. */
+  async desfocar(nome, nivel) {
     const { baseWidth: l, baseHeight: a } = await this.pedir('GetVideoSettings'), { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
-    const passos = [[4, 'area'], [16, 'area'], [8, 'bilinear'], [4, 'bilinear'], [1, 'bicubic']];
-    for (const [i, [d, sampling]] of passos.entries()) {
-      const filterName = 'Desfoque ' + (i + 1), filterSettings = { resolution: `${Math.round(l / d)}x${Math.round(a / d)}`, sampling };
+    const fundo = nivel ? nivel + 2 : 0, passos = [];
+    for (let i = 1; i <= fundo; i++) passos.push(2 ** i);
+    for (let i = fundo - 1; i >= 0; i--) passos.push(2 ** i);
+    for (const [i, d] of passos.entries()) {
+      const filterName = 'Desfoque ' + (i + 1), filterSettings = { resolution: `${Math.max(2, Math.round(l / d))}x${Math.max(2, Math.round(a / d))}`, sampling: 'bilinear' };
       if (filters.some(f => f.filterName === filterName)) await this.pedir('SetSourceFilterSettings', { sourceName: nome, filterName, filterSettings });
       else await this.pedir('CreateSourceFilter', { sourceName: nome, filterName, filterKind: 'scale_filter', filterSettings });
     }
+    for (const { filterName } of filters) if (/^Desfoque \d+$/.test(filterName) && +filterName.slice(9) > passos.length) await this.pedir('RemoveSourceFilter', { sourceName: nome, filterName });
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.

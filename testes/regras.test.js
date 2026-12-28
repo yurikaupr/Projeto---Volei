@@ -100,3 +100,7 @@ test('lista colada vira jogadores', () => {
 test('lista colada aceita função sem vírgula, feminino e técnico', () => {
   assert.deepEqual(R.lerLista('7 Ana ponta\n11 Fabi, levantadora\nTécnico: Marcos Silva\n4 Ponta\n9 João Pedro'), [{ num: '7', nome: 'Ana', funcao: 'Ponta' }, { num: '11', nome: 'Fabi', funcao: 'Levantadora' }, { tecnico: 'Marcos Silva' }, { num: '4', nome: 'Ponta', funcao: '' }, { num: '9', nome: 'João Pedro', funcao: '' }]);
 });
+
+test('fundo da apresentação: padrão sem escurecer, e só troca o que foi mexido', () => {
+  assert.deepEqual(R.fundoDe({}), { desfoque: 4, escuro: 0 }); assert.deepEqual(R.fundoDe({ fundo: { escuro: 30 } }), { desfoque: 4, escuro: 30 });
+});

@@ -155,7 +155,7 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 #abertura footer span+span{color:var(--cinza)}
 /* ---------- apresentação do time: quadra com as camisas numeradas, líbero, reservas e técnico ---------- */
 /* Quadro menor que a tela: em volta aparece a câmera, que o painel desfoca no OBS. */
-#veu{position:absolute;inset:0;background:#05061e;opacity:0;transition:opacity .6s} #veu:has(~.esc.on){opacity:.35}
+#veu{position:absolute;inset:0;background:#05061e;opacity:0;transition:opacity .6s} #veu:has(~.esc.on){opacity:var(--escuro,0)}
 .esc{position:absolute;inset:0;overflow:hidden;transform:scale(.84);background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
 .esc.on{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--curva)}
 .esc .chao{position:absolute;inset:0;width:1920px;height:1080px}
@@ -356,6 +356,7 @@ function desenhar() {
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
   $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
   for (const t of ['a', 'b']) apresentar(t, config.times[t]);
+  $('#veu').style.setProperty('--escuro', Regras.fundoDe(config).escuro / 100);
   relogio(); mostrar();
 }
 /* Só refaz quando muda alguma coisa do time; se já está no ar, troca sem repetir a animação. */
