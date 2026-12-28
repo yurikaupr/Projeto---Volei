@@ -14,7 +14,9 @@ const Regras = (() => {
 
   const precisa = c => Math.ceil(c.maxSets / 2);
   const alvo = (j, c) => (c.maxSets > 1 && j.parciais.length - (j.fim ? 1 : 0) === c.maxSets - 1 ? c.pontosTie : c.pontosSet);
-  const sets = j => ({ a: j.parciais.filter(s => s.a > s.b).length, b: j.parciais.filter(s => s.b > s.a).length });
+  /* Set somado à mão não tem pontos conhecidos: guarda só quem venceu, em `v`. */
+  const dono = s => s.v || (s.a > s.b ? 'a' : 'b');
+  const sets = j => ({ a: j.parciais.filter(s => dono(s) === 'a').length, b: j.parciais.filter(s => dono(s) === 'b').length });
   const pontos = j => ({ a: j.base.a + j.seq.filter(t => t === 'a').length, b: j.base.b + j.seq.filter(t => t === 'b').length });
   const venceu = (p, t, max) => p[t] >= max && p[t] - p[outro(t)] >= 2;
   const nome = (c, t) => c.times[t].curto || c.times[t].nome;
@@ -67,6 +69,20 @@ const Regras = (() => {
     if (Math.max(s.a, s.b) >= precisa(c)) return { ...n, fim: true };
     return { ...n, ...setVazio() };
   }
+  /* Ajuste manual dos sets. Os pontos do set atual não mudam, a não ser que o time já tenha fechado o set. */
+  function somarSet(j, t, c) {
+    const s = sets(j), p = pontos(j);
+    if (j.fim || s[t] >= precisa(c)) return j;
+    if (venceu(p, t, alvo(j, c))) return encerrarSet(j, c);
+    if (s[t] + 1 < precisa(c)) return { ...j, parciais: [...j.parciais, { a: 0, b: 0, v: t }] };
+    return p[t] > p[outro(t)] ? encerrarSet(j, c) : { ...j, ...setVazio(), parciais: [...j.parciais, { a: 0, b: 0, v: t }], fim: true };
+  }
+  function tirarSet(j, t, c) {
+    const i = j.parciais.map(dono).lastIndexOf(t);
+    if (i < 0) return j;
+    const n = { ...j, parciais: j.parciais.filter((_, k) => k !== i) }, s = sets(n), fim = j.fim && Math.max(s.a, s.b) >= precisa(c);
+    return { ...n, ...(j.fim && !fim && i < j.parciais.length - 1 ? setVazio() : {}), fim };
+  }
   /* Volta para o último set, com os pontos que ele tinha, para corrigir depois do fim do jogo. */
   const reabrir = j => (j.fim ? { ...j, fim: false, parciais: j.parciais.slice(0, -1) } : j);
   function editarParcial(j, i, a, b, c) {
@@ -91,6 +107,6 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { outro, novoJogo, configPadrao, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;

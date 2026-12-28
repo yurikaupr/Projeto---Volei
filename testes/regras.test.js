@@ -66,3 +66,14 @@ test('corrigir depois do fim do jogo', () => {
   assert.equal(R.calcular(r, c3).setGanho, 'a'); assert.deepEqual(R.encerrarSet(r, c3), j);
   assert.equal(R.editarParcial(j, 1, 20, 25, c3).fim, false);
 });
+test('somar e tirar sets à mão', () => {
+  const c3 = { ...c, maxSets: 3 }, n = j => R.calcular(j, c3).sets;
+  let j = R.somarSet(marcar(R.novoJogo(), 'aab'), 'b', c3);
+  assert.deepEqual(n(j), { a: 0, b: 1 }); assert.deepEqual(R.calcular(j, c3).pts, { a: 2, b: 1 });
+  assert.deepEqual(n(R.tirarSet(j, 'b', c3)), { a: 0, b: 0 }); assert.equal(R.tirarSet(j, 'a', c3), j);
+  const f = R.somarSet(j, 'b', c3); assert.equal(f.fim, true); assert.equal(R.somarSet(f, 'a', c3), f); assert.equal(R.calcular(f, c3).alerta, 'Vitória: Time B');
+  assert.equal(R.tirarSet(f, 'b', c3).fim, false);
+  const g = marcar(R.novoJogo(), 'a'.repeat(25)), h = R.somarSet(g, 'a', c3);
+  assert.deepEqual(h.parciais, [{ a: 25, b: 0 }]); assert.deepEqual(R.calcular(h, c3).pts, { a: 0, b: 0 });
+  assert.deepEqual(R.editarParcial(j, 0, 20, 25, c3).parciais, [{ a: 20, b: 25 }]);
+});

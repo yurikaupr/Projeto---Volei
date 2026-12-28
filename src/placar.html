@@ -221,8 +221,8 @@ function desenhar() {
     const l = $('.linha.' + t);
     txt($('.nome', l), time.curto || time.nome);
     txt($('.sets', l), calc.sets[t]);
-    const o = Regras.outro(t), feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
-    $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x[t]; if (x[t] > x[o]) c.className = 'g'; return c; }));
+    const feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
+    $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x.v ? '–' : x[t]; if (Regras.dono(x) === t) c.className = 'g'; return c; }));
     const cx = $('.pts', l), novo = String(calc.pts[t]);
     if (cx.textContent !== novo) {
       const subiu = cx.textContent !== '' && +novo > +cx.textContent;
@@ -281,10 +281,10 @@ function desenhar() {
   const cols = jogo.parciais.map(s => ({ ...s, fechado: true }));
   if (!jogo.fim && (calc.pts.a || calc.pts.b)) cols.push({ ...calc.pts });
   for (const t of ['a', 'b']) {
-    const o = t === 'a' ? 'b' : 'a', tr = corpo.insertRow(); tr.className = t;
+    const tr = corpo.insertRow(); tr.className = t;
     const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].nome.length > 19 && config.times[t].curto || config.times[t].nome;
     const s = tr.insertCell(); s.className = 's'; s.textContent = calc.sets[t];
-    for (const x of cols) { const d = tr.insertCell(); d.textContent = x[t]; if (x.fechado && x[t] > x[o]) d.className = 'g'; }
+    for (const x of cols) { const d = tr.insertCell(); d.textContent = x.v ? '–' : x[t]; if (x.fechado && Regras.dono(x) === t) d.className = 'g'; }
   }
 
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
