@@ -5,8 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Placar de vôlei: painel</title>
-<style>/*FONTE*/input[type=range]{min-height:32px;padding:0;accent-color:var(--vermelho)}
-</style>
+<style>/*FONTE*/</style>
 <style>/*FONTE-TITANS*/</style>
 <style>
 :root{
@@ -282,11 +281,6 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <p id="resumoTime" role="status"></p>
     <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
     <button id="repetir" type="button">Ver a animação de novo</button>
-    <fieldset id="fFundo"><legend>Câmera atrás da apresentação</legend>
-      <label>Embaçado<input id="desfoque" type="range" min="0" max="5" step="1"></label>
-      <label>Escurecer<input id="escuro" type="range" min="0" max="80" step="10"></label>
-      <p class="dica" id="fundoMsg" role="status"></p>
-    </fieldset>
   </div>
 </dialog>
 
@@ -443,8 +437,7 @@ const SITUACAO = {
 function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
-  if (s !== 'conectado') desfocado = null; else setTimeout(aplicarDesfoque);
-  if (s === 'conectado') { falhaMostrada = false; if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
+  if (s === 'conectado') { falhaMostrada = false; obs.tirarDesfoque(FUNDO_DESFOCADO).catch(e => { if (e.codigo !== 600) console.error(e); }); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
 /* ---------- desenho ---------- */
@@ -505,7 +498,7 @@ function desenhar() {
   document.body.classList.toggle('comaviso', !!c.alerta || !$('#avisoLado').hidden);
   $('#desfazer').disabled = !passado.length;
   $('#desfazer span').textContent = passado.length && vazio(jogo) && !vazio(passado[passado.length - 1]) && passado[passado.length - 1].parciais.length + R.calcular(passado[passado.length - 1], config).linha.length > 1 ? 'Voltar ao jogo anterior' : passado.length ? oQueDesfaz(passado[passado.length - 1], jogo) : 'Desfazer';
-  $('#rTimes').textContent = `${config.times.a.nome} e ${config.times.b.nome}`; pintarTime(); pintarFundo(); aplicarDesfoque();
+  $('#rTimes').textContent = `${config.times.a.nome} e ${config.times.b.nome}`; pintarTime();
   const semLista = t => !(config.times[t].jogadores || []).length; $('#rJogadores').textContent = semLista('a') && semLista('b') ? 'Quem veio, quem começa e o número' : ['a', 'b'].map(t => `${config.times[t].nome}: ${resumo(t)}`).join('. ');
   $('#rRegras').textContent = `${config.maxSets === 1 ? '1 set' : 'Melhor de ' + config.maxSets}, até ${config.pontosSet} pontos`;
   $('#dicaPontos').hidden = !c.linha.length;
@@ -697,21 +690,6 @@ $('#usarLista').onclick = () => {
   let l = lista(); for (const x of R.lerLista($('#listaColada').value)) if (x.tecnico) { $('#tecnico').value = x.tecnico; mudarTime(timeAberto, x); } else l = [...l, novoJogador(l, x)];
   guardarLista(l); $('#listaColada').value = ''; listar(); };
 $('#apagarLista').onclick = () => { if (lista().length && confirm(`Apagar os ${lista().length} jogadores deste time? Não dá para desfazer.`)) { guardarLista([]); listar(); } };
-const DESFOQUE = ['sem embaçado', 'bem leve', 'leve', 'médio', 'forte', 'muito forte'];
-function pintarFundo() {
-  const f = R.fundoDe(estado.config); if (document.activeElement !== $('#desfoque')) $('#desfoque').value = f.desfoque; if (document.activeElement !== $('#escuro')) $('#escuro').value = f.escuro;
-  $('#desfoque').setAttribute('aria-valuetext', DESFOQUE[f.desfoque]);
-  $('#fundoMsg').textContent = `Agora: ${DESFOQUE[f.desfoque]}, ${f.escuro ? `${f.escuro}% mais escuro` : 'sem escurecer'}. ` + (obs.situacao !== 'conectado' ? 'O embaçado só muda com o painel conectado ao OBS.' : semFundo ? 'Falta criar o fundo no OBS: em Conectar o painel ao OBS, clique em Uma cena para cada bloco.' : 'Deixe a cena Vôlei 6 no ar no OBS para ver mudar.');
-}
-for (const k of ['desfoque', 'escuro']) $('#' + k).oninput = ev => mudar({ config: { ...estado.config, fundo: { ...R.fundoDe(estado.config), [k]: Number(ev.target.value) } } });
-/* Só o painel ligado ao OBS embaça; os outros aparelhos mandam o valor e ele aplica. Vale sempre o último. */
-let desfocado = null, desfocando = false, semFundo = false;
-async function aplicarDesfoque() {
-  if (desfocando || obs.situacao !== 'conectado') return; desfocando = true;
-  try { for (let n; (n = R.fundoDe(estado.config).desfoque) !== desfocado;) { await obs.desfocar(FUNDO_DESFOCADO, n); desfocado = n; semFundo = false; } }
-  catch (e) { if (e.codigo === 600) { semFundo = true; desfocado = R.fundoDe(estado.config).desfoque; } else console.error(e); }
-  desfocando = false; pintarFundo();
-}
 $('#repetir').onclick = () => $('#previaTime').contentWindow.location.reload();
 
 /* ---------- visual: cada opção mostra o placar de verdade, com os times atuais ---------- */
@@ -855,7 +833,7 @@ $('#criarUnica').onclick = () => montar(async cena => {
 $('#criarCenas').onclick = () => montar(async base => {
   /* Na cena da câmera não pode sobrar placar, senão ele apareceria duas vezes. */
   for (const f of [FONTE_UNICA, ...BLOCOS.map(b => b.fonte)]) await obs.esconderFonte(base, f);
-  await obs.criarFundo(FUNDO_DESFOCADO, base); desfocado = null; await aplicarDesfoque();
+  await obs.criarFundo(FUNDO_DESFOCADO, base);
   for (const [nome, blocos] of CENAS_OBS) {
     if (blocos.some(b => b.startsWith('esc'))) { await obs.criarCena(nome, FUNDO_DESFOCADO); await obs.tirarItem(nome, base); }
     else await obs.criarCena(nome, base);
