@@ -97,7 +97,8 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 .quadro{position:relative;aspect-ratio:16/9;overflow:hidden;background:#59687a;border-radius:4px}
 .quadro iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
 #blocos h3 span{font-size:16px;font-weight:500;color:var(--cinza)}
-#btReplay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px} #btReplay button{min-height:64px} #replayMsg{margin-top:10px} #rpZoom{display:grid;grid-template-columns:minmax(0,480px) minmax(220px,1fr);gap:16px;margin-top:12px;align-items:start} #rpImagem{position:relative;display:block;padding:0;aspect-ratio:16/9;overflow:hidden;cursor:zoom-in;border-radius:4px} #rpImagem img{display:block;width:100%;height:100%} #rpImagem i{position:absolute;border:3px solid #fff;outline:2px solid #000a;pointer-events:none}
+#btReplay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px} #btReplay button{min-height:64px} #replayMsg{margin-top:10px} #rpSemZoom{align-self:end;min-height:44px} #rpImagem img:not([src]){visibility:hidden}
+#rpZoom{display:grid;grid-template-columns:minmax(0,480px) minmax(220px,1fr);gap:16px;margin-top:12px;align-items:start} #rpImagem{position:relative;display:block;padding:0;aspect-ratio:16/9;overflow:hidden;cursor:zoom-in;border-radius:4px} #rpImagem img{display:block;width:100%;height:100%} #rpImagem i{position:absolute;border:3px solid #fff;outline:2px solid #000a;pointer-events:none}
 @media (max-width:700px){#rpZoom{grid-template-columns:minmax(0,1fr)}}
 #dReplay{display:grid;gap:14px} #dReplay ol{padding-left:24px;display:grid;gap:6px}
 .linhaBt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -227,9 +228,11 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <p id="replayMsg" role="status"></p>
     <div id="rpZoom" hidden>
       <button id="rpImagem" type="button" aria-label="Escolher onde aproximar"><img alt="Imagem do lance"><i hidden></i></button>
-      <div class="grupo"><p id="zoomMsg"></p>
+      <div class="grupo"><p id="zoomMsg"></p><div class="duas">
         <label>Quanto aproximar<select id="rpNivel"><option value="1.5">Um pouco</option><option value="2">Bastante</option><option value="3">Muito (perde nitidez)</option></select></label>
-        <button id="rpSemZoom" type="button">Tirar o zoom</button></div>
+        <label>Velocidade<select id="rpVelocidade"><option value="100">Normal</option><option value="75">Um pouco lenta</option><option value="50">Metade</option><option value="30">Bem lenta</option></select></label>
+        <label>Quanto do lance mostrar<select id="rpSegundos"><option value="5">Últimos 5 segundos</option><option value="8">Últimos 8 segundos</option><option value="10">Últimos 10 segundos</option><option value="15">Últimos 15 segundos</option></select></label>
+        <button id="rpSemZoom" type="button">Tirar o zoom</button></div></div>
     </div>
   </section>
 
@@ -369,10 +372,8 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   </fieldset></form>
   <div id="dReplay" data-secao="replay">
     <fieldset><legend>Como o replay aparece</legend><div class="duas">
-      <label>Quanto do lance mostrar<select id="rpSegundos"><option value="5">Últimos 5 segundos</option><option value="8">Últimos 8 segundos</option><option value="10">Últimos 10 segundos</option><option value="15">Últimos 15 segundos</option></select></label>
-      <label>Velocidade<select id="rpVelocidade"><option value="100">Normal</option><option value="75">Um pouco lenta</option><option value="50">Metade</option><option value="30">Bem lenta</option></select></label>
       <label>Canto do selo<select id="rpLado"><option value="sd">Em cima, à direita</option><option value="se">Em cima, à esquerda</option></select></label>
-    </div><p class="dica" id="rpConta"></p></fieldset>
+    </div></fieldset>
     <fieldset><legend>Montar no OBS, uma vez só</legend>
       <ol class="dica"><li>Conecte o painel ao OBS, em Preparar.</li><li>Para a transição: <a href="transicoes/transicao-replay.webm" download>baixe o vídeo do replay</a>. No OBS, em Transições de cena, clique em <b>+</b>, escolha <b>Stinger</b> e abra esse vídeo. Pode deixar para depois.</li><li>No OBS, deixe no ar a cena da sua câmera e clique no botão abaixo.</li><li>Feche e abra o OBS uma vez, se o painel pedir.</li></ol>
       <button id="montarReplay" class="principal" type="button">Montar o replay</button><p id="montarMsg" role="status"></p>
@@ -3681,7 +3682,7 @@ function pintarReplay() {
   const dura = Math.round(rp.segundos * 100 / rp.velocidade);
   $('#replayMsg').textContent = !rp.montado ? 'O replay ainda não foi montado no OBS. Clique em Ajustar.' : !on ? 'O painel não está conectado ao OBS.' : buffer === 'falta' ? FALTA_REABRIR
     : msgReplay || (noReplay ? 'Replay no ar. Volta sozinho quando o lance acabar.' : lanceNovo ? 'Lance guardado. Clique em Mostrar o lance guardado quando quiser.' : `Pronto. Mostra os últimos ${rp.segundos} segundos e fica uns ${dura} no ar.`);
-  pintarZoom(); $('#rpConta').textContent = `O replay fica uns ${dura} segundos no ar e volta sozinho para o jogo.`; $('#rReplay').textContent = rp.montado ? 'Montado' : 'Câmera lenta, com o selo no canto';
+  pintarZoom(); $('#rReplay').textContent = rp.montado ? 'Montado' : 'Câmera lenta, com o selo no canto';
 }
 async function cuidarReplay() {
   const cena = await obs.cenaAtual(); noReplay = cena === CENA_REPLAY; cenaDoJogo = noReplay ? cenaDoJogo || rp.base : cena;
@@ -3689,7 +3690,7 @@ async function cuidarReplay() {
 }
 async function abrirLance(arquivo) {
   duracao = await obs.abrirVideo(VIDEO_REPLAY, arquivo, rp.velocidade); if (!duracao) throw new Error('O OBS não conseguiu abrir o vídeo do lance.');
-  temLance = lanceNovo = true; alvo = null;
+  temLance = lanceNovo = true;
 }
 async function guardarLance() {
   buffer = await obs.ligarBuffer();
@@ -3705,7 +3706,7 @@ const pausa = ms => ({ requestType: 'Sleep', requestData: { sleepMillis: ms } })
 const doComeco = () => [{ requestType: 'TriggerMediaInputAction', requestData: { inputName: VIDEO_REPLAY, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' } }, pausa(80),
   { requestType: 'SetMediaInputCursor', requestData: { inputName: VIDEO_REPLAY, mediaCursor: Math.max(0, duracao - rp.segundos * 1000) } }, pausa(80)];
 /* ---------- zoom do replay: `alvo` é o ponto clicado, de 0 a 1; `janela` é a parte do vídeo que está enchendo a tela ---------- */
-const INTEIRA = { l: 0, t: 0, w: 1 }; let alvo = null, janela = INTEIRA, vezZoom = 0, filaZoom = Promise.resolve();
+const INTEIRA = { l: 0, t: 0, w: 1 }; let alvo = null, ultimoAlvo = null, janela = INTEIRA, vezZoom = 0, filaZoom = Promise.resolve();
 const janelaDe = a => { if (!a) return INTEIRA; const w = 1 / rp.zoom, dentro = v => Math.min(1 - w, Math.max(0, v - w / 2)); return { l: dentro(a.x), t: dentro(a.y), w }; };
 async function enquadrar(destino, ms) {
   const { sceneItemId } = (await itemVideo(true)).requestData, { baseWidth: W, baseHeight: H } = await obs.pedir('GetVideoSettings'), de = janela, n = ms ? Math.round(ms / 33) : 1, passos = [];
@@ -3722,13 +3723,16 @@ function aproximar(ms = 700, atraso = 0, inteira = false) {
   return filaZoom;
 }
 function pintarZoom() {
-  $('#rpZoom').hidden = !temLance; const m = $('#rpImagem i'), j = janelaDe(alvo); m.hidden = !alvo; for (const [k, v] of [['left', j.l], ['top', j.t], ['width', j.w], ['height', j.w]]) m.style[k] = v * 100 + '%';
-  $('#rpSemZoom').disabled = !alvo; $('#zoomMsg').textContent = noReplay ? 'Clique na imagem para aproximar ali, ao vivo.' : 'Clique na imagem onde quer o zoom. O replay começa aberto e aproxima até ali.';
+  $('#rpZoom').hidden = !rp.montado || obs.situacao !== 'conectado'; const m = $('#rpImagem i'), j = janelaDe(alvo); m.hidden = !alvo; for (const [k, v] of [['left', j.l], ['top', j.t], ['width', j.w], ['height', j.w]]) m.style[k] = v * 100 + '%';
+  $('#rpSemZoom').disabled = !alvo; $('#zoomMsg').textContent = noReplay ? 'Este é o replay que está no ar. Clique na imagem para aproximar ali.' : lanceNovo ? 'Este é o lance guardado. Clique onde quer o zoom: o replay começa aberto e aproxima até ali.' : 'Esta é a sua câmera agora. Clique onde quer o zoom do próximo replay, ou deixe sem.';
 }
-/* A imagem do lance só é atualizada enquanto ele passa e o painel está à vista, para não pesar no PC. */
+/* A câmera, o lance guardado ou o replay no ar, em imagem pequena e uma por vez. Só com esta parte do painel à vista, para não pesar no PC. */
+let vendo = false; new IntersectionObserver(x => { vendo = x[x.length - 1].isIntersecting; }).observe($('#rpImagem'));
+let fotografando = false;
 async function fotografar() {
-  if (!temLance || !(noReplay || lanceNovo) || document.hidden || document.body.dataset.aba !== 'live' || obs.situacao !== 'conectado') return;
-  try { $('#rpImagem img').src = (await obs.pedir('GetSourceScreenshot', { sourceName: VIDEO_REPLAY, imageFormat: 'jpg', imageWidth: 480, imageCompressionQuality: 60 })).imageData; } catch (e) { console.error(e); }
+  if (fotografando || ocupado || !vendo || document.hidden || !rp.montado || obs.situacao !== 'conectado') return;
+  const sourceName = noReplay || lanceNovo ? VIDEO_REPLAY : cenaDoJogo; if (!sourceName) return; fotografando = true;
+  try { $('#rpImagem img').src = (await obs.pedir('GetSourceScreenshot', { sourceName, imageFormat: 'jpg', imageWidth: 480, imageCompressionQuality: 60 })).imageData; } catch { /* o vídeo pode estar abrindo: a próxima foto resolve */ } finally { fotografando = false; }
 }
 setInterval(fotografar, 700);
 function mirar(a) { alvo = a; pintarZoom(); if (noReplay) aproximar(); }
@@ -3737,9 +3741,9 @@ $('#rpSemZoom').onclick = () => mirar(null); $('#rpNivel').value = rp.zoom;
 $('#rpNivel').onchange = ev => { rp.zoom = +ev.target.value; gravar('replay', rp); pintarZoom(); if (noReplay && alvo) aproximar(); };
 /* Com a transição de vídeo, o lance recomeça na hora em que ela tapa a tela; sem isso o começo se perderia atrás dela. */
 async function tocarLance(espera = 0) {
-  tocando = false; await aproximar(0, 0, true);
+  tocando = false; const mira = alvo; await aproximar(0, 0, true);
   await obs.lote([...doComeco(), await itemVideo(true), ...(espera ? [pausa(espera), ...doComeco()] : [])]);
-  tocando = true; lanceNovo = false; pintarReplay(); if (alvo) aproximar(900, 1000);
+  tocando = true; lanceNovo = false; pintarReplay(); if (mira) aproximar(900, 1000);
 }
 async function irParaReplay() {
   if (noReplay) return tocarLance();
@@ -3748,7 +3752,7 @@ async function irParaReplay() {
 }
 async function voltarDoReplay() { tocando = false; await obs.irPara(cenaDoJogo || rp.base); }
 async function trocouReplay(cena, transicao) {
-  if (cena !== CENA_REPLAY) { esvaziar = noReplay; cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; return pintarReplay(); }
+  if (cena !== CENA_REPLAY) { if (noReplay) { ultimoAlvo = alvo; alvo = null; vezZoom++; } esvaziar = noReplay; cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; return pintarReplay(); }
   if (noReplay) return; noReplay = true; pintarReplay();
   const comecou = Date.now(), espera = await obs.temStinger(transicao) ? 800 : 0;
   if (minha) { minha = false; if (espera) await tocarLance(espera); return; }
@@ -3772,11 +3776,16 @@ function avisoReplay(tipo, d) {
 const noBotao = f => async () => { if (ocupado) return; ocupado = true; msgReplay = ''; pintarReplay(); try { await f(); } catch (e) { falhaReplay(e); } finally { ocupado = false; pintarReplay(); } };
 $('#rpAgora').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sala, replay: true }); await guardarLance(); await irParaReplay(); });
 $('#rpGuardar').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sala, replay: true }); await guardarLance(); await obs.lote(doComeco()); });
-$('#rpUltimo').onclick = noBotao(irParaReplay); $('#rpVoltar').onclick = noBotao(voltarDoReplay);
+$('#rpUltimo').onclick = noBotao(() => { if (!noReplay && !lanceNovo && !alvo) alvo = ultimoAlvo; return irParaReplay(); }); $('#rpVoltar').onclick = noBotao(voltarDoReplay);
 $('#ajustarReplay').onclick = $('#abrirReplay').onclick = () => { $('#rpLado').value = estado.config.ladoReplay === 'se' ? 'se' : 'sd'; $('#montarMsg').textContent = ''; pintarReplay(); abrir('#dObs', 'replay', 'Replay'); };
 $('#rpSegundos').value = rp.segundos; $('#rpVelocidade').value = rp.velocidade;
 $('#rpLado').onchange = ev => mudar({ config: { ...estado.config, ladoReplay: ev.target.value } });
-$('#rpVelocidade').onchange = ev => { rp.velocidade = +ev.target.value; gravar('replay', rp); pintarReplay(); if (rp.montado && obs.situacao === 'conectado') obs.pedir('SetInputSettings', { inputName: VIDEO_REPLAY, inputSettings: { speed_percent: rp.velocidade } }).catch(falhaReplay); };
+$('#rpVelocidade').onchange = async ev => {
+  rp.velocidade = +ev.target.value; gravar('replay', rp); pintarReplay(); if (!temLance || obs.situacao !== 'conectado') return;
+  /* O OBS reabre o vídeo para trocar a velocidade: o lance recomeça. */
+  const noAr = tocando; tocando = false;
+  try { await obs.pedir('SetInputSettings', { inputName: VIDEO_REPLAY, inputSettings: { speed_percent: rp.velocidade } }); await obs.esperar(300); if (noReplay || lanceNovo) await obs.lote(doComeco()); tocando = noAr && noReplay; } catch (e) { falhaReplay(e); }
+};
 $('#rpSegundos').onchange = async ev => {
   rp.segundos = +ev.target.value; gravar('replay', rp); pintarReplay(); if (!rp.montado || obs.situacao !== 'conectado') return;
   try { await obs.configurarBuffer(rp.segundos); buffer = await obs.religarBuffer(); pintarReplay(); } catch (e) { falhaReplay(e); }

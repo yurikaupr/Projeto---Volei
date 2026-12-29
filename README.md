@@ -39,8 +39,8 @@ Precisa do painel conectado ao OBS e aberto durante a live.
 
 Em **Na live**, **Mostrar replay agora** salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Clicar na cena "Vôlei 8: replay" no OBS faz o mesmo. **Só guardar o lance**, ou o atalho "Salvar replay" do OBS, guarda para mostrar depois.
 
-- **Câmera lenta**: em **Ajustar**, junto com quantos segundos mostrar.
-- **Zoom**: clique na imagem do lance em **Na live**. Com o lance guardado, o replay começa aberto e aproxima até ali; com o replay no ar, aproxima na hora. O zoom amplia a imagem gravada, então quanto maior, menos nítido.
+- A imagem em **Na live** mostra a câmera do OBS, o lance guardado ou o replay no ar, com uma ou duas fotos por segundo. Ela para quando essa parte do painel não está à vista.
+- **Zoom, velocidade e segundos** ficam ao lado da imagem e podem ser escolhidos antes do replay. Clique na imagem para marcar o zoom; ele vale para um replay só. Quanto maior o zoom, menos nítido. Mudar a velocidade com o replay no ar recomeça o lance.
 - O OBS guarda o que foi ao ar, então o placar daquele momento aparece dentro do replay.
 - Depois de cada replay o buffer recomeça vazio, para um replay não aparecer dentro do outro.
 - O vídeo do lance fica sem som; continua o som ao vivo.
