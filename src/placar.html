@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Placar de vôlei: tela do OBS</title>
 <style>/*FONTE*/</style>
+<style>/*FONTE-TITANS*/</style>
 <style>
 /* Desenhado para 1920x1080. Fundo transparente: só os elementos aparecem no vídeo. */
 :root{
@@ -19,25 +20,41 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 .corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .a{--cor:var(--corA);--txt:var(--txtA)} .b{--cor:var(--corB);--txt:var(--txtB)}
 
+/* ---------- visuais: trocam as cores de todos os elementos ---------- */
+body{--ptsF:var(--giz);--ptsT:var(--tinta);--realce:var(--bola)}
+body[data-tema=claro]{--tinta:#dfe5ee;--tinta-2:#fff;--linha:#b9c3d3;--giz:#0c1424;--cinza:#43516b;--ptsF:#0c1424;--ptsT:#fff;--realce:#0c1424}
+body[data-tema=vidro]{--tinta:rgb(12 20 36/.86);--tinta-2:rgb(12 20 36/.68);--ptsT:#0c1424}
+body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha .nome{color:var(--txt)}
+body[data-cantos=redondos]{--raio:16px}
+/* Titans: azul, vermelho e branco chapados, prata de apoio, Barlow Condensed e o canto cortado do escudo */
+body[data-tema=titans]{--tinta:#0a2752;--tinta-2:#0e336b;--linha:#5f7dab;--giz:#fff;--cinza:#c3c3c3;--ptsF:#fff;--ptsT:#0e336b;--realce:#fff;--corte:16px;font-family:"Titans","Placar",sans-serif;letter-spacing:.01em}
+body[data-tema=titans] #abertura footer{background:#de1b1b;color:#fff;border-bottom:3px solid #fff}
+body[data-tema=titans] #abertura footer{border-bottom:0;border-top:4px solid #fff}
+body[data-tema=titans] #abertura footer span{color:#fff}
+body[data-tema=titans] .sets{background:#c3c3c3;color:#0e336b} body[data-tema=titans] .f-colunas .sets::before{color:#0e336b}
+body[data-tema=titans] #alerta>div{background:#de1b1b;color:#fff;border-top:3px solid #fff}
+body[data-tema=titans]:not([data-cantos=redondos]) :is(#placar,.cartao){clip-path:polygon(0 var(--corte),calc(var(--corte)*.75) 0,calc(100% - var(--corte)*.75) 0,100% var(--corte),100% 100%,0 100%)}
+body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
+
 /* ---------- placar ---------- */
-#placar{position:absolute;width:max-content;transition:transform .6s var(--curva),opacity .4s}
-#placar.se{left:56px;top:48px} #placar.sd{right:56px;top:48px}
-#placar.ie{left:56px;bottom:48px} #placar.id{right:56px;bottom:48px}
+#placar{position:absolute;width:max-content;border-radius:var(--raio,0);overflow:hidden;transition:transform .6s var(--curva),opacity .4s}
+#placar,#tempo{scale:var(--tam,1)}
+:is(#placar,#tempo).se{left:56px;transform-origin:0 0} :is(#placar,#tempo).sd{right:56px;transform-origin:100% 0}
+:is(#placar,#tempo).ie{left:56px;transform-origin:0 100%} :is(#placar,#tempo).id{right:56px;transform-origin:100% 100%}
+:is(#placar,#tempo):is(.ce,.cb){left:0;right:0;margin-inline:auto} :is(#placar,#tempo).ce{transform-origin:50% 0} :is(#placar,#tempo).cb{transform-origin:50% 100%}
+#placar:is(.se,.sd,.ce){top:48px} #placar:is(.ie,.id,.cb){bottom:48px}
 #placar.fora{opacity:0;transform:translateY(-60px)}
-#placar.ie.fora,#placar.id.fora{transform:translateY(60px)}
-.topo{display:flex;justify-content:space-between;gap:24px;background:var(--tinta);padding:7px 16px;font-size:22px;font-weight:650;color:var(--cinza)}
-#evento{max-width:330px} #rotuloSet{color:var(--giz)}
-.linha{display:grid;grid-template-columns:12px 64px 250px 34px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
+#placar:is(.ie,.id,.cb).fora{transform:translateY(60px)}
+.linha{display:grid;grid-template-columns:12px 64px 284px 56px 84px;height:62px;align-items:center;background:var(--tinta-2)}
+.linha>*{grid-row:1}
 .linha+.linha{border-top:2px solid var(--tinta)}
 .linha .cor{background:var(--cor);height:100%}
 .logo{width:46px;height:46px;margin-left:12px;object-fit:contain}
 .semlogo .logo{display:none}
-.semlogo.linha{grid-template-columns:12px 12px 302px 34px 56px 84px}
+.linha.semlogo{grid-template-columns:12px 12px 336px 56px 84px}
 .linha .nome{grid-column:3;font-size:36px;font-weight:750;padding-left:10px}
-.saque{grid-column:4;width:24px;height:24px;opacity:0;transform:scale(.3);transition:.3s var(--curva)}
-.saque.on{opacity:1;transform:none}
-.sets{grid-column:5;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
-.pts{grid-column:6;height:100%;overflow:hidden;background:var(--giz);color:var(--tinta);font-size:52px;font-weight:850;display:grid;place-items:center}
+.sets{grid-column:4;height:100%;display:grid;place-items:center;font-size:36px;font-weight:700;background:var(--tinta);color:var(--giz)}
+.pts{grid-column:5;height:100%;overflow:hidden;background:var(--ptsF);color:var(--ptsT);font-size:52px;font-weight:850;display:grid;place-items:center}
 .pts span{display:block;line-height:62px}
 .pts.sobe span{animation:sobe .45s var(--curva)}
 @keyframes sobe{from{transform:translateY(100%)}to{transform:none}}
@@ -45,42 +62,88 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 .aba{height:0;overflow:hidden;transition:height .4s var(--curva)}
 .aba>div{height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:26px;font-weight:800}
 .aba.on{height:44px}
-#alerta>div{background:var(--bola);color:var(--tinta)}
-#tempo.on{height:54px}
-#tempo>div{height:54px;background:var(--cor);color:var(--txt)}
-#tempo .quem{flex:1;max-width:330px}
-#relogio{margin-left:auto;font-size:36px;font-weight:850}
+#alerta>div{background:var(--bola);color:var(--bolaT,#0c1424)}
 
-/* ---------- sequência de pontos ---------- */
-#seq{position:absolute;bottom:150px;background:var(--tinta);transition:transform .8s var(--curva),visibility 0s .8s;visibility:hidden}
-#seq.dir{right:0;transform:translateX(102%)} #seq.esq{left:0;transform:translateX(-102%)}
+/* formato TV: os sets já jogados aparecem em colunas antes dos pontos */
+.parc{display:none}
+.f-tv .linha{grid-template-columns:12px 64px 264px 52px auto 88px} .f-tv .linha.semlogo{grid-template-columns:12px 12px 316px 52px auto 88px}
+.f-tv .parc{grid-column:5;height:100%;display:flex;border-left:2px solid var(--tinta)}
+.parc span{width:52px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--cinza)}
+.parc span+span{border-left:2px solid var(--tinta)}
+.parc span.g{color:var(--giz);font-weight:900}
+.f-tv .pts{grid-column:6}
+.f-tv .parc:empty{border:0}
+
+/* formato liga: a faixa do pé da tela usada na TV, com os pontos no meio. Medidas tiradas das transmissões da Superliga. */
+#placar.f-liga{display:grid;grid-template-columns:501px 501px;overflow:visible;clip-path:none!important}
+#placar.f-liga:is(.ie,.id,.cb){bottom:36px}
+.f-liga .linha{grid-row:2;height:54px;overflow:hidden;grid-template-columns:8px 302px 68px 48px 75px;border-radius:var(--raio,0) 0 0 var(--raio,0)}
+.f-liga .linha.b{grid-template-columns:75px 48px 68px 302px 8px;border-radius:0 var(--raio,0) var(--raio,0) 0}
+.f-liga .linha.semlogo{grid-template-columns:8px 370px 0 48px 75px} .f-liga .linha.b.semlogo{grid-template-columns:75px 48px 0 370px 8px}
+.f-liga .linha+.linha{border-top:0;border-left:2px solid var(--tinta)}
+.f-liga .cor{grid-column:1} .f-liga .nome{grid-column:2;text-align:center;font-size:35px;padding:0 10px} .f-liga .logo{grid-column:3;margin:auto} .f-liga .sets{grid-column:4;font-size:34px} .f-liga .pts{grid-column:5;font-size:46px} .f-liga .pts span{line-height:54px}
+.f-liga .b .pts{grid-column:1} .f-liga .b .sets{grid-column:2} .f-liga .b .logo{grid-column:3} .f-liga .b .nome{grid-column:4} .f-liga .b .cor{grid-column:5}
+.f-liga .nome.longo{font-size:26px}
+.f-liga .nome.enorme{font-size:21px;white-space:normal;line-height:1;text-wrap:balance}
+.f-liga .aba{grid-row:1;justify-self:end} .f-liga .aba.b{grid-column:2;justify-self:start} .f-liga:not(.ie,.id,.cb) .aba{grid-row:3}
+.f-liga .aba.on{height:36px} .f-liga #alerta>div{height:36px;font-size:25px;padding:0 18px;border:0!important;white-space:nowrap}
+
+/* formato compacto: só o essencial */
+.f-compacto .logo{display:none}
+.f-compacto .linha,.f-compacto .linha.semlogo{height:50px;grid-template-columns:10px 0 200px 40px 66px}
+.f-compacto .linha .nome{font-size:29px} .f-compacto .sets{font-size:28px} .f-compacto .pts{font-size:42px} .f-compacto .pts span{line-height:50px}
+.f-compacto .aba>div{font-size:21px;padding:0 10px}
+
+/* formato colunas: um bloco por time, com o logo em cima */
+#placar.f-colunas{display:grid;grid-template-columns:240px 240px}
+.f-colunas .aba{grid-column:1/-1}
+.f-colunas .linha,.f-colunas .linha.semlogo{position:relative;height:auto;display:flex;flex-direction:column;gap:0}
+.f-colunas .linha+.linha{border-top:0;border-left:2px solid var(--tinta)}
+.f-colunas .linha .cor{width:100%;height:10px;flex:none}
+.f-colunas .linha .logo{width:84px;height:84px;margin:12px 0 0}
+.f-colunas .linha .nome{width:100%;text-align:center;padding:8px 12px;font-size:32px}
+.f-colunas .pts{width:100%;height:112px;font-size:104px} .f-colunas .pts span{line-height:112px}
+.f-colunas .sets{order:2;width:100%;height:44px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:28px} .f-colunas .sets::before{content:"Sets";color:var(--cinza)}
+
+/* ---------- contador de tempo: fica logo depois do placar, mas é um elemento à parte ---------- */
+#tempo{position:absolute;width:500px;height:64px;display:flex;align-items:center;gap:14px;padding:0 0 0 16px;border-radius:var(--raio,0);overflow:hidden;background:var(--cor);color:var(--txt);font-size:28px;font-weight:800;opacity:0;transform:translateX(-40px);transition:transform .5s var(--curva),opacity .3s}
+#tempo:is(.sd,.id){transform:translateX(40px)}
+#tempo.on{opacity:1;transform:none}
+#tempo .quem{flex:1}
+#relogio{align-self:stretch;width:84px;display:grid;place-items:center;background:var(--ptsF);color:var(--ptsT);font-size:42px;font-weight:850}
+
+/* o contador da faixa: em cima dela, do lado de quem pediu */
+#tempo.f-liga{left:auto;right:auto;margin:0;width:auto!important;height:36px;padding-left:18px;gap:12px;font-size:25px;border-radius:0;transform:translateY(12px)}
+#tempo.f-liga.on{transform:none} #tempo.f-liga .quem{display:none} #tempo.f-liga #relogio{width:58px;font-size:28px}
+#tempo.f-liga.a{transform-origin:100% 100%} #tempo.f-liga.b{transform-origin:0 100%} #tempo.f-liga.a:not(.ie,.id,.cb){transform-origin:100% 0} #tempo.f-liga.b:not(.ie,.id,.cb){transform-origin:0 0}
+
+/* ---------- sequência de pontos: duas colunas na lateral, como na TV ---------- */
+#seq{position:absolute;bottom:54px;display:flex;overflow:hidden;border-radius:var(--raio,0);background:var(--tinta);transition:transform .8s var(--curva),visibility 0s .8s;visibility:hidden}
+#seq.dir{right:75px;transform:translateX(260px)} #seq.esq{left:75px;transform:translateX(-260px)}
 #seq.on{transform:none;visibility:visible;transition:transform .8s var(--curva)}
-#seq header{display:flex;justify-content:space-between;gap:40px;padding:12px 24px;font-size:26px;font-weight:700}
-#seq header b{color:var(--bola);font-weight:750}
-.faixa{display:flex;height:70px;background:var(--tinta-2);border-top:2px solid var(--tinta)}
-.faixa .time{width:250px;background:var(--cor);color:var(--txt);font-size:34px;font-weight:750;line-height:70px;padding:0 20px}
-.faixa ol{display:flex;list-style:none;padding:0 10px}
-.faixa li{width:62px;display:grid;place-items:center;font-size:34px;font-weight:800}
-.faixa li i{width:8px;height:8px;border-radius:50%;background:var(--linha)}
-.faixa li b{width:52px;height:52px;display:grid;place-items:center;background:var(--cor);color:var(--txt)}
-.faixa li.ultimo b{box-shadow:0 0 0 4px var(--bola)}
+.faixa{width:87px;background:var(--tinta-2)} .faixa+.faixa{border-left:2px solid var(--tinta);width:89px}
+.faixa .time{height:78px;display:grid;place-items:center;background:var(--cor);color:var(--txt);font-size:22px;font-weight:750;line-height:1;text-align:center;overflow:hidden}
+.faixa .time b.longo{font-size:16px} .faixa .time b{font-weight:inherit;max-width:85px;overflow-wrap:anywhere} .faixa .time .logo{width:62px;height:62px;margin:0;display:none} .faixa .time.comlogo .logo{display:block} .faixa .time.comlogo b{display:none}
+.faixa ol{list-style:none} .faixa li{height:46px;border-top:2px solid var(--tinta)}
+.faixa li b{height:44px;display:grid;place-items:center;font-size:32px;font-weight:800;background:var(--cor);color:var(--txt)}
+.faixa li.atual b{background:var(--ptsF);color:var(--ptsT)}
 #seq.on li b{animation:entra .4s var(--curva) both;animation-delay:calc(.45s + var(--n)*.05s)}
 #seq.quieto li b{animation:none!important}
 #seq.quieto li.novo b{animation:entra .4s var(--curva)!important}
 @keyframes entra{from{transform:scale(0)}to{transform:none}}
 
 /* ---------- cartões grandes ---------- */
-.cartao{position:absolute;left:50%;width:1200px;margin-left:-600px;transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateY(80px)}
+.cartao{border-radius:var(--raio,0);overflow:hidden;position:absolute;left:50%;width:1200px;margin-left:-600px;transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateY(80px)}
 .cartao.on{opacity:1;visibility:visible;transform:none;transition:transform .7s var(--curva),opacity .4s}
-#parciais{bottom:120px;background:var(--tinta)}
-#parciais header{display:flex;justify-content:space-between;padding:18px 32px;font-size:34px;font-weight:700}
-#parciais header span:last-child{color:var(--cinza)}
-#parciais table{width:100%;border-collapse:collapse;font-size:48px;font-weight:750;table-layout:fixed}
-#parciais td{height:92px;text-align:center;background:var(--tinta-2);border-top:2px solid var(--tinta);color:var(--cinza)}
-#parciais td.t{width:480px;text-align:left;padding:0 32px;background:var(--cor);color:var(--txt)}
-#parciais td.g{color:var(--giz);font-weight:850}
-#parciais td.g::after{content:"";display:block;width:44px;height:5px;background:var(--bola);margin:-2px auto 0}
-#parciais td.s{width:130px;background:var(--giz);color:var(--tinta);font-size:62px;font-weight:850}
+/* ---------- resultado dos sets: tabela embaixo, à esquerda, como na TV ---------- */
+#parciais{position:absolute;left:45px;bottom:36px;overflow:hidden;border-radius:var(--raio,0);background:var(--tinta);transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateX(-120px)}
+#parciais.on{opacity:1;visibility:visible;transform:none;transition:transform .7s var(--curva),opacity .4s}
+#parciais table{border-collapse:collapse;font-size:35px;font-weight:750}
+#parciais td{height:58px;width:78px;text-align:center;background:var(--tinta-2);color:var(--cinza);border-left:2px solid var(--tinta)} #parciais tr+tr td{border-top:3px solid var(--tinta)}
+#parciais td.t{width:390px;max-width:390px;text-align:left;padding:0 18px;background:var(--cor);color:var(--txt);border-left:0}
+#parciais td.t img{width:44px;height:44px;object-fit:contain;vertical-align:middle;margin:-4px 14px 0 0}
+#parciais td.g{color:var(--giz);font-weight:900}
+#parciais td.s{width:62px;background:var(--ptsF);color:var(--ptsT);font-size:40px;font-weight:850}
 
 #abertura{top:300px}
 #abertura .duelo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -90,33 +153,76 @@ body{font-family:"Placar",sans-serif;color:var(--giz);font-feature-settings:"tnu
 #abertura .lado b.longo{font-size:58px}
 #abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
 #abertura footer span+span{color:var(--cinza)}
-/* Um link por elemento: #so=placar, seq, parciais ou abertura. Sem isso, mostra todos. */
-body[data-so=placar]>section:not(#placar),body[data-so=seq]>section:not(#seq),body[data-so=parciais]>section:not(#parciais),body[data-so=abertura]>section:not(#abertura){display:none}
+/* ---------- apresentação do time: quadra com as camisas numeradas, líbero, reservas e técnico ---------- */
+/* Quadro menor que a tela: em volta aparece a câmera. */
+.esc{position:absolute;inset:0;overflow:hidden;transform:scale(.84);background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
+.esc.on{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--curva)}
+.esc .chao{position:absolute;inset:0;width:1920px;height:1080px}
+.esc .risco{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.esc .topo{position:absolute;left:60px;top:34px;height:150px;width:1310px;display:flex;align-items:center;gap:30px}
+.esc .topo .logo{width:150px;height:150px;margin:0}
+.esc .topo b{font-size:96px;font-weight:900;line-height:1;text-transform:uppercase} .esc .topo b.longo{font-size:66px}
+.jog{position:absolute;width:330px;margin-left:-165px;display:flex;flex-direction:column;align-items:center}
+.camisa{position:relative;width:188px;height:180px;display:grid;place-items:center;color:var(--txt);font-size:84px;font-weight:900}
+.camisa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible} .camisa path{fill:var(--cor);stroke:#fff;stroke-width:6;stroke-linejoin:round}
+.camisa span{position:relative;margin-top:12px}
+.jog .nome{max-width:100%;background:#fff;color:#0c1424;height:52px;line-height:52px;padding:0 20px;font-size:36px;font-weight:900;text-transform:uppercase;margin-top:-6px}
+.jog .nome.longo{font-size:27px} .jog .func{background:var(--tinta);color:var(--giz);height:34px;line-height:34px;padding:0 16px;font-size:23px;font-weight:700}
+.jog.frente{width:228px;margin-left:-114px} .jog.frente .camisa{width:157px;height:150px;font-size:68px} .jog.frente .nome{height:44px;line-height:44px;font-size:30px;padding:0 14px} .jog.frente .nome.longo{font-size:22px} .jog.frente .func{height:30px;line-height:30px;font-size:20px}
+.lado2{position:absolute;right:0;top:0;bottom:0;width:480px;background:var(--tinta);border-left:8px solid var(--cor);padding:44px 40px;display:flex;flex-direction:column;gap:26px}
+.lado2 h3{font-size:28px;font-weight:700;color:var(--cinza);margin-bottom:10px}
+.lado2 .lib{display:flex;align-items:center;gap:18px;font-size:38px;font-weight:900;text-transform:uppercase;height:112px} .lado2 .lib .camisa{flex:none;width:110px;height:105px;font-size:46px;color:var(--cor)} .lado2 .lib .camisa path{fill:var(--txt);stroke:var(--cor)}
+.lado2 ol{list-style:none;display:grid;gap:6px} .lado2 li{height:var(--alt,52px);display:flex;align-items:center;font-size:calc(var(--alt,52px)*.58);font-weight:800;text-transform:uppercase;background:var(--tinta-2)}
+.lado2 li i{flex:none;font-style:normal;width:68px;align-self:stretch;display:grid;place-items:center;background:var(--cor);color:var(--txt);margin-right:16px}
+.lado2 .tec{margin-top:auto} .lado2 .tec b{display:block;font-size:40px;font-weight:900;text-transform:uppercase}
+.esc.on:not(.quieto) .risco{animation:risca .9s .35s ease-out both} .esc.on:not(.quieto) .rede{animation:surge .5s .8s both}
+.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} /* Um jogador a cada 2 s; dois segundos depois do último, a coluna da direita entra inteira. */
+.esc{--passo:2s} .esc.on:not(.quieto) .lado2{animation:vemDir .8s calc(1s + var(--qtd,6)*var(--passo)) var(--curva) both}
+.esc.on:not(.quieto) .jog .camisa{animation:cai .55s calc(1s + var(--n)*var(--passo)) var(--curva) both}
+.esc.on:not(.quieto) .jog :is(.nome,.func){animation:abre .4s calc(1.35s + var(--n)*var(--passo)) var(--curva) both}
+@keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes surge{from{opacity:0}}
+@keyframes vemEsq{from{opacity:0;transform:translateX(-160px)}} @keyframes vemDir{from{opacity:0;transform:translateX(160px)}}
+@keyframes cai{from{opacity:0;transform:translateY(-90px) scale(.5)}} @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+/* ---------- visual da TV: faixa branca, azul vivo e areia. Fica no fim para valer sobre as partes de cima ---------- */
+body[data-tema=tv]{--tinta:#0b0a5c;--tinta-2:#1c10d8;--linha:#6f68ee;--giz:#fff;--cinza:#d3d1fb;--ptsF:#fff;--ptsT:#1c10d8;--realce:#fff;--areia:#86775a;font-family:"Titans","Placar",sans-serif}
+body[data-tema=tv] :is(.linha .nome,.pts,.sets,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
+body[data-tema=tv] #alerta>div{background:var(--tinta-2);color:#fff;text-transform:uppercase} body[data-tema=tv] #tempo{background:var(--tinta-2);color:#fff;text-transform:uppercase}
+body[data-tema=tv] .f-liga .linha{position:relative;background:#fff} body[data-tema=tv] .f-liga .nome{color:var(--ptsT)} body[data-tema=tv] .f-liga .sets{background:var(--areia);color:#fff}
+body[data-tema=tv] .f-liga .pts{border:solid var(--ptsT);border-width:0 0 0 3px} body[data-tema=tv] .f-liga .linha+.linha{border-left:0}
+body[data-tema=tv] .f-liga .cor{position:absolute;left:0;right:0;bottom:0;height:6px;grid-column:1/4;z-index:1} body[data-tema=tv] .f-liga .b .cor{grid-column:3/6}
+body[data-tema=tv] .faixa .time{background:var(--tinta);color:#fff} body[data-tema=tv] .faixa li{border-top:2px solid var(--linha)} body[data-tema=tv] .faixa+.faixa{border-left:2px solid var(--linha)}
+body[data-tema=tv] .faixa li b{background:none;color:#fff} body[data-tema=tv] .faixa li.atual b{background:#fff;color:var(--ptsT)}
+body[data-tema=tv] #parciais td.t{background:#fff;color:var(--ptsT)} body[data-tema=tv] #parciais td.s{background:#0c0c14;color:#fff} body[data-tema=tv] #parciais tr+tr td{border-top-color:var(--linha)}
+body[data-tema=tv] .esc{--tinta:#07063f;--tinta-2:#0d0b66} body[data-tema=tv] .jog .nome{color:var(--ptsT)} body[data-tema=tv] .jog .func{background:var(--areia)}
+/* Sem #so, um link só com todos os blocos: o painel escolhe quais aparecem. Com #so=placar, tempo, seq, parciais
+   ou abertura, o link mostra sempre aquele bloco e quem esconde é o OBS. O placar fica invisível quando só serve de medida. */
+body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura),body[data-so=escA]>section:not(#escA),body[data-so=escB]>section:not(#escB){display:none}
+body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hidden}
 </style>
 </head>
 <body>
 <section id="placar" class="se fora semlogo">
-  <div class="topo"><span id="evento" class="corta"></span><span id="rotuloSet"></span></div>
-  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
-  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><svg class="saque" viewBox="0 0 24 24"><use href="#bola"/></svg><span class="sets"></span><span class="pts"><span></span></span></div>
+  <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
+  <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div id="alerta" class="aba"><div></div></div>
-  <div id="tempo" class="aba"><div><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></div></div>
 </section>
+
+<section id="tempo" class="se a"><span>Tempo</span><span class="quem corta"></span><span id="relogio"></span></section>
 
 <section id="seq" class="dir">
-  <header><span id="seqTitulo"></span><b id="seqEmbalo"></b></header>
-  <div class="faixa a"><span class="time corta"></span><ol></ol></div>
-  <div class="faixa b"><span class="time corta"></span><ol></ol></div>
+  <div class="faixa a"><div class="time"><img class="logo" alt=""><b></b></div><ol></ol></div>
+  <div class="faixa b"><div class="time"><img class="logo" alt=""><b></b></div><ol></ol></div>
 </section>
 
-<section id="parciais" class="cartao"><header><span id="parTitulo"></span><span id="parEvento"></span></header><table><tbody></tbody></table></section>
+<section id="parciais"><table><tbody></tbody></table></section>
 
 <section id="abertura" class="cartao">
   <div class="duelo"><div class="lado a"><img class="logo" alt=""><b></b></div><div class="lado b"><img class="logo" alt=""><b></b></div></div>
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
 </section>
 
-<svg width="0" height="0" style="position:absolute"><symbol id="bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd21f"/><g fill="none" stroke="#0c1424" stroke-width="1.7"><path d="M12 12C11 7 13 3 17 2.5M12 12c4.500-1.500 8.500 0 10.500 3M12 12c-3.500 3-4 7-2 11M8 1.800C6 5 6.500 9 12 12M22.500 9c-4-1.500-7.500-.5-10.500 3M3 18c3.500.5 7-2 9-6"/></g></symbol></svg>
+<section id="escA" class="esc a"></section>
+<section id="escB" class="esc b"></section>
 
 <script>/*REGRAS*/</script>
 <script>/*NUVEM*/</script>
@@ -129,29 +235,61 @@ const PREVIA = window.parent !== window;
 let nuvem = null, desenhado = false,
   estado = { revs: {}, jogo: Regras.novoJogo(), config: Regras.configPadrao(), tela: { placar: true } }, seqAntes = '';
 
+/* Quando a fonte volta a aparecer no OBS, a animação de entrada roda de novo. */
+let visivel = true;
+window.addEventListener('obsSourceVisibleChanged', ev => {
+  visivel = !!ev.detail.visible; if (!desenhado) return;
+  if (visivel) saindo = false; else $('#seq').classList.remove('quieto');
+  mostrar();
+});
+/* Nas cenas que o painel cria, o bloco sai animado enquanto o OBS troca de cena. */
+let saindo = false, cenaAntes = '', esperando = 0;
+const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
+if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
+function trocouCena(nome, espera = 0) {
+  if (nome === cenaAntes) return;
+  const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
+  if (!so) return;
+  saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));
+  /* Com a transição do logo, a entrada só começa quando a tela vai abrir; antes disso ninguém a veria. */
+  clearTimeout(esperando); esperando = 0;
+  if (espera && agora && agora.includes(so) && !(antes || []).includes(so)) esperando = setTimeout(() => { esperando = 0; if (desenhado) { relogio(); mostrar(); } }, espera);
+  if (desenhado) { relogio(); mostrar(); }
+}
+/* O painel ligado ao OBS avisa quando a troca começa. O aviso do próprio OBS só chega no fim dela. */
+window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome, ev.detail.espera));
+window.addEventListener('obsSceneChanged', ev => trocouCena(ev.detail.name));
+
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
    direto pelo OBS, repetido a cada 2 s. Vale sempre a revisão mais nova de cada parte. */
 function receber(e) {
   const novo = PREVIA ? e : mesclar(estado, e);
   if (!novo || (novo === estado && desenhado)) return;
-  estado = novo; desenhado = true;
+  estado = { ...novo, config: Regras.comoNaTV(novo.config) }; desenhado = true;
   if (!PREVIA) try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch {}
   desenhar();
 }
 window.addEventListener('placar-volei', ev => { try { const m = JSON.parse(ev.detail.json); if (!sala || m.sala === sala) receber(m.estado); } catch {} });
 window.addEventListener('message', ev => { if (ev.source === window.parent && ev.data && ev.data.placarVolei) receber(ev.data.placarVolei); });
 
+/* A faixa já tem as medidas da TV. Os outros formatos crescem 20% para dar para ler no celular. */
+const faixa = c => (c.formato || 'liga') === 'liga', escala = c => (c.tamanho || 100) / 100 * (faixa(c) ? 1 : 1.2);
+/* No link único, a abertura e o resultado dos sets tiram o placar da tela, como na TV. */
+const CHEIAS = ['abertura', 'escA', 'escB'];
+const noAr = k => { if (!visivel || saindo || esperando) return false; if (so) return so === k; const { tela } = estado; return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
-  const { jogo, config, tela } = estado, calc = Regras.calcular(jogo, config), raiz = document.documentElement.style;
+  const { jogo, config } = estado, calc = Regras.calcular(jogo, config), raiz = document.documentElement.style;
   for (const t of ['a', 'b']) {
     const time = config.times[t], M = t.toUpperCase();
     raiz.setProperty('--cor' + M, time.cor); raiz.setProperty('--txt' + M, time.txt);
     const l = $('.linha.' + t);
-    txt($('.nome', l), time.curto || time.nome);
+    const nome = faixa(config) ? time.nome : time.curto || time.nome;
+    txt($('.nome', l), nome); $('.nome', l).classList.toggle('longo', nome.length > 20); $('.nome', l).classList.toggle('enorme', nome.length > 25);
     txt($('.sets', l), calc.sets[t]);
-    $('.saque', l).classList.toggle('on', calc.saque === t);
+    const feitos = jogo.fim ? jogo.parciais.slice(0, -1) : jogo.parciais;
+    $('.parc', l).replaceChildren(...feitos.map(x => { const c = document.createElement('span'); c.textContent = x.v ? '–' : x[t]; if (Regras.dono(x) === t) c.className = 'g'; return c; }));
     const cx = $('.pts', l), novo = String(calc.pts[t]);
     if (cx.textContent !== novo) {
       const subiu = cx.textContent !== '' && +novo > +cx.textContent;
@@ -162,25 +300,26 @@ function desenhar() {
       if (time.logo) { if (img.getAttribute('src') !== time.logo) img.src = time.logo; } else img.removeAttribute('src');
       if (img.closest('.lado')) img.style.display = time.logo ? '' : 'none';
     }
-    txt($(`.faixa.${t} .time`), time.curto || time.nome);
+    txt($(`.faixa.${t} .time b`), time.curto || time.nome); $(`.faixa.${t} .time`).classList.toggle('comlogo', !!time.logo); $(`.faixa.${t} .time b`).classList.toggle('longo', /\S{8}/.test(time.curto || time.nome));
     txt($(`.lado.${t} b`), time.nome); $(`.lado.${t} b`).classList.toggle('longo', time.nome.length > 16);
   }
   const semLogo = !config.times.a.logo && !config.times.b.logo;
-  for (const l of document.querySelectorAll('.linha')) l.classList.toggle('semlogo', semLogo);
+  for (const t of ['a', 'b']) $('.linha.' + t).classList.toggle('semlogo', semLogo || (faixa(config) && !config.times[t].logo));
   for (const img of document.querySelectorAll('.linha .logo')) img.style.visibility = img.hasAttribute('src') ? '' : 'hidden';
 
-  const numeroSet = `${jogo.fim ? jogo.parciais.length : jogo.parciais.length + 1}º set`;
-  txt($('#evento'), config.evento); txt($('#rotuloSet'), jogo.fim ? 'Fim de jogo' : numeroSet);
-  const p = $('#placar'), pos = config.posicao || 'se';
-  p.className = pos + (tela.placar ? '' : ' fora');
+  const p = $('#placar'), pos = config.posicao || 'cb';
+  p.className = `${pos} f-${config.formato || 'liga'}${noAr('placar') || (so && so !== 'placar') ? '' : ' fora'}`;
+  Object.assign(document.body.dataset, { tema: config.tema || 'tv', cantos: config.cantos || 'retos' });
+  document.body.removeAttribute('style');
+  if (config.tema === 'meu') for (const [k, v] of Object.entries(Regras.paleta(config.fundo || '#0c1424', config.destaque || '#ffd21f'))) document.body.style.setProperty(k, v);
+  raiz.setProperty('--tam', escala(config));
+  const destaque = { titans: '#ffffff', tv: '#1c10d8' }[config.tema || 'tv'] || config.destaque || '#ffd21f';
+  raiz.setProperty('--bola', destaque); raiz.setProperty('--bolaT', Regras.corDoTexto(destaque));
 
-  const al = $('#alerta'); al.classList.toggle('on', !!calc.alerta);
-  if (calc.alerta) txt(al.firstElementChild, calc.alerta);
+  aviso = calc.aviso; if (calc.alerta) txt($('#alerta div'), faixa(config) ? aviso.texto : calc.alerta);
 
   /* sequência */
   const n = config.qtdSeq || 10, lista = calc.linha.slice(-n);
-  txt($('#seqTitulo'), `Últimos pontos, ${numeroSet}`);
-  txt($('#seqEmbalo'), calc.embalo ? `${config.times[calc.embalo.t].curto || config.times[calc.embalo.t].nome}: ${calc.embalo.n} pontos seguidos` : '');
   const chave = JSON.stringify([jogo.parciais.length, n, calc.linha]);
   if (chave !== seqAntes) {
     const aberta = $('#seq').classList.contains('on');
@@ -191,7 +330,9 @@ function desenhar() {
         const x = lista[i], li = document.createElement('li'); li.style.setProperty('--n', i);
         const m = document.createElement(x && x.t === t ? 'b' : 'i');
         if (x && x.t === t) m.textContent = x.v;
-        if (x && i === lista.length - 1) li.className = 'ultimo novo';
+        if (x && i === lista.length - 1) li.className = 'novo';
+        /* a pontuação atual de cada time fica em destaque */
+        if (x && x.t === t && !lista.slice(i + 1).some(y => y.t === t)) li.classList.add('atual');
         li.append(m); ol.append(li);
       }
     }
@@ -199,36 +340,89 @@ function desenhar() {
   }
 
   /* parciais */
-  txt($('#parTitulo'), jogo.fim ? 'Resultado final' : 'Parciais'); txt($('#parEvento'), config.evento);
   const corpo = $('#parciais tbody'); corpo.textContent = '';
   const cols = jogo.parciais.map(s => ({ ...s, fechado: true }));
   if (!jogo.fim && (calc.pts.a || calc.pts.b)) cols.push({ ...calc.pts });
   for (const t of ['a', 'b']) {
-    const o = t === 'a' ? 'b' : 'a', tr = corpo.insertRow(); tr.className = t;
-    const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].nome.length > 19 && config.times[t].curto || config.times[t].nome;
+    const tr = corpo.insertRow(); tr.className = t;
+    const c = tr.insertCell(); c.className = 't corta'; c.textContent = config.times[t].nome;
+    if (config.times[t].logo) { const im = new Image(); im.src = config.times[t].logo; im.alt = ''; c.prepend(im); }
     const s = tr.insertCell(); s.className = 's'; s.textContent = calc.sets[t];
-    for (const x of cols) { const d = tr.insertCell(); d.textContent = x[t]; if (x.fechado && x[t] > x[o]) d.className = 'g'; }
+    for (const x of cols) { const d = tr.insertCell(); d.textContent = x.v ? '–' : x[t]; if (x.fechado && Regras.dono(x) === t) d.className = 'g'; }
   }
 
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
   $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
-  $('#parciais').classList.toggle('on', !!tela.parciais);
-  $('#abertura').classList.toggle('on', !!tela.abertura);
-  relogio();
+  for (const t of ['a', 'b']) apresentar(t, config.times[t]);
+  relogio(); mostrar();
+}
+/* Só refaz quando muda alguma coisa do time; se já está no ar, troca sem repetir a animação. */
+const CAMISA = '<svg viewBox="0 0 200 192"><path d="M62 14 78 9Q100 34 122 9L138 14 193 46 172 90 150 78V186H50V78L28 90 7 46Z"/></svg>';
+const LUGAR = { 4: [485, 366], 3: [720, 366], 2: [955, 366], 5: [355, 668], 6: [720, 668], 1: [1085, 668] };
+function apresentar(t, time) {
+  const s = $('#esc' + t.toUpperCase()), chave = JSON.stringify([time.nome, time.logo, time.tecnico, time.jogadores]); if (s.dataset.chave === chave) return;
+  s.dataset.chave = chave; s.classList.toggle('quieto', s.classList.contains('on'));
+  const e = Regras.escalacao(time), novo = (tag, classe, texto) => { const x = document.createElement(tag); if (classe) x.className = classe; if (texto !== undefined) x.textContent = texto; return x; };
+  const camisa = num => { const c = novo('div', 'camisa'); c.innerHTML = CAMISA; c.append(novo('span', '', num)); return c; };
+  s.innerHTML = `<svg class="chao" viewBox="0 0 1920 1080"><path d="M0 0H1920V262H0Z" fill="var(--tinta)"/><path d="M400 330H1040L1370 1030H70Z" fill="#fff" fill-opacity=".14"/>
+    <path class="risco" pathLength="1" d="M400 330H1040L1370 1030H70Z"/><path class="risco" pathLength="1" d="M318 503H1122"/>
+    <g class="rede"><path d="M372 212V336M1068 212V336" stroke="var(--cinza)" stroke-width="12"/><path d="M372 236H1068M372 258H1068M372 280H1068M${Array.from({ length: 28 }, (_, i) => `${396 + i * 24} 216V300`).join('M')}" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/><path d="M372 218H1068" stroke="#fff" stroke-width="12"/><path d="M372 300H1068" stroke="#fff" stroke-width="5"/></g></svg>`;
+  const topo = novo('div', 'topo'); if (time.logo) { const i = novo('img', 'logo'); i.src = time.logo; i.alt = ''; topo.append(i); }
+  topo.append(novo('b', 'corta' + (time.nome.length > 18 ? ' longo' : ''), time.nome)); s.append(topo);
+  const ordem = [4, 3, 2, 5, 6, 1].filter(p => e.titulares[p]); s.style.setProperty('--qtd', ordem.length);
+  ordem.forEach((p, n) => {
+    const x = e.titulares[p];
+    const j = novo('div', 'jog' + (p > 1 && p < 5 ? ' frente' : '')); j.style.cssText = `left:${LUGAR[p][0]}px;top:${LUGAR[p][1]}px;--n:${n}`;
+    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); j.append(novo('div', 'func', 'Posição ' + p)); s.append(j);
+  });
+  const l = novo('div', 'lado2');
+  if (e.liberos.length) { const d = novo('div'); d.append(novo('h3', '', e.liberos.length > 1 ? 'Líberos' : 'Líbero')); for (const x of e.liberos) { const r = novo('div', 'lib'); r.append(camisa(x.num), novo('span', 'corta', x.nome)); d.append(r); } l.append(d); }
+  if (e.reservas.length) {
+    const d = novo('div'), ol = novo('ol'); d.append(novo('h3', '', 'Reservas'), ol);
+    ol.style.setProperty('--alt', Math.min(52, Math.floor((800 - e.liberos.length * 112 - (e.liberos.length ? 70 : 0)) / e.reservas.length) - 6) + 'px');
+    for (const x of e.reservas) { const li = novo('li'); li.append(novo('i', '', x.num), novo('span', 'corta', x.nome)); ol.append(li); } l.append(d);
+  }
+  if (time.tecnico) { const d = novo('div', 'tec'); d.append(novo('h3', '', 'Técnico'), novo('b', 'corta', time.tecnico)); l.append(d); }
+  if (l.children.length) s.append(l);
+}
+function mostrar() {
+  $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
+  for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
+  for (const k of ['escA', 'escB']) { const e = $('#' + k), on = noAr(k); if (on && !e.classList.contains('on')) e.classList.remove('quieto'); e.classList.toggle('on', on); }
+  /* Sem nenhum ponto marcado no set não há o que listar: a sequência entra no primeiro. */
+  const s = $('#seq'), on = noAr('seq') && !!estado.jogo.seq.length;
+  if (s.classList.contains('on') !== on) { if (on) { s.classList.remove('quieto'); void s.offsetWidth; } s.classList.toggle('on', on); }
 }
 
-/* O que depende da hora: contagem do tempo e sumiço automático da sequência. */
+/* O que depende da hora: a contagem do tempo. */
+let aviso = null;
 function relogio() {
   if (!desenhado) return;
-  const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, tela, config } = estado;
-  const s = $('#seq'), lado = config.ladoSeq === 'esq' ? 'esq' : 'dir';
+  const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, config } = estado;
+  const s = $('#seq'), p = config.posicao || 'cb';
+  /* O formato colunas é alto demais para dividir a lateral com a sequência: ela vai para o outro lado. */
+  const lado = config.formato === 'colunas' && p[1] !== 'b' && p !== 'ce' ? (p[1] === 'd' ? 'esq' : 'dir') : config.ladoSeq === 'dir' ? 'dir' : 'esq';
   if (!s.classList.contains(lado)) { s.classList.remove('esq', 'dir'); s.classList.add(lado); }
-  const on = !!tela.seq && (!tela.seqAte || agora < tela.seqAte);
-  if (s.classList.contains('on') !== on) { if (on) s.classList.remove('quieto'); s.classList.toggle('on', on); }
   const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
-  tEl.classList.toggle('on', falta > 0);
-  if (falta > 0) {
-    tEl.className = `aba on ${t.t}`;
+  const caixa = $('#placar'), al = $('#alerta'), liga = faixa(config), pos = config.posicao || 'cb', tam = escala(config);
+  /* Na faixa, o pedido de tempo e o aviso dividem o mesmo lugar: o tempo tem preferência. */
+  al.className = `aba ${aviso ? aviso.t : 'a'}${aviso && !(liga && falta > 0) ? ' on' : ''}`;
+  const alerta = al.classList.contains('on') ? 44 : 0;
+  const dist = `${Math.round(48 + (caixa.offsetHeight - $('#alerta').offsetHeight + alerta) * tam + 12)}px`, emBaixo = ['ie', 'id', 'cb'].includes(pos);
+  tEl.style.width = `${caixa.offsetWidth || 500}px`; tEl.style.fontSize = config.formato === 'compacto' ? '22px' : '';
+  tEl.style.top = emBaixo ? 'auto' : dist; tEl.style.bottom = emBaixo ? dist : 'auto'; tEl.style.left = tEl.style.right = '';
+  if (liga) {
+    const meio = Math.round({ s: 56 + 501 * tam, i: 56 + 501 * tam, c: 960 }[pos[1] === 'd' ? '' : pos[0]] ?? 1864 - 501 * tam), borda = `${(emBaixo ? 36 : 48) + 54 * tam}px`, lado1 = (t ? t.t : tEl.dataset.t) === 'b';
+    tEl.style[emBaixo ? 'bottom' : 'top'] = borda; tEl.style[lado1 ? 'left' : 'right'] = `${lado1 ? meio : 1920 - meio}px`; tEl.style.fontSize = '';
+  }
+  /* Outro formato embaixo, em cima da coluna da sequência: ela sobe, com folga para o aviso e o contador. */
+  const w = caixa.offsetWidth * tam, x = { ie: 56, id: 1864 - w, cb: 960 - w / 2 }[pos], x0 = lado === 'dir' ? 1920 - 75 - s.offsetWidth : 75;
+  const topo = 48 + (caixa.offsetHeight - al.offsetHeight + (liga ? 36 : 44 + 64)) * tam + 28;
+  s.style.bottom = emBaixo && x < x0 + s.offsetWidth && x + w > x0 ? `${Math.round(Math.min(topo, 1080 - 24 - s.offsetHeight))}px` : '';
+  const mostra = falta > 0 && noAr('tempo');
+  tEl.className = `${pos} f-${config.formato || 'liga'} ${t ? t.t : tEl.dataset.t || 'a'}${mostra ? ' on' : ''}`;
+  if (mostra) {
+    tEl.dataset.t = t.t;
     txt($('.quem', tEl), config.times[t.t].curto || config.times[t.t].nome); txt($('#relogio'), falta);
   }
 }
