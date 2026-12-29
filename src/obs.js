@@ -184,6 +184,23 @@ class ConexaoOBS {
   async pararBuffer() {
     try { if ((await this.pedir('GetReplayBufferStatus')).outputActive) await this.pedir('StopReplayBuffer'); } catch (e) { if (e.codigo !== 604) throw e; }
   }
+  /* Cena de clicar no replay: por dentro é a cena que já estava no ar, então ninguém percebe a troca enquanto o lance é salvo. */
+  async criarBotao(nome, base) {
+    try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
+    const [{ transitions }, { scenes }, { sceneItems }] = await Promise.all([this.pedir('GetSceneTransitionList'), this.pedir('GetSceneList'), this.pedir('GetSceneItemList', { sceneName: nome })]);
+    const corte = transitions.find(t => t.transitionKind === 'cut_transition'); if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
+    for (const i of sceneItems) if (!scenes.some(s => s.sceneName === i.sourceName)) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
+    await this.espelhar(nome, base);
+  }
+  async espelhar(nome, cena) {
+    if (await this.item(nome, cena) === null) { const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false }); await this.encaixar(nome, sceneItemId); }
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
+    await this.lote(sceneItems.sort((a, b) => (b.sourceName === cena) - (a.sourceName === cena)).map(i => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName: nome, sceneItemId: i.sceneItemId, sceneItemEnabled: i.sourceName === cena } })));
+  }
+  /* As páginas do placar já abertas no OBS só pegam a versão nova assim. */
+  async recarregarPaginas() {
+    for (const { inputName } of (await this.pedir('GetInputList', { inputKind: 'browser_source' })).inputs) if (inputName.startsWith('Vôlei: ')) await this.pedir('PressInputPropertiesButton', { inputName, propertyName: 'refreshnocache' });
+  }
   async criarVideo(cena, nome) {
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
     let id;
