@@ -215,10 +215,22 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
 /* Logo do torneio, fixa num canto durante o jogo. As letras são brancas: a sombra as destaca num ginásio claro. */
 #marca{position:absolute;margin:48px 56px;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 3px #000a) drop-shadow(0 2px 8px #0009)} #marca.on{opacity:1} #marca img{display:block;height:100%}
 #marca.se,#marca.sd{top:0} #marca.ie,#marca.id{bottom:0} #marca.se,#marca.ie{left:0} #marca.sd,#marca.id{right:0}
+/* ---------- selo do replay: a bola da logo do torneio girando dentro de uma seta que dá a volta ---------- */
+#replay{position:absolute;top:44px;width:210px;height:236px;opacity:0;visibility:hidden;transform:scale(.4);transition:transform .35s var(--curva),opacity .25s,visibility 0s .35s;filter:drop-shadow(0 4px 10px #0008)}
+#replay.sd{right:56px} #replay.se{left:56px}
+#replay.on{opacity:1;visibility:visible;transform:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+#replay svg{position:absolute;left:0;top:0;width:210px;height:210px;overflow:visible}
+#replay b{position:absolute;left:50%;bottom:0;transform:translateX(-50%) skewX(-6deg);background:#e20211;color:#fff;font:900 42px/54px "Titans",sans-serif;letter-spacing:.05em;padding:0 16px 0 18px}
+#replay.on .volta{animation:gira 2.4s linear infinite} #replay.on .bola{animation:gira 6s linear infinite reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+body[data-so=replay]>section:not(#replay){display:none}
 </style>
 </head>
 <body>
 <section id="marca"><img src="/*LOGO-TORNEIO*/" alt=""></section>
+<section id="replay" class="sd"><svg viewBox="-105 -105 210 210"><circle r="103" fill="#fff"/><circle r="97" fill="#0b1b45"/>
+  <g class="volta" fill="none" stroke="#e20211" stroke-width="13"><path d="M-22 -77.5A80.5 80.5 0 0 1 77.5 22"/><path d="M22 77.5A80.5 80.5 0 0 1 -77.5 -22"/><path d="M96 14 70 50 56 6ZM-96 -14 -70 -50 -56 -6Z" fill="#e20211" stroke="none"/></g>
+  <g class="bola"><g transform="scale(1.95)">/*BOLA*/</g></g></svg><b>REPLAY</b></section>
 <section id="placar" class="se fora semlogo">
   <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
@@ -262,7 +274,7 @@ window.addEventListener('obsSourceVisibleChanged', ev => {
 });
 /* Nas cenas que o painel cria, o bloco sai animado enquanto o OBS troca de cena. */
 let saindo = false, cenaAntes = '', esperando = 0;
-const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
+const naCena = nome => nome === CENA_REPLAY ? ['replay'] : (CENAS_OBS.find(([n]) => n === nome) || [])[1];
 if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
 function trocouCena(nome, espera = 0) {
   if (nome === cenaAntes) return;
@@ -409,6 +421,7 @@ function apresentar(t, time) {
 function mostrar() {
   const { marca = 'nao', tamMarca = 180 } = estado.config, m = $('#marca'); m.classList.toggle('on', marca !== 'nao' && noAr('marca'));
   if (marca !== 'nao') { m.classList.remove('se', 'sd', 'ie', 'id'); m.classList.add(marca); m.style.height = tamMarca + 'px'; }
+  $('#replay').className = `${estado.config.ladoReplay === 'se' ? 'se' : 'sd'}${so === 'replay' && noAr('replay') ? ' on' : ''}`;
   $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
   for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
   for (const k of ['escA', 'escB']) { const e = $('#' + k), on = noAr(k); if (on && !e.classList.contains('on')) e.classList.remove('quieto'); e.classList.toggle('on', on); }

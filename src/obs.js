@@ -1,6 +1,6 @@
 /* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber, aoTrocar }) { this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar, aoAvisar = () => {} }) { this.aoAvisar = aoAvisar; this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -16,7 +16,7 @@ class ConexaoOBS {
     ws.onmessage = async ev => {
       const { op, d } = JSON.parse(ev.data);
       if (op === 0) {
-        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 }; /* avisos gerais e de transição */
+        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 | 64 | 256 }; /* avisos gerais, de transição, das saídas (replay) e dos vídeos */
         if (d.authentication) id.authentication = await this.assinar(d.authentication);
         if (ws === this.ws) ws.send(JSON.stringify({ op: 1, d: id }));
       } else if (op === 2) this.mudar('conectado');
@@ -24,6 +24,9 @@ class ConexaoOBS {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
         this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
+      } else if (op === 5) this.aoAvisar(d.eventType, d.eventData || {});
+      else if (op === 9) {
+        const p = this.pedidos.get(d.requestId); if (p) { this.pedidos.delete(d.requestId); p.ok(d.results.map(r => r.responseData || {})); }
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -48,6 +51,16 @@ class ConexaoOBS {
       this.ws.send(JSON.stringify({ op: 6, d: { requestType: tipo, requestId: id, requestData: dados } }));
     });
   }
+  /* Vários pedidos em ordem. Com { requestType: 'Sleep' } no meio, quem conta o tempo é o OBS: o navegador
+     atrasa os relógios de uma aba escondida, e o painel costuma ficar atrás da janela do OBS. */
+  lote(pedidos) {
+    return new Promise((ok, falhar) => {
+      if (this.situacao !== 'conectado') return falhar(new Error('O painel não está conectado ao OBS.'));
+      const id = String(++this.n); this.pedidos.set(id, { ok, falhar });
+      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, requests: pedidos } }));
+    });
+  }
+  esperar(ms) { return this.lote([{ requestType: 'Sleep', requestData: { sleepMillis: ms } }]); }
   /* O estado vai como texto porque o OBS descarta nulos e listas simples dentro de objetos. */
   paraTela(estado) { return this.evento('placar-volei', { json: JSON.stringify(estado) }); }
   evento(event_name, event_data) { return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } }); }
@@ -84,14 +97,22 @@ class ConexaoOBS {
 
   /* O WebSocket não cria transições: a pessoa cria um Stinger com o nosso vídeo, e aqui o painel o acha pelo
      nome do arquivo e acerta o ponto de corte. Os ajustes só podem ser lidos e gravados na transição atual. */
-  async acharLogo() {
+  async ajustesDe(nome) {
+    for (let i = 0; i < 30; i++) {
+      const t = await this.pedir('GetCurrentSceneTransition'); if (t.transitionName === nome) return t.transitionSettings;
+      await this.esperar(50);
+    }
+    return null;
+  }
+  async acharStinger(arquivo, corte) {
     const { transitions, currentSceneTransitionName: antes } = await this.pedir('GetSceneTransitionList'); let achou = null;
     try {
       for (const t of transitions.filter(x => x.transitionKind === 'obs_stinger_transition')) {
         await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
-        const { transitionSettings: a } = await this.pedir('GetCurrentSceneTransition');
-        if (!/transicao-(titans|geral)[^\\/]*\.webm$/i.test((a && a.path) || '')) continue;
-        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: 750 } });
+        /* O OBS responde antes de trocar de fato: sem conferir o nome, viriam os ajustes da transição anterior. */
+        const a = await this.ajustesDe(t.transitionName);
+        if (!arquivo.test((a && a.path) || '')) continue;
+        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: corte } });
         achou = t.transitionName; break;
       }
     } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
@@ -110,6 +131,56 @@ class ConexaoOBS {
     if (logo && sempre) await this.pedir('SetCurrentSceneTransition', { transitionName: logo });
     return nossas.length;
   }
+  /* ---------- replay ---------- */
+  /* Liga o buffer de replay nas configurações do OBS. O OBS só lê essa opção quando abre. */
+  async configurarBuffer(segundos) {
+    const ver = async (parameterCategory, parameterName) => (await this.pedir('GetProfileParameter', { parameterCategory, parameterName })).parameterValue;
+    const por = (parameterCategory, parameterName, v) => this.pedir('SetProfileParameter', { parameterCategory, parameterName, parameterValue: String(v) });
+    /* O OBS joga fora trechos inteiros, de até uns 4 segundos: a folga garante que o lance pedido esteja sempre lá. */
+    const folga = 5;
+    const avancado = await ver('Output', 'Mode') === 'Advanced', parte = avancado ? 'AdvOut' : 'SimpleOutput';
+    await por(parte, 'RecRB', true); await por(parte, 'RecRBTime', segundos + folga); await por(parte, 'RecRBSize', 256);
+    /* Gravação com qualidade própria obriga o PC a codificar o vídeo duas vezes durante a live. */
+    return { pesado: avancado ? await ver('AdvOut', 'RecEncoder') !== 'none' : await ver('SimpleOutput', 'RecQuality') !== 'Stream' };
+  }
+  /* 'ligado', 'ligando' (acabou de ligar, ainda sem lance guardado) ou 'falta' (precisa fechar e abrir o OBS). */
+  async ligarBuffer() {
+    try {
+      if ((await this.pedir('GetReplayBufferStatus')).outputActive) return 'ligado';
+      await this.pedir('StartReplayBuffer'); return 'ligando';
+    } catch (e) { if (e.codigo === 604) return 'falta'; throw e; }
+  }
+  /* A quantidade de segundos só vale quando o buffer liga de novo. */
+  async religarBuffer() {
+    if (await this.ligarBuffer() !== 'ligado') return this.ligarBuffer();
+    await this.pedir('StopReplayBuffer');
+    for (let i = 0; i < 30 && (await this.pedir('GetReplayBufferStatus')).outputActive; i++) await this.esperar(100);
+    return this.ligarBuffer();
+  }
+  async criarVideo(cena, nome) {
+    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
+    let id;
+    if (inputs.some(i => i.inputName === nome)) {
+      await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
+      id = await this.item(cena, nome) ?? (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId;
+    } else id = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'ffmpeg_source', inputSettings: ajustes })).sceneItemId;
+    /* O som em câmera lenta fica estranho: durante o replay continua o som ao vivo. */
+    await this.pedir('SetInputMute', { inputName: nome, inputMuted: true });
+    await this.encaixar(cena, id); await this.mostrarItem(cena, id, false);
+    return id;
+  }
+  /* Abre o arquivo do lance e espera ficar pronto. Devolve a duração em ms, ou 0 se o OBS não conseguiu ler. */
+  async abrirVideo(nome, arquivo, velocidade) {
+    await this.pedir('SetInputSettings', { inputName: nome, inputSettings: { local_file: arquivo, speed_percent: velocidade } });
+    for (let i = 0; i < 20; i++) {
+      const s = await this.pedir('GetMediaInputStatus', { inputName: nome });
+      if (s.mediaDuration > 0) return s.mediaDuration;
+      await this.esperar(100);
+    }
+    return 0;
+  }
+  async temStinger(nome) { return (await this.pedir('GetSceneTransitionList')).transitions.some(t => t.transitionName === nome && t.transitionKind === 'obs_stinger_transition'); }
+
   async soltarLogo(logo) {
     const { transitions, currentSceneTransitionName: atual } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
     if (atual === logo && t) await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });

@@ -97,6 +97,7 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 .quadro{position:relative;aspect-ratio:16/9;overflow:hidden;background:#59687a;border-radius:4px}
 .quadro iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
 #blocos h3 span{font-size:16px;font-weight:500;color:var(--cinza)}
+#btReplay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px} #btReplay button{min-height:64px} #replayMsg{margin-top:10px} #dReplay{display:grid;gap:14px} #dReplay ol{padding-left:24px;display:grid;gap:6px}
 .linhaBt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 
 dialog{margin:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--fundo);color:var(--giz);border:1px solid var(--linha);border-radius:10px;padding:20px}
@@ -213,6 +214,17 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <button id="inverter" type="button">Trocar lados</button>
   </div>
 
+  <section class="bloco" data-parte="live" id="secReplay">
+    <div class="cab"><h2>Replay</h2><button id="ajustarReplay" type="button">Ajustar</button></div>
+    <div id="btReplay">
+      <button id="rpAgora" class="principal" type="button">Mostrar replay agora</button>
+      <button id="rpGuardar" type="button">Só guardar o lance</button>
+      <button id="rpUltimo" type="button">Mostrar o lance guardado</button>
+      <button id="rpVoltar" type="button">Voltar para o jogo</button>
+    </div>
+    <p id="replayMsg" role="status"></p>
+  </section>
+
   <section class="bloco" data-parte="live">
     <div class="cab"><h2>O que aparece na live</h2><p>Clique para mostrar ou esconder.</p></div>
     <div class="live"><div id="chaves"></div><div><div class="quadro"><iframe id="previa" title="Prévia da live" tabindex="-1"></iframe></div><p class="dica">Prévia do link único, como está agora.</p></div></div>
@@ -232,6 +244,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       <button id="abrirFontes" type="button"><span>Colocar o placar no OBS<small>O programa que faz a live</small></span></button>
       <button id="abrirCelular" type="button"><span>Marcar pontos pelo celular<small>Aponte a câmera para o código</small></span></button>
       <button id="ligacao" type="button"><span>Conectar o painel ao OBS<small>Opcional. Monta as cenas e funciona sem internet. <b></b></small></span></button>
+      <button id="abrirReplay" type="button"><span>Montar o replay no OBS<small id="rReplay"></small></span></button>
     </section>
   </div>
 </main>
@@ -345,7 +358,18 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       <fieldset id="cenasLogo" hidden><legend>A transição passa quando entrar</legend></fieldset>
       <button id="usarLogo" type="button" disabled>Usar nas cenas</button><p id="logoMsg" role="status"></p>
       <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa.</p></div></details>
-  </fieldset></form></div>
+  </fieldset></form>
+  <div id="dReplay" data-secao="replay">
+    <fieldset><legend>Como o replay aparece</legend><div class="duas">
+      <label>Quanto do lance mostrar<select id="rpSegundos"><option value="5">Últimos 5 segundos</option><option value="8">Últimos 8 segundos</option><option value="10">Últimos 10 segundos</option><option value="15">Últimos 15 segundos</option></select></label>
+      <label>Velocidade<select id="rpVelocidade"><option value="100">Normal</option><option value="75">Um pouco lenta</option><option value="50">Metade</option><option value="30">Bem lenta</option></select></label>
+      <label>Canto do selo<select id="rpLado"><option value="sd">Em cima, à direita</option><option value="se">Em cima, à esquerda</option></select></label>
+    </div><p class="dica" id="rpConta"></p></fieldset>
+    <fieldset><legend>Montar no OBS, uma vez só</legend>
+      <ol class="dica"><li>Conecte o painel ao OBS, em Preparar.</li><li>Para a transição: <a href="transicoes/transicao-replay.webm" download>baixe o vídeo do replay</a>. No OBS, em Transições de cena, clique em <b>+</b>, escolha <b>Stinger</b> e abra esse vídeo. Pode deixar para depois.</li><li>No OBS, deixe no ar a cena da sua câmera e clique no botão abaixo.</li><li>Feche e abra o OBS uma vez, se o painel pedir.</li></ol>
+      <button id="montarReplay" class="principal" type="button">Montar o replay</button><p id="montarMsg" role="status"></p>
+      <p class="dica">Criou a transição depois? Clique em Montar de novo e o painel a coloca no replay.</p></fieldset>
+  </div></div>
 </dialog>
 
 <dialog id="dAcerto" aria-labelledby="tAcerto">
@@ -391,7 +415,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180, ladoReplay: 'sd',
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -529,10 +553,12 @@ const CENAS_OBS = [
   ['Vôlei 6: apresentação do primeiro time', ['escA']],
   ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];
+/* A cena do replay fica fora da lista: ela tem o vídeo do lance, a transição própria e volta sozinha para o jogo. */
+const CENA_REPLAY = 'Vôlei 8: replay';
 </script>
 <script>/* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber, aoTrocar }) { this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar, aoAvisar = () => {} }) { this.aoAvisar = aoAvisar; this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -548,7 +574,7 @@ class ConexaoOBS {
     ws.onmessage = async ev => {
       const { op, d } = JSON.parse(ev.data);
       if (op === 0) {
-        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 }; /* avisos gerais e de transição */
+        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 | 64 | 256 }; /* avisos gerais, de transição, das saídas (replay) e dos vídeos */
         if (d.authentication) id.authentication = await this.assinar(d.authentication);
         if (ws === this.ws) ws.send(JSON.stringify({ op: 1, d: id }));
       } else if (op === 2) this.mudar('conectado');
@@ -556,6 +582,9 @@ class ConexaoOBS {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
         this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
+      } else if (op === 5) this.aoAvisar(d.eventType, d.eventData || {});
+      else if (op === 9) {
+        const p = this.pedidos.get(d.requestId); if (p) { this.pedidos.delete(d.requestId); p.ok(d.results.map(r => r.responseData || {})); }
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -580,6 +609,16 @@ class ConexaoOBS {
       this.ws.send(JSON.stringify({ op: 6, d: { requestType: tipo, requestId: id, requestData: dados } }));
     });
   }
+  /* Vários pedidos em ordem. Com { requestType: 'Sleep' } no meio, quem conta o tempo é o OBS: o navegador
+     atrasa os relógios de uma aba escondida, e o painel costuma ficar atrás da janela do OBS. */
+  lote(pedidos) {
+    return new Promise((ok, falhar) => {
+      if (this.situacao !== 'conectado') return falhar(new Error('O painel não está conectado ao OBS.'));
+      const id = String(++this.n); this.pedidos.set(id, { ok, falhar });
+      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, requests: pedidos } }));
+    });
+  }
+  esperar(ms) { return this.lote([{ requestType: 'Sleep', requestData: { sleepMillis: ms } }]); }
   /* O estado vai como texto porque o OBS descarta nulos e listas simples dentro de objetos. */
   paraTela(estado) { return this.evento('placar-volei', { json: JSON.stringify(estado) }); }
   evento(event_name, event_data) { return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } }); }
@@ -616,14 +655,22 @@ class ConexaoOBS {
 
   /* O WebSocket não cria transições: a pessoa cria um Stinger com o nosso vídeo, e aqui o painel o acha pelo
      nome do arquivo e acerta o ponto de corte. Os ajustes só podem ser lidos e gravados na transição atual. */
-  async acharLogo() {
+  async ajustesDe(nome) {
+    for (let i = 0; i < 30; i++) {
+      const t = await this.pedir('GetCurrentSceneTransition'); if (t.transitionName === nome) return t.transitionSettings;
+      await this.esperar(50);
+    }
+    return null;
+  }
+  async acharStinger(arquivo, corte) {
     const { transitions, currentSceneTransitionName: antes } = await this.pedir('GetSceneTransitionList'); let achou = null;
     try {
       for (const t of transitions.filter(x => x.transitionKind === 'obs_stinger_transition')) {
         await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
-        const { transitionSettings: a } = await this.pedir('GetCurrentSceneTransition');
-        if (!/transicao-(titans|geral)[^\\/]*\.webm$/i.test((a && a.path) || '')) continue;
-        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: 750 } });
+        /* O OBS responde antes de trocar de fato: sem conferir o nome, viriam os ajustes da transição anterior. */
+        const a = await this.ajustesDe(t.transitionName);
+        if (!arquivo.test((a && a.path) || '')) continue;
+        await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: corte } });
         achou = t.transitionName; break;
       }
     } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
@@ -642,6 +689,56 @@ class ConexaoOBS {
     if (logo && sempre) await this.pedir('SetCurrentSceneTransition', { transitionName: logo });
     return nossas.length;
   }
+  /* ---------- replay ---------- */
+  /* Liga o buffer de replay nas configurações do OBS. O OBS só lê essa opção quando abre. */
+  async configurarBuffer(segundos) {
+    const ver = async (parameterCategory, parameterName) => (await this.pedir('GetProfileParameter', { parameterCategory, parameterName })).parameterValue;
+    const por = (parameterCategory, parameterName, v) => this.pedir('SetProfileParameter', { parameterCategory, parameterName, parameterValue: String(v) });
+    /* O OBS joga fora trechos inteiros, de até uns 4 segundos: a folga garante que o lance pedido esteja sempre lá. */
+    const folga = 5;
+    const avancado = await ver('Output', 'Mode') === 'Advanced', parte = avancado ? 'AdvOut' : 'SimpleOutput';
+    await por(parte, 'RecRB', true); await por(parte, 'RecRBTime', segundos + folga); await por(parte, 'RecRBSize', 256);
+    /* Gravação com qualidade própria obriga o PC a codificar o vídeo duas vezes durante a live. */
+    return { pesado: avancado ? await ver('AdvOut', 'RecEncoder') !== 'none' : await ver('SimpleOutput', 'RecQuality') !== 'Stream' };
+  }
+  /* 'ligado', 'ligando' (acabou de ligar, ainda sem lance guardado) ou 'falta' (precisa fechar e abrir o OBS). */
+  async ligarBuffer() {
+    try {
+      if ((await this.pedir('GetReplayBufferStatus')).outputActive) return 'ligado';
+      await this.pedir('StartReplayBuffer'); return 'ligando';
+    } catch (e) { if (e.codigo === 604) return 'falta'; throw e; }
+  }
+  /* A quantidade de segundos só vale quando o buffer liga de novo. */
+  async religarBuffer() {
+    if (await this.ligarBuffer() !== 'ligado') return this.ligarBuffer();
+    await this.pedir('StopReplayBuffer');
+    for (let i = 0; i < 30 && (await this.pedir('GetReplayBufferStatus')).outputActive; i++) await this.esperar(100);
+    return this.ligarBuffer();
+  }
+  async criarVideo(cena, nome) {
+    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
+    let id;
+    if (inputs.some(i => i.inputName === nome)) {
+      await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
+      id = await this.item(cena, nome) ?? (await this.pedir('CreateSceneItem', { sceneName: cena, sourceName: nome })).sceneItemId;
+    } else id = (await this.pedir('CreateInput', { sceneName: cena, inputName: nome, inputKind: 'ffmpeg_source', inputSettings: ajustes })).sceneItemId;
+    /* O som em câmera lenta fica estranho: durante o replay continua o som ao vivo. */
+    await this.pedir('SetInputMute', { inputName: nome, inputMuted: true });
+    await this.encaixar(cena, id); await this.mostrarItem(cena, id, false);
+    return id;
+  }
+  /* Abre o arquivo do lance e espera ficar pronto. Devolve a duração em ms, ou 0 se o OBS não conseguiu ler. */
+  async abrirVideo(nome, arquivo, velocidade) {
+    await this.pedir('SetInputSettings', { inputName: nome, inputSettings: { local_file: arquivo, speed_percent: velocidade } });
+    for (let i = 0; i < 20; i++) {
+      const s = await this.pedir('GetMediaInputStatus', { inputName: nome });
+      if (s.mediaDuration > 0) return s.mediaDuration;
+      await this.esperar(100);
+    }
+    return 0;
+  }
+  async temStinger(nome) { return (await this.pedir('GetSceneTransitionList')).transitions.some(t => t.transitionName === nome && t.transitionKind === 'obs_stinger_transition'); }
+
   async soltarLogo(logo) {
     const { transitions, currentSceneTransitionName: atual } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
     if (atual === logo && t) await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
@@ -3094,11 +3191,14 @@ const FUNDO_DESFOCADO = 'Vôlei: fundo desfocado (não clicar)';
 const obs = new ConexaoOBS({
   aoMudar: situacao,
   async aoTrocar(cena, transicao) {
-    await obs.evento('placar-volei-cena', { nome: cena, espera: logo.nome && transicao === logo.nome ? 850 : 0 });
+    if (rp.montado) trocouReplay(cena, transicao).catch(falhaReplay);
+    await obs.evento('placar-volei-cena', { nome: cena, espera: rp.transicao && transicao === rp.transicao ? 950 : logo.nome && transicao === logo.nome ? 850 : 0 });
     if (logo.nome && logo.onde === 'cheias') await prepararLogo(cena);
   },
+  aoAvisar(tipo, d) { if (rp.montado) avisoReplay(tipo, d); },
   aoReceber(m) {
     if (m.de === EU || (m.sala || '') !== sala) return;
+    if (m.replay) { alheio = Date.now() + 8000; return; }
     if (m.pedir) obs.paraPaineis({ de: EU, sala, estado }).catch(() => {}); else receber(m.estado, true);
   },
 });
@@ -3122,7 +3222,8 @@ const SITUACAO = {
 function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
-  if (s === 'conectado') { falhaMostrada = false; obs.tirarDesfoque(FUNDO_DESFOCADO).catch(e => { if (e.codigo !== 600) console.error(e); }); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
+  pintarReplay();
+  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarDesfoque(FUNDO_DESFOCADO).catch(e => { if (e.codigo !== 600) console.error(e); }); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
 /* ---------- desenho ---------- */
@@ -3495,7 +3596,7 @@ const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : lo
 $('#usarLogo').onclick = async () => {
   const diga = t => { $('#logoMsg').textContent = t; }; diga('Procurando no OBS…');
   try {
-    logo.onde = $('#ondeLogo').value; logo.cenas = $$('#cenasLogo input').filter(i => i.checked).map(i => i.value); const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
+    logo.onde = $('#ondeLogo').value; logo.cenas = $$('#cenasLogo input').filter(i => i.checked).map(i => i.value); const nome = logo.onde === 'nao' ? logo.nome : await obs.acharStinger(/transicao-(titans|geral)[^\\/]*\.webm$/i, 750);
     if (nome === null) return diga('Não achei a transição no OBS. Confira se você criou o Stinger e escolheu o arquivo transicao-titans.webm.');
     logo.nome = nome; gravar('logo', logo); if (!logoEmTudo() && nome) await obs.soltarLogo(nome); const n = await prepararLogo(await obs.cenaAtual());
     diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem a logo.' : 'Pronto! Troque de cena no OBS para ver.');
@@ -3503,13 +3604,14 @@ $('#usarLogo').onclick = async () => {
 };
 /* ---------- montar o OBS ---------- */
 const FONTE_UNICA = 'Vôlei: tudo em um';
-async function montar(fazer) {
+async function montar(fazer, caixa = '#obsMsg') {
+  const diga = m => { $(caixa).textContent = m; };
   try {
     if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false);
     const cena = await obs.cenaAtual();
-    if (cena === FUNDO_DESFOCADO || CENAS_OBS.some(([n]) => n === cena)) { $('#obsMsg').textContent = 'No OBS, volte para a cena da sua câmera e clique de novo.'; return; }
-    $('#obsMsg').textContent = 'Montando no OBS…'; $('#obsMsg').textContent = await fazer(cena); setTimeout(() => enviar(false), 1000);
-  } catch (e) { $('#obsMsg').textContent = 'Não consegui montar no OBS: ' + e.message; }
+    if ([FUNDO_DESFOCADO, CENA_REPLAY, ...CENAS_OBS.map(([n]) => n)].includes(cena)) return diga('No OBS, volte para a cena da sua câmera e clique de novo.');
+    diga('Montando no OBS…'); diga(await fazer(cena)); setTimeout(() => enviar(false), 1000);
+  } catch (e) { diga('Não consegui montar no OBS: ' + e.message); }
 }
 $('#criarUnica').onclick = () => montar(async cena => {
   for (const { fonte } of FONTES) await obs.esconderFonte(cena, fonte);
@@ -3529,6 +3631,98 @@ $('#criarCenas').onclick = () => montar(async base => {
   if (logo.nome) await prepararLogo(base);
   return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;
 });
+
+/* ---------- replay ----------
+   O OBS guarda sempre os últimos segundos do que foi ao ar. O painel pede o arquivo, abre na cena do replay em
+   câmera lenta e volta para a cena de antes quando o vídeo acaba. Clicar na cena do replay no OBS faz o mesmo. */
+const VIDEO_REPLAY = 'Vôlei: vídeo do replay', SELO_REPLAY = 'Vôlei: selo do replay', FALTA_REABRIR = 'Falta só fechar e abrir o OBS uma vez. Depois disso o replay liga sozinho.';
+const rp = { montado: false, segundos: 8, velocidade: 50, base: '', transicao: '', ...ler('replay', {}) };
+/* noReplay: a cena do replay está no ar. minha: fui eu que pedi a troca. alheio: outra aba do painel está cuidando dela. */
+let buffer = '', cenaDoJogo = '', noReplay = false, tocando = false, minha = false, alheio = 0, ocupado = false, temLance = false, lanceNovo = false, chegouArquivo = null, duracao = 0, msgReplay = '';
+/* Com o painel aberto em duas abas, só uma responde aos cliques feitos no OBS. */
+let souDono = !navigator.locks; if (navigator.locks) navigator.locks.request('placar-volei-replay', () => { souDono = true; return new Promise(() => {}); }).catch(() => { souDono = true; });
+const falhaReplay = e => { ocupado = minha = false; console.error(e); msgReplay = e.message; pintarReplay(); };
+function pintarReplay() {
+  const on = obs.situacao === 'conectado', pronto = on && rp.montado && buffer !== 'falta';
+  $('#rpAgora').hidden = $('#rpGuardar').hidden = noReplay; $('#rpVoltar').hidden = !noReplay;
+  $('#rpAgora').disabled = $('#rpGuardar').disabled = !pronto || ocupado; $('#rpUltimo').disabled = !on || !temLance || ocupado; $('#rpVoltar').disabled = !on;
+  $('#rpUltimo').textContent = noReplay ? 'Repetir' : lanceNovo || !temLance ? 'Mostrar o lance guardado' : 'Mostrar o último replay de novo'; $('#montarReplay').disabled = !on;
+  const dura = Math.round(rp.segundos * 100 / rp.velocidade);
+  $('#replayMsg').textContent = !rp.montado ? 'O replay ainda não foi montado no OBS. Clique em Ajustar.' : !on ? 'O painel não está conectado ao OBS.' : buffer === 'falta' ? FALTA_REABRIR
+    : msgReplay || (noReplay ? 'Replay no ar. Volta sozinho quando o lance acabar.' : lanceNovo ? 'Lance guardado. Clique em Mostrar o lance guardado quando quiser.' : `Pronto. Mostra os últimos ${rp.segundos} segundos e fica uns ${dura} no ar.`);
+  $('#rpConta').textContent = `O replay fica uns ${dura} segundos no ar e volta sozinho para o jogo.`; $('#rReplay').textContent = rp.montado ? 'Montado' : 'Câmera lenta, com o selo no canto';
+}
+async function cuidarReplay() {
+  const cena = await obs.cenaAtual(); noReplay = cena === CENA_REPLAY; cenaDoJogo = noReplay ? cenaDoJogo || rp.base : cena;
+  tocando = minha = ocupado = false; msgReplay = ''; buffer = await obs.ligarBuffer(); pintarReplay();
+}
+async function abrirLance(arquivo) {
+  duracao = await obs.abrirVideo(VIDEO_REPLAY, arquivo, rp.velocidade); if (!duracao) throw new Error('O OBS não conseguiu abrir o vídeo do lance.');
+  temLance = lanceNovo = true;
+}
+async function guardarLance() {
+  buffer = await obs.ligarBuffer();
+  if (buffer === 'falta') throw new Error(FALTA_REABRIR);
+  if (buffer === 'ligando') throw new Error(`O replay estava desligado e acabou de ligar. Espere ${rp.segundos} segundos e clique de novo.`);
+  let prazo; const arquivo = new Promise((ok, falhar) => { chegouArquivo = ok; prazo = setTimeout(() => falhar(new Error('O OBS não salvou o lance. Tente de novo.')), 6000); });
+  try { await Promise.all([obs.pedir('SaveReplayBuffer'), arquivo]); } finally { clearTimeout(prazo); chegouArquivo = null; }
+  await abrirLance(await arquivo);
+}
+const itemVideo = async sim => { const id = await obs.item(CENA_REPLAY, VIDEO_REPLAY); if (id === null) throw new Error('O vídeo do replay não está mais no OBS. Clique em Ajustar e monte de novo.'); return { requestType: 'SetSceneItemEnabled', requestData: { sceneName: CENA_REPLAY, sceneItemId: id, sceneItemEnabled: sim } }; };
+/* Com a transição de vídeo, o lance recomeça na hora em que ela tapa a tela; sem isso o começo se perderia atrás dela. */
+async function tocarLance(espera = 0) {
+  const doInicio = { requestType: 'TriggerMediaInputAction', requestData: { inputName: VIDEO_REPLAY, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' } },
+    /* O arquivo vem com folga: pula para os últimos segundos. */
+    pular = { requestType: 'SetMediaInputCursor', requestData: { inputName: VIDEO_REPLAY, mediaCursor: Math.max(0, duracao - rp.segundos * 1000) } };
+  const pausa = ms => ({ requestType: 'Sleep', requestData: { sleepMillis: ms } }), tocar = [doInicio, pausa(80), pular, pausa(80)]; /* sem a pausa, o OBS ignora o pulo */
+  tocando = false; await obs.lote([...tocar, await itemVideo(true), ...(espera ? [pausa(espera), ...tocar] : [])]);
+  tocando = true; lanceNovo = false; pintarReplay();
+}
+async function irParaReplay() {
+  if (noReplay) return tocarLance();
+  minha = true; await obs.paraPaineis({ de: EU, sala, replay: true }); await tocarLance();
+  await obs.pedir('SetCurrentProgramScene', { sceneName: CENA_REPLAY });
+}
+async function voltarDoReplay() { tocando = false; await obs.pedir('SetCurrentProgramScene', { sceneName: cenaDoJogo || rp.base }); }
+async function trocouReplay(cena, transicao) {
+  if (cena !== CENA_REPLAY) { cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; return pintarReplay(); }
+  if (noReplay) return; noReplay = true; pintarReplay();
+  const comecou = Date.now(), espera = await obs.temStinger(transicao) ? 800 : 0;
+  if (minha) { minha = false; if (espera) await tocarLance(espera); return; }
+  if (!souDono || alheio > Date.now()) return;
+  try {
+    if (!lanceNovo) { ocupado = true; await obs.lote([await itemVideo(false)]); await guardarLance(); }
+    await tocarLance(Math.max(0, espera - (Date.now() - comecou)));
+  } catch (e) { await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
+}
+function avisoReplay(tipo, d) {
+  if (tipo === 'ReplayBufferSaved') {
+    if (chegouArquivo) return chegouArquivo(d.savedReplayPath);
+    if (souDono && !noReplay && !ocupado && alheio < Date.now()) abrirLance(d.savedReplayPath).then(() => { msgReplay = ''; pintarReplay(); }).catch(falhaReplay);
+  } else if (tipo === 'ReplayBufferStateChanged') { buffer = d.outputActive ? 'ligado' : ''; pintarReplay(); }
+  else if (tipo === 'MediaInputPlaybackEnded' && d.inputName === VIDEO_REPLAY) { if (tocando && noReplay) voltarDoReplay().catch(falhaReplay); }
+  else if (tipo === 'SceneTransitionEnded' && !noReplay && !minha && !ocupado && !lanceNovo && temLance && souDono) itemVideo(false).then(i => obs.lote([i])).catch(e => console.error(e));
+}
+const noBotao = f => async () => { if (ocupado) return; ocupado = true; msgReplay = ''; pintarReplay(); try { await f(); } catch (e) { falhaReplay(e); } finally { ocupado = false; pintarReplay(); } };
+$('#rpAgora').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sala, replay: true }); await guardarLance(); await irParaReplay(); });
+$('#rpGuardar').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sala, replay: true }); await guardarLance(); });
+$('#rpUltimo').onclick = noBotao(irParaReplay); $('#rpVoltar').onclick = noBotao(voltarDoReplay);
+$('#ajustarReplay').onclick = $('#abrirReplay').onclick = () => { $('#rpLado').value = estado.config.ladoReplay === 'se' ? 'se' : 'sd'; $('#montarMsg').textContent = ''; pintarReplay(); abrir('#dObs', 'replay', 'Replay'); };
+$('#rpSegundos').value = rp.segundos; $('#rpVelocidade').value = rp.velocidade;
+$('#rpLado').onchange = ev => mudar({ config: { ...estado.config, ladoReplay: ev.target.value } });
+$('#rpVelocidade').onchange = ev => { rp.velocidade = +ev.target.value; gravar('replay', rp); pintarReplay(); if (rp.montado && obs.situacao === 'conectado') obs.pedir('SetInputSettings', { inputName: VIDEO_REPLAY, inputSettings: { speed_percent: rp.velocidade } }).catch(falhaReplay); };
+$('#rpSegundos').onchange = async ev => {
+  rp.segundos = +ev.target.value; gravar('replay', rp); pintarReplay(); if (!rp.montado || obs.situacao !== 'conectado') return;
+  try { await obs.configurarBuffer(rp.segundos); buffer = await obs.religarBuffer(); pintarReplay(); } catch (e) { falhaReplay(e); }
+};
+$('#montarReplay').onclick = () => montar(async base => {
+  await obs.criarCena(CENA_REPLAY, base); await obs.criarVideo(CENA_REPLAY, VIDEO_REPLAY); await obs.criarFonte(CENA_REPLAY, SELO_REPLAY, fonteAjustes('replay'));
+  const { pesado } = await obs.configurarBuffer(rp.segundos), propria = await obs.acharStinger(/transicao-replay[^\\/]*\.webm$/i, 850), t = propria || (logoEmTudo() && logo.nome);
+  if (t) await obs.pedir('SetSceneSceneTransitionOverride', { sceneName: CENA_REPLAY, transitionName: t, transitionDuration: 800 });
+  Object.assign(rp, { montado: true, base, transicao: propria || '' }); gravar('replay', rp);
+  await cuidarReplay(); if (buffer !== 'falta') buffer = await obs.religarBuffer(); pintarReplay();
+  return `Pronto: a cena "${CENA_REPLAY}" está no OBS${propria ? ', com a transição do replay' : ''}. ${buffer === 'falta' ? FALTA_REABRIR : 'Para usar, vá em Na live.'}${pesado ? ' Para não pesar no PC, no OBS abra Configurações > Saída e, na gravação, deixe a mesma qualidade (ou o mesmo codificador) da transmissão.' : ''}`;
+}, '#montarMsg');
 
 /* ---------- abas ---------- */
 function aba(k) { document.body.dataset.aba = k; for (const b of $$('#abas button')) b.setAttribute('aria-current', String(b.dataset.aba === k)); scrollTo(0, 0); if (k === 'live' && !BLOCOS[0].chave) criarChaves(); pintarBlocos(); }
