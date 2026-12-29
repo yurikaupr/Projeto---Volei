@@ -23,7 +23,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180, ladoReplay: 'sd',
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -164,3 +164,5 @@ const CENAS_OBS = [
   ['Vôlei 6: apresentação do primeiro time', ['escA']],
   ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];
+/* A cena do replay fica fora da lista: ela tem o vídeo do lance, a transição própria e volta sozinha para o jogo. */
+const CENA_REPLAY = 'Vôlei 8: replay';
