@@ -344,7 +344,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       <label>Onde usar<select id="ondeLogo"><option value="todas">Em toda troca de cena</option><option value="cheias">Só na abertura e na apresentação dos times</option><option value="escolher">Escolher as cenas</option><option value="nao">Não usar</option></select></label>
       <fieldset id="cenasLogo" hidden><legend>A transição passa quando entrar</legend></fieldset>
       <button id="usarLogo" type="button" disabled>Usar nas cenas</button><p id="logoMsg" role="status"></p>
-      <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa.</p></div></details>
+      <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa. A apresentação dos times se fecha sozinha, 6 segundos depois de completa, sem passar a transição; o segundo time também abre sem ela.</p></div></details>
   </fieldset></form></div>
 </dialog>
 
@@ -494,6 +494,9 @@ const Regras = (() => {
     const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
     return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]), semFuncao: Object.values(titulares).filter(x => !x.funcao) };
   }
+  /* Tempos da apresentação, em ms: `cheia` é quando ela fica completa, `fecha` é quando começa a se fechar e `fim` é quando sumiu.
+     Os números são os das animações .esc em placar.html. */
+  function temposEscalacao(time) { const cheia = 2200 + 2600 * Object.keys(escalacao(time).titulares).length; return { cheia, fecha: cheia + 6000, fim: cheia + 7300 }; }
   /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
   function escalar(jogadores, id, pos) {
     const antes = jogadores.find(x => x.id === id).pos || 0;
@@ -515,7 +518,7 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
@@ -532,7 +535,7 @@ const CENAS_OBS = [
 </script>
 <script>/* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber, aoTrocar }) { this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar, aoChegar }) { this.aoTrocar = aoTrocar; this.aoChegar = aoChegar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -556,6 +559,8 @@ class ConexaoOBS {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
         this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
+      } else if (op === 5 && d.eventType === 'SceneTransitionEnded') {
+        this.cenaAtual().then(nome => this.aoChegar(nome)).catch(e => console.error(e));
       } else if (op === 7) {
         const p = this.pedidos.get(d.requestId); if (!p) return; this.pedidos.delete(d.requestId);
         if (d.requestStatus.result) p.ok(d.responseData || {});
@@ -585,6 +590,7 @@ class ConexaoOBS {
   evento(event_name, event_data) { return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } }); }
   paraPaineis(msg) { return this.pedir('BroadcastCustomEvent', { eventData: { placarVolei: JSON.stringify(msg) } }); }
 
+  async irPara(cena) { await this.pedir('SetCurrentProgramScene', { sceneName: cena }); }
   async cenaAtual() { return (await this.pedir('GetCurrentProgramScene')).sceneName; }
   async item(cena, fonte) {
     try { return (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: fonte })).sceneItemId; }
@@ -3094,14 +3100,23 @@ const FUNDO_DESFOCADO = 'Vôlei: fundo desfocado (não clicar)';
 const obs = new ConexaoOBS({
   aoMudar: situacao,
   async aoTrocar(cena, transicao) {
-    await obs.evento('placar-volei-cena', { nome: cena, espera: logo.nome && transicao === logo.nome ? 850 : 0 });
-    if (logo.nome && logo.onde === 'cheias') await prepararLogo(cena);
+    const espera = logo.nome && transicao === logo.nome ? 850 : 0; await obs.evento('placar-volei-cena', { nome: cena, espera });
+    fecharDepois(cena, espera);
   },
+  /* A transição atual do OBS só pode mudar com a troca terminada; no meio, ela cortaria o vídeo da logo. */
+  async aoChegar(cena) { if (logo.nome && logo.onde !== 'nao') await prepararLogo(cena); },
   aoReceber(m) {
     if (m.de === EU || (m.sala || '') !== sala) return;
     if (m.pedir) obs.paraPaineis({ de: EU, sala, estado }).catch(() => {}); else receber(m.estado, true);
   },
 });
+/* A apresentação se fecha sozinha. Com uma cena para cada bloco, o painel volta então para a cena só com a câmera. */
+const CENA_CAMERA = 'Vôlei 5: só a câmera'; let voltar = 0;
+const timeDaCena = cena => ({ escA: 'a', escB: 'b' })[(CENAS_OBS.find(([n]) => n === cena) || ['', []])[1][0]];
+function fecharDepois(cena, espera) {
+  clearTimeout(voltar); const t = timeDaCena(cena); if (!t || MARCAR) return;
+  voltar = setTimeout(async () => { try { if (await obs.cenaAtual() === cena) await obs.irPara(CENA_CAMERA); } catch (e) { console.error(e); } }, espera + R.temposEscalacao(estado.config.times[t]).fim);
+}
 function receber(novo, daqui) {
   const m = mesclar(estado, novo); if (m === estado) return;
   if (m.jogo !== estado.jogo && JSON.stringify(m.jogo) !== JSON.stringify(estado.jogo)) { guardar(); corrigindo = -1; }
@@ -3221,8 +3236,8 @@ const BLOCOS = [
   { so: 'tempo', titulo: 'Contador de tempo', dica: 'Deixe ligado: só aparece quando um time pede tempo.', fonte: 'Vôlei: contador de tempo' },
   { so: 'seq', titulo: 'Últimos pontos', dica: 'Quem fez cada ponto. Entra pela lateral.', fonte: 'Vôlei: últimos pontos' },
   { so: 'parciais', titulo: 'Resultado dos sets', dica: 'Quanto ficou cada set. O placar sai enquanto ele aparece.', fonte: 'Vôlei: resultado dos sets' },
-  { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do primeiro time' },
-  { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do segundo time' },
+  { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. Fecha sozinha 6 segundos depois de completa.', fonte: 'Vôlei: apresentação do primeiro time' },
+  { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. Fecha sozinha 6 segundos depois de completa.', fonte: 'Vôlei: apresentação do segundo time' },
 ];
 /* A logo do torneio não tem botão em Na live: onde ela aparece se escolhe no Visual do placar. */
 const MARCA = { so: 'marca', titulo: 'Logo do torneio', fonte: 'Vôlei: logo do torneio' }, FONTES = [...BLOCOS, MARCA];
@@ -3257,8 +3272,10 @@ function pintarBlocos() {
 function alternar(k) {
   const t = { ...estado.tela, seqAte: 0 }; t[k] = k === 'tempo' ? t.tempo === false : !t[k];
   const grupo = ['seq', 'parciais', 'abertura', 'escA', 'escB']; if (t[k] && grupo.includes(k)) for (const o of grupo) if (o !== k) t[o] = false;
-  mudar({ tela: t });
+  mudar({ tela: t }); clearTimeout(desligar);
+  if (t[k] && k.startsWith('esc')) desligar = setTimeout(() => { if (estado.tela[k]) mudar({ tela: { ...estado.tela, [k]: false } }); }, R.temposEscalacao(estado.config.times[k === 'escA' ? 'a' : 'b']).fim);
 }
+let desligar = 0;
 function criarChaves() {
   for (const b of BLOCOS) {
     b.chave = document.createElement('button'); b.chave.type = 'button'; b.chave.dataset.tela = b.so;
@@ -3486,18 +3503,23 @@ const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, u
 /* ---------- transição com a logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
 const logo = ler('logo', { nome: '', onde: 'todas', v: 2 }); if (logo.v !== 2) { logo.v = 2; logo.onde = 'todas'; gravar('logo', logo); } $('#ondeLogo').value = logo.onde;
 /* "outras" são as cenas que não são do placar: a da câmera, a do replay. */
-const cenasLogo = () => logo.cenas || [...CENAS_OBS.map(([n]) => n), 'outras'];
+const cenasLogo = () => logo.cenas || [...CENAS_OBS.map(([n]) => n).filter(n => timeDaCena(n) !== 'b'), 'outras'];
 $('#cenasLogo').insertAdjacentHTML('beforeend', [...CENAS_OBS.map(([n]) => [n, n]), ['outras', 'A câmera e as suas outras cenas']].map(([v, t]) => `<label><input type="checkbox" value="${v}"${cenasLogo().includes(v) ? ' checked' : ''}>${t}</label>`).join(''));
 const mostrarCenasLogo = () => { $('#cenasLogo').hidden = $('#ondeLogo').value !== 'escolher'; }; $('#ondeLogo').onchange = mostrarCenasLogo; mostrarCenasLogo();
 const logoEmTudo = () => logo.onde === 'todas' || (logo.onde === 'escolher' && cenasLogo().includes('outras'));
 const telaCheia = cena => (CENAS_OBS.find(([n]) => n === cena) || ['', []])[1].some(b => ['abertura', 'escA', 'escB'].includes(b));
-const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || (logo.onde === 'escolher' ? cenasLogo().includes(destino) : telaCheia(cena) || telaCheia(destino)), logoEmTudo());
+/* Da apresentação se sai sem a logo, e o segundo time entra sem ela, a não ser que a pessoa o marque em Escolher as cenas. */
+const comLogo = (cena, destino) => !timeDaCena(cena) && (logo.onde === 'escolher' ? cenasLogo().includes(destino) : timeDaCena(destino) !== 'b' && (logo.onde === 'todas' || telaCheia(cena) || telaCheia(destino)));
+async function prepararLogo(cena) {
+  const sempre = logoEmTudo() && !timeDaCena(cena); if (logo.nome && !sempre) await obs.soltarLogo(logo.nome);
+  return obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => comLogo(cena, destino), sempre);
+}
 $('#usarLogo').onclick = async () => {
   const diga = t => { $('#logoMsg').textContent = t; }; diga('Procurando no OBS…');
   try {
     logo.onde = $('#ondeLogo').value; logo.cenas = $$('#cenasLogo input').filter(i => i.checked).map(i => i.value); const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
     if (nome === null) return diga('Não achei a transição no OBS. Confira se você criou o Stinger e escolheu o arquivo transicao-titans.webm.');
-    logo.nome = nome; gravar('logo', logo); if (!logoEmTudo() && nome) await obs.soltarLogo(nome); const n = await prepararLogo(await obs.cenaAtual());
+    logo.nome = nome; gravar('logo', logo); const n = await prepararLogo(await obs.cenaAtual());
     diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem a logo.' : 'Pronto! Troque de cena no OBS para ver.');
   } catch (e) { diga('Não consegui ajustar no OBS: ' + e.message); }
 };
