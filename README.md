@@ -37,11 +37,11 @@ Precisa do painel conectado ao OBS e aberto durante a live.
 2. Clique em **Montar o replay**. O painel cria a cena "Vôlei 8: replay" (câmera por baixo, vídeo do lance e selo), liga o buffer de replay e põe a transição.
 3. Feche e abra o OBS uma vez: ele só lê a opção do buffer quando abre. Daí em diante o painel liga o buffer sozinho.
 
-Em **Na live**, **Mostrar replay agora** salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Clicar na cena "Vôlei 8: replay" no OBS faz o mesmo. **Só guardar o lance**, ou o atalho "Salvar replay" do OBS, guarda para mostrar depois.
+Na aba **Replay**, **Mostrar replay agora** salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Clicar na cena "Vôlei 8: replay" no OBS faz o mesmo. **Só guardar o lance**, ou o atalho "Salvar replay" do OBS, guarda para mostrar depois.
 
-- A imagem em **Na live** mostra a câmera do OBS, o lance guardado ou o replay no ar, com uma ou duas fotos por segundo. Ela para quando essa parte do painel não está à vista.
-- **Zoom, velocidade e segundos** ficam ao lado da imagem e podem ser escolhidos antes do replay. Clique na imagem para marcar o zoom; ele vale para um replay só. Quanto maior o zoom, menos nítido. Mudar a velocidade com o replay no ar recomeça o lance.
-- O OBS guarda o que foi ao ar, então o placar daquele momento aparece dentro do replay.
+- A imagem da aba **Replay** mostra a câmera do OBS, o lance guardado ou o replay no ar, com uma ou duas fotos por segundo. Ela para quando essa parte do painel não está à vista.
+- **Zoom, velocidade e segundos** ficam ao lado da imagem e podem ser escolhidos antes do replay. Passe o mouse e clique na imagem para marcar o zoom, de 1x a 2x; ele vale para um replay só. A câmera chega ao OBS em 1080p e o zoom é um recorte: até 1,5x sobra uma imagem 720p; em 2x, 960 × 540. Mudar a velocidade com o replay no ar recomeça o lance.
+- O OBS guarda o que foi ao ar, então o placar daquele momento aparece dentro do replay. Para mostrar **só a câmera**, instale o plugin [Source Record](https://obsproject.com/forum/resources/source-record.1285/), feche e abra o OBS e clique em **Montar o replay** de novo. O painel põe na cena da câmera o filtro "Vôlei: replay só da câmera" e deixa de usar o buffer do OBS. O plugin codifica a câmera à parte, o que pesa mais no PC. Para parar, desmarque a opção no painel e monte de novo. Com ele ligado, o OBS não deixa mudar a resolução nem os quadros por segundo; depois de mudar, feche e abra o OBS.
 - Depois de cada replay o buffer recomeça vazio, para um replay não aparecer dentro do outro.
 - O vídeo do lance fica sem som; continua o som ao vivo.
 - Os lances ficam gravados na pasta de gravações do OBS.
@@ -57,7 +57,7 @@ Em **Na live**, **Mostrar replay agora** salva os últimos segundos, mostra em c
 - As teclas só funcionam com a janela do painel selecionada.
 - A sequência se monta sozinha. Se um ponto foi para o time errado, abra **Corrigir placar** e clique nele.
 - **Preparar > Visual do placar** troca formato (faixa como na TV, caixa com os sets, caixa, compacto, colunas), cores, posição, tamanho e cantos. Vale na hora no OBS, com os mesmos links.
-- O painel tem três partes: **Jogo** (pontos e tempo), **Na live** (o que aparece, com prévia) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
+- O painel tem quatro partes: **Jogo** (pontos e tempo), **Na live** (o que aparece, com prévia), **Replay** (câmera lenta e zoom) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
 - Há dois jeitos de controlar o que aparece. Com o **link único**, use os botões de **Na live**. Com **um link para cada bloco**, use o olho ao lado de cada fonte no OBS. Não misture os dois na mesma cena.
 - `transicao-titans.webm` é a transição com a logo do 2º Torneio Titans (Stinger do OBS, corte em 750 ms). **Preparar > Conectar o painel ao OBS** explica como criá-la e escolhe em quais cenas ela entra. O desenho e o gerador ficam em `transicoes/` (`node transicoes/gerar.js`).
 - **Preparar > Jogadores** guarda a lista de cada time. Antes do jogo, desmarque quem não veio e escolha quem começa em cada posição. A função (ponteiro, central...) aparece embaixo do nome. Na apresentação, cada camisa entra grande no meio da quadra e vai para o lugar, uma a cada 2,6 segundos; no fim entram técnico, líbero e reservas. Seis segundos depois de completa, ela se fecha sozinha e o painel volta para a cena só com a câmera; da apresentação se sai sem a transição da logo, e o segundo time também entra sem ela. Nas cenas criadas pelo painel, a câmera aparece atrás pela cena "Vôlei: fundo desfocado"; para embaçar ou escurecer, ponha filtros nessa cena no OBS.

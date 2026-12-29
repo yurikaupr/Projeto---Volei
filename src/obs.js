@@ -1,4 +1,5 @@
 /* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
+const FILTRO_CAMERA = 'Vôlei: replay só da câmera';
 class ConexaoOBS {
   constructor({ aoMudar, aoReceber, aoTrocar, aoChegar, aoAvisar = () => {} }) { this.aoChegar = aoChegar; this.aoAvisar = aoAvisar; this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
@@ -16,7 +17,7 @@ class ConexaoOBS {
     ws.onmessage = async ev => {
       const { op, d } = JSON.parse(ev.data);
       if (op === 0) {
-        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 | 64 | 256 }; /* avisos gerais, de transição, das saídas (replay) e dos vídeos */
+        const id = { rpcVersion: 1, eventSubscriptions: 1 | 16 | 64 | 256 | 512 }; /* avisos gerais, de transição, das saídas (replay), dos vídeos e dos plugins */
         if (d.authentication) id.authentication = await this.assinar(d.authentication);
         if (ws === this.ws) ws.send(JSON.stringify({ op: 1, d: id }));
       } else if (op === 2) this.mudar('conectado');
@@ -152,14 +153,36 @@ class ConexaoOBS {
     try {
       if ((await this.pedir('GetReplayBufferStatus')).outputActive) return 'ligado';
       await this.pedir('StartReplayBuffer'); return 'ligando';
-    } catch (e) { if (e.codigo === 604) return 'falta'; throw e; }
+    } catch (e) { if (e.codigo === 604) return 'falta'; if (e.codigo === 500) return 'ligando'; /* já estava ligando */ throw e; }
   }
   /* A quantidade de segundos só vale quando o buffer liga de novo. */
   async religarBuffer() {
-    if (await this.ligarBuffer() !== 'ligado') return this.ligarBuffer();
+    const antes = await this.ligarBuffer(); if (antes !== 'ligado') return antes;
     await this.pedir('StopReplayBuffer');
     for (let i = 0; i < 30 && (await this.pedir('GetReplayBufferStatus')).outputActive; i++) await this.esperar(100);
     return this.ligarBuffer();
+  }
+  /* Replay só da câmera: o plugin Source Record guarda os últimos segundos da cena da câmera, sem o que passa por cima dela. */
+  async temPlugin() { return (await this.pedir('GetSourceFilterKindList')).sourceFilterKinds.includes('source_record_filter'); }
+  async filtroCamera(cena) {
+    try { return await this.pedir('GetSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); } catch (e) { if (e.codigo === 600) return null; throw e; }
+  }
+  async guardarCamera(cena, segundos) {
+    const { recordDirectory } = await this.pedir('GetRecordDirectory');
+    const filterSettings = { record_mode: 0, stream_mode: 0, replay_buffer: true, replay_duration: segundos + 5, path: recordDirectory, replay_filename_formatting: 'Replay câmera %CCYY-%MM-%DD %hh-%mm-%ss',
+      rate_control: 'CBR', bitrate: 10000, keyint_sec: 1 }; /* o padrão do plugin é imagem fraca e um quadro inteiro a cada 8 segundos, o que atrasa o pulo para o lance */
+    if (await this.filtroCamera(cena)) await this.pedir('SetSourceFilterSettings', { sourceName: cena, filterName: FILTRO_CAMERA, filterSettings });
+    else await this.pedir('CreateSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA, filterKind: 'source_record_filter', filterSettings });
+    await this.pedir('SetSourceFilterEnabled', { sourceName: cena, filterName: FILTRO_CAMERA, filterEnabled: true });
+  }
+  async tirarFiltroCamera(cena) { if (await this.filtroCamera(cena)) await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); }
+  async salvarCamera(cena) {
+    const { responseData: r } = await this.pedir('CallVendorRequest', { vendorName: 'source-record', requestType: 'replay_buffer_save', requestData: { source: cena, filter: FILTRO_CAMERA } });
+    if (!r || !r.success) throw new Error('O plugin ainda não está guardando a câmera. Espere alguns segundos e tente de novo. Se continuar, feche e abra o OBS.');
+  }
+  /* Os dois ligados ao mesmo tempo só pesariam no PC. */
+  async pararBuffer() {
+    try { if ((await this.pedir('GetReplayBufferStatus')).outputActive) await this.pedir('StopReplayBuffer'); } catch (e) { if (e.codigo !== 604) throw e; }
   }
   async criarVideo(cena, nome) {
     const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
