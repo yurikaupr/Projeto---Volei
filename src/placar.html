@@ -183,6 +183,10 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .jog{transform-origin:50% 0}
 .esc.on:not(.quieto) .jog{animation:destaque 2.5s var(--ini) both}
 .esc.on:not(.quieto) .jog .nome{animation:abre .4s calc(var(--ini) + .3s) var(--curva) both} .esc.on:not(.quieto) .jog .func{animation:abre .4s calc(var(--ini) + .45s) var(--curva) both}
+/* Fim: as camisas saem, a coluna da direita recolhe e o quadro se fecha para o meio. Depois, `fechada` o esconde de vez. */
+.esc.on.fim.fim .jog{animation:some .4s calc(var(--n)*50ms) cubic-bezier(.5,0,.9,.4) both} .esc.on.fim.fim .lado2{animation:recolhe .45s .1s cubic-bezier(.5,0,.9,.4) both} .esc.on.fim.fim .topo{animation:apaga .3s .35s both}
+.esc.fim{animation:fecha .7s .55s cubic-bezier(.7,0,.2,1) both} .esc.fechada.fechada{visibility:hidden;animation:none;transition:none}
+@keyframes some{to{opacity:0;transform:translateY(90px) scale(.5)}} @keyframes recolhe{to{transform:translateX(100%)}} @keyframes apaga{to{opacity:0}} @keyframes fecha{from{clip-path:inset(0)}to{clip-path:inset(0 50%)}}
 /* Escurece quem já entrou enquanto o próximo está em destaque. */
 .veu{position:absolute;inset:0;background:var(--tinta);opacity:0;pointer-events:none} .esc.on:not(.quieto) .veu{animation:veu 2.5s var(--ini) both}
 @keyframes veu{0%,100%{opacity:0}14%,68%{opacity:.72}88%{opacity:0}}
@@ -418,13 +422,22 @@ function apresentar(t, time) {
   if (time.tecnico) { const d = novo('div', 'tec'); d.append(novo('h3', '', 'Técnico'), novo('b', 'corta', time.tecnico)); l.append(d); }
   if (l.children.length) s.append(l);
 }
+/* A apresentação se fecha sozinha um tempo depois de completa. Nas prévias de cada bloco ela fica parada na tela. */
+const fins = {};
+function mostrarEsc(k) {
+  const e = $('#' + k), on = noAr(k); if (e.classList.contains('on') === on) return;
+  clearTimeout(fins[k]); if (!on) return e.classList.remove('on');
+  e.classList.remove('quieto', 'fim', 'fechada'); e.classList.add('on'); if (PREVIA && so) return;
+  const t = Regras.temposEscalacao(estado.config.times[k === 'escA' ? 'a' : 'b']);
+  fins[k] = setTimeout(() => { e.classList.add('fim'); fins[k] = setTimeout(() => e.classList.add('fechada'), t.fim - t.fecha); }, t.fecha);
+}
 function mostrar() {
   const { marca = 'nao', tamMarca = 180 } = estado.config, m = $('#marca'); m.classList.toggle('on', marca !== 'nao' && noAr('marca'));
   if (marca !== 'nao') { m.classList.remove('se', 'sd', 'ie', 'id'); m.classList.add(marca); m.style.height = tamMarca + 'px'; }
   $('#replay').className = `${estado.config.ladoReplay === 'se' ? 'se' : 'sd'}${so === 'replay' && noAr('replay') ? ' on' : ''}`;
   $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
   for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
-  for (const k of ['escA', 'escB']) { const e = $('#' + k), on = noAr(k); if (on && !e.classList.contains('on')) e.classList.remove('quieto'); e.classList.toggle('on', on); }
+  mostrarEsc('escA'); mostrarEsc('escB');
   /* Sem nenhum ponto marcado no set não há o que listar: a sequência entra no primeiro. */
   const s = $('#seq'), on = noAr('seq') && !!estado.jogo.seq.length;
   if (s.classList.contains('on') !== on) { if (on) { s.classList.remove('quieto'); void s.offsetWidth; } s.classList.toggle('on', on); }

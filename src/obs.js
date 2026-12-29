@@ -1,6 +1,6 @@
 /* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 class ConexaoOBS {
-  constructor({ aoMudar, aoReceber, aoTrocar, aoAvisar = () => {} }) { this.aoAvisar = aoAvisar; this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
+  constructor({ aoMudar, aoReceber, aoTrocar, aoChegar, aoAvisar = () => {} }) { this.aoChegar = aoChegar; this.aoAvisar = aoAvisar; this.aoTrocar = aoTrocar; this.aoMudar = aoMudar; this.aoReceber = aoReceber; this.pedidos = new Map(); this.n = 0; this.situacao = 'parado'; }
   mudar(s) { this.situacao = s; this.aoMudar(s); }
   conectar(endereco, senha) {
     this.desconectar(); this.endereco = endereco; this.senha = senha; this.abrir();
@@ -24,7 +24,10 @@ class ConexaoOBS {
         try { this.aoReceber(JSON.parse(d.eventData.placarVolei)); } catch (e) { console.error(e); }
       } else if (op === 5 && d.eventType === 'SceneTransitionStarted') {
         this.cenaAtual().then(nome => this.aoTrocar(nome, d.eventData.transitionName)).catch(e => console.error(e));
-      } else if (op === 5) this.aoAvisar(d.eventType, d.eventData || {});
+      } else if (op === 5) {
+        if (d.eventType === 'SceneTransitionEnded') this.cenaAtual().then(nome => this.aoChegar(nome)).catch(e => console.error(e));
+        this.aoAvisar(d.eventType, d.eventData || {});
+      }
       else if (op === 9) {
         const p = this.pedidos.get(d.requestId); if (p) { this.pedidos.delete(d.requestId); p.ok(d.results.map(r => r.responseData || {})); }
       } else if (op === 7) {
@@ -66,6 +69,7 @@ class ConexaoOBS {
   evento(event_name, event_data) { return this.pedir('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } }); }
   paraPaineis(msg) { return this.pedir('BroadcastCustomEvent', { eventData: { placarVolei: JSON.stringify(msg) } }); }
 
+  async irPara(cena) { await this.pedir('SetCurrentProgramScene', { sceneName: cena }); }
   async cenaAtual() { return (await this.pedir('GetCurrentProgramScene')).sceneName; }
   async item(cena, fonte) {
     try { return (await this.pedir('GetSceneItemId', { sceneName: cena, sourceName: fonte })).sceneItemId; }

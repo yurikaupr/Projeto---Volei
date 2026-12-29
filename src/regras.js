@@ -126,6 +126,9 @@ const Regras = (() => {
     const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
     return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]), semFuncao: Object.values(titulares).filter(x => !x.funcao) };
   }
+  /* Tempos da apresentação, em ms: `cheia` é quando ela fica completa, `fecha` é quando começa a se fechar e `fim` é quando sumiu.
+     Os números são os das animações .esc em placar.html. */
+  function temposEscalacao(time) { const cheia = 2200 + 2600 * Object.keys(escalacao(time).titulares).length; return { cheia, fecha: cheia + 6000, fim: cheia + 7300 }; }
   /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
   function escalar(jogadores, id, pos) {
     const antes = jogadores.find(x => x.id === id).pos || 0;
@@ -147,7 +150,7 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { FUNCOES, escalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  return { FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
