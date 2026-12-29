@@ -113,3 +113,8 @@ test('função salva no feminino ou como Ponta vira uma só, no masculino', () =
   assert.deepEqual(R.comoNaTV(c).times.a.jogadores.map(x => x.funcao), ['Ponteiro', 'Oposto', 'Levantador', 'Central', 'Líbero', '', 'Ponteiro']);
   assert.deepEqual(R.FUNCOES, ['Levantador', 'Central', 'Ponteiro', 'Oposto', 'Líbero']);
 });
+
+test('a apresentação fecha 6 s depois de completa', () => {
+  const time = { jogadores: [1, 2, 3, 4, 5, 6].map(id => ({ id, num: String(id), nome: 'J' + id, funcao: '', pos: id })) };
+  assert.deepEqual(R.temposEscalacao(time), { cheia: 17800, fecha: 23800, fim: 25100 });
+});
