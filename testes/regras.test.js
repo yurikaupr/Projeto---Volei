@@ -95,15 +95,21 @@ test('apresentação usa só quem veio, e a escalação troca posições', () =>
   assert.deepEqual(R.escalacao({}).reservas, []);
 });
 test('lista colada vira jogadores', () => {
-  assert.deepEqual(R.lerLista('7 Ana Paula, ponta\n\n10 - Bia - líbero\nCarla\nnº 3 Duda'), [{ num: '7', nome: 'Ana Paula', funcao: 'Ponta' }, { num: '10', nome: 'Bia', funcao: 'Líbero' }, { num: '', nome: 'Carla', funcao: '' }, { num: '3', nome: 'Duda', funcao: '' }]);
+  assert.deepEqual(R.lerLista('7 Ana Paula, ponta\n\n10 - Bia - líbero\nCarla\nnº 3 Duda'), [{ num: '7', nome: 'Ana Paula', funcao: 'Ponteiro' }, { num: '10', nome: 'Bia', funcao: 'Líbero' }, { num: '', nome: 'Carla', funcao: '' }, { num: '3', nome: 'Duda', funcao: '' }]);
 });
 
 test('lista colada aceita função sem vírgula, feminino e técnico', () => {
-  assert.deepEqual(R.lerLista('7 Ana ponta\n11 Fabi, levantadora\nTécnico: Marcos Silva\n4 Ponta\n9 João Pedro'), [{ num: '7', nome: 'Ana', funcao: 'Ponta' }, { num: '11', nome: 'Fabi', funcao: 'Levantadora' }, { tecnico: 'Marcos Silva' }, { num: '4', nome: 'Ponta', funcao: '' }, { num: '9', nome: 'João Pedro', funcao: '' }]);
+  assert.deepEqual(R.lerLista('7 Ana ponta\n11 Fabi, levantadora\nTécnico: Marcos Silva\n4 Ponta\n9 João Pedro'), [{ num: '7', nome: 'Ana', funcao: 'Ponteiro' }, { num: '11', nome: 'Fabi', funcao: 'Levantador' }, { tecnico: 'Marcos Silva' }, { num: '4', nome: 'Ponta', funcao: '' }, { num: '9', nome: 'João Pedro', funcao: '' }]);
 });
 
 test('o escudo antigo do Titans, guardado de antes, sai; o logo que a pessoa pôs fica', () => {
   const velho = 'data:image/webp;base64,'.padEnd(26839 - 32, 'A') + 'nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA', c = R.configPadrao();
   c.times.a.logo = velho; c.times.b.logo = 'data:image/webp;base64,AAAA';
   const k = R.comoNaTV(c); assert.deepEqual([k.times.a.logo, k.times.b.logo, k.times.a.nome], ['', 'data:image/webp;base64,AAAA', 'Time A']);
+});
+
+test('função salva no feminino ou como Ponta vira uma só, no masculino', () => {
+  const c = R.configPadrao(); c.times.a.jogadores = ['Ponta', 'Oposta', 'Levantadora', 'Central', 'Líbero', '', 'ponteira'].map((funcao, id) => ({ id, funcao }));
+  assert.deepEqual(R.comoNaTV(c).times.a.jogadores.map(x => x.funcao), ['Ponteiro', 'Oposto', 'Levantador', 'Central', 'Líbero', '', 'Ponteiro']);
+  assert.deepEqual(R.FUNCOES, ['Levantador', 'Central', 'Ponteiro', 'Oposto', 'Líbero']);
 });
