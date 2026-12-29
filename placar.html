@@ -245,11 +245,20 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
 
 <script>/* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
-  /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
   /* O escudo antigo do Titans vinha pronto no painel. Quem ainda o tem guardado fica sem logo. */
   const escudoAntigo = l => !!l && l.length === 26839 && l.endsWith('nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA');
   const semEscudo = c => (c && c.times && ['a', 'b'].some(t => escudoAntigo(c.times[t].logo)) ? { ...c, times: Object.fromEntries(Object.entries(c.times).map(([t, x]) => [t, escudoAntigo(x.logo) ? { ...x, logo: '' } : x])) } : c);
-  const comoNaTV = c => lugarNaTV(semEscudo(c));
+  /* Função é uma só para todos, no masculino. Listas antigas ou coladas podem trazer "Ponta", "Levantadora"... */
+  const FUNCOES = ['Levantador', 'Central', 'Ponteiro', 'Oposto', 'Líbero'];
+  const TIPOS = [/^levantador[ae]?$/, /^central$/, /^pont(a|eir[oae])$/, /^opost[oae]$/, /^liber[oae]$/];
+  const limpo = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const umaFuncao = s => FUNCOES[TIPOS.findIndex(t => t.test(limpo(s).split(/\s+/)[0]))] || '';
+  const funcoesIguais = c => {
+    if (!c || !c.times || !Object.values(c.times).some(t => (t.jogadores || []).some(x => x.funcao && !FUNCOES.includes(x.funcao)))) return c;
+    return { ...c, times: Object.fromEntries(Object.entries(c.times).map(([k, t]) => [k, t.jogadores ? { ...t, jogadores: t.jogadores.map(x => (x.funcao ? { ...x, funcao: umaFuncao(x.funcao) || x.funcao } : x)) } : t])) };
+  };
+  /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
+  const comoNaTV = c => lugarNaTV(funcoesIguais(semEscudo(c)));
   const lugarNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
@@ -355,7 +364,6 @@ const Regras = (() => {
       '--ptsF': texto, '--ptsT': contraste(fundo, texto) >= 4.5 ? fundo : corDoTexto(texto), '--realce': contraste(destaque, fundo) >= 4.5 ? destaque : texto };
   }
   /* Quem entra na apresentação: só quem veio. pos vai de 1 a 6; líbero é quem tem essa função. */
-  const FUNCOES = ['Ponta', 'Central', 'Oposto', 'Oposta', 'Levantador', 'Levantadora', 'Líbero'];
   function escalacao(time) {
     const veio = (time.jogadores || []).filter(x => !x.fora && (x.nome || x.num)), titulares = {};
     const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
@@ -370,13 +378,12 @@ const Regras = (() => {
   }
   /* Lista colada: uma pessoa por linha, como "7 Ana, ponta". Número e função podem faltar. */
   function lerLista(texto) {
-    const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     return texto.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
       const m = l.match(/^(?:n[ºo°.]*\s*)?(\d{1,2})?[\s.\-–:)]*(.*)$/i); let partes = m[2].split(/[,;\t]|\s[-–]\s/).map(s => s.trim()).filter(Boolean);
       const tec = m[2].match(/^t[ée]cnic[oa]\b[\s:,.\-–]*(.+)$/i); if (tec && !m[1]) return { tecnico: tec[1].trim().slice(0, 24) };
       /* Sem vírgula, a função é a última palavra: "7 Ana ponta". */
-      if (partes.length === 1) { const p = partes[0].split(/\s+/), fim = limpo(p[p.length - 1]); if (p.length > 1 && FUNCOES.some(x => limpo(x) === fim)) partes = [p.slice(0, -1).join(' '), p[p.length - 1]]; }
-      const f = partes.length > 1 && [...FUNCOES].sort((a, b) => b.length - a.length).find(x => limpo(partes[partes.length - 1]).startsWith(limpo(x))); if (f) partes.pop();
+      if (partes.length === 1) { const p = partes[0].split(/\s+/); if (p.length > 1 && umaFuncao(p[p.length - 1])) partes = [p.slice(0, -1).join(' '), p[p.length - 1]]; }
+      const f = partes.length > 1 && umaFuncao(partes[partes.length - 1]); if (f) partes.pop();
       return { num: m[1] || '', nome: partes.join(' ').slice(0, 24), funcao: f || '' };
     }).filter(x => x.nome || x.num || x.tecnico);
   }

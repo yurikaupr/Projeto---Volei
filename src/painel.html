@@ -271,11 +271,11 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   <div class="cab"><h2 id="tJogadores">Jogadores</h2><button type="button" data-fechar>Pronto</button></div>
   <div class="grupo">
     <div class="abas2" id="qualTime"><button type="button" data-time="a"></button><button type="button" data-time="b"></button></div>
-    <p class="dica">Desmarque quem não veio. Quem começa recebe um lugar na quadra, de 1 a 6; o resto fica na reserva. A função, como ponta ou central, aparece embaixo do nome.</p>
+    <p class="dica">Desmarque quem não veio. Quem começa recebe um lugar na quadra, de 1 a 6; o resto fica na reserva. A função, como ponteiro ou central, aparece embaixo do nome.</p>
     <div id="listaJogadores"></div>
     <button id="maisJogador" type="button">Adicionar jogador</button>
     <label>Técnico<input id="tecnico" maxlength="24" autocomplete="off"></label>
-    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, com a função no fim, como: 7 Ana, ponta<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
+    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, com a função no fim, como: 7 Ana, ponteiro<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
     <button id="apagarLista" type="button">Apagar a lista deste time</button>
     <p id="resumoTime" role="status"></p>
     <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
@@ -554,7 +554,7 @@ function exemplo(so, j) {
   return j;
 }
 const temJogador = t => (estado.config.times[t].jogadores || []).some(x => !x.fora && (x.nome || x.num));
-const EXEMPLO = ['Ponta', 'Central', 'Oposto', 'Ponta', 'Central', 'Levantador', 'Líbero', '', '', ''].map((funcao, i) => ({ id: i + 1, num: String(i * 2 + 1), nome: 'Jogador ' + (i + 1), funcao, pos: i < 6 ? i + 1 : 0 }));
+const EXEMPLO = ['Ponteiro', 'Central', 'Oposto', 'Ponteiro', 'Central', 'Levantador', 'Líbero', '', '', ''].map((funcao, i) => ({ id: i + 1, num: String(i * 2 + 1), nome: 'Jogador ' + (i + 1), funcao, pos: i < 6 ? i + 1 : 0 }));
 const comExemplo = t => ({ ...estado.config, times: { ...estado.config.times, [t]: { ...estado.config.times[t], jogadores: EXEMPLO, tecnico: estado.config.times[t].tecnico || 'Nome' } } });
 function pintarBlocos() {
   if (MARCAR || document.body.dataset.aba !== 'live') return;
