@@ -40,9 +40,12 @@ Precisa do painel conectado ao OBS e aberto durante a live.
 Na aba **Replay**, **Mostrar replay agora** salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Clicar na cena "Vôlei 8: replay" no OBS faz o mesmo. **Só guardar o lance**, ou o atalho "Salvar replay" do OBS, guarda para mostrar depois.
 
 - A imagem da aba **Replay** mostra a câmera do OBS, o lance guardado ou o replay no ar, com uma ou duas fotos por segundo. Ela para quando essa parte do painel não está à vista.
+- Para uma imagem fluida, escolha uma câmera em **Imagem da câmera neste painel**. O mais seguro é a **Câmera Virtual do OBS** (na engrenagem ao lado de Iniciar câmera virtual, escolha Cena e a cena da câmera); o painel a liga sozinho. Abrir a placa de captura direto só funciona se o Windows deixar dois programas usarem a placa. A câmera só fica aberta com a aba Replay à vista.
 - **Zoom, velocidade e segundos** ficam ao lado da imagem e podem ser escolhidos antes do replay. Passe o mouse e clique na imagem para marcar o zoom, de 1x a 2x; ele vale para um replay só. A câmera chega ao OBS em 1080p e o zoom é um recorte: até 1,5x sobra uma imagem 720p; em 2x, 960 × 540. Mudar a velocidade com o replay no ar recomeça o lance.
 - O OBS guarda o que foi ao ar, então o placar daquele momento aparece dentro do replay. Para mostrar **só a câmera**, instale o plugin [Source Record](https://obsproject.com/forum/resources/source-record.1285/), feche e abra o OBS e clique em **Montar o replay** de novo. O painel põe na cena da câmera o filtro "Vôlei: replay só da câmera" e deixa de usar o buffer do OBS. O plugin codifica a câmera à parte, o que pesa mais no PC. Para parar, desmarque a opção no painel e monte de novo. Com ele ligado, o OBS não deixa mudar a resolução nem os quadros por segundo; depois de mudar, feche e abra o OBS.
 - Depois de cada replay o buffer recomeça vazio, para um replay não aparecer dentro do outro.
+- O ponto de transição do Stinger do replay é 850 ms, e **Montar o replay** já acerta isso. O vídeo só tapa a tela toda entre 0,5 e 1,4 segundo: fora disso a câmera ao vivo aparece.
+- Ao abrir o replay clicando na cena no OBS, uma capa igual à da transição fica na tela até o OBS terminar de salvar o lance.
 - O vídeo do lance fica sem som; continua o som ao vivo.
 - Os lances ficam gravados na pasta de gravações do OBS.
 - Para não codificar o vídeo duas vezes, a gravação do OBS deve usar a mesma qualidade (ou o mesmo codificador) da transmissão.

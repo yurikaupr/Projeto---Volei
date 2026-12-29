@@ -98,7 +98,7 @@ details[open]{padding-bottom:14px} summary{cursor:pointer;padding:12px 0;font-we
 .quadro iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:light}
 #blocos h3 span{font-size:16px;font-weight:500;color:var(--cinza)}
 #btReplay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px} #btReplay button{min-height:64px} #replayMsg{margin-top:10px} #rpSemZoom{align-self:end;min-height:44px} #rpImagem img:not([src]){visibility:hidden}
-#rpZoom{display:grid;grid-template-columns:minmax(0,480px) minmax(220px,1fr);gap:16px;margin-top:12px;align-items:start} #rpImagem{position:relative;display:block;padding:0;aspect-ratio:16/9;overflow:hidden;cursor:zoom-in;border-radius:4px} #rpImagem img{display:block;width:100%;height:100%} #rpImagem :is(i,b){position:absolute;border:3px solid #fff;outline:2px solid #000a;pointer-events:none} #rpImagem b{border-style:dashed;background:#fff2} #rpZoom .nivel{grid-column:1/-1} #rpNivel{width:100%;height:32px;accent-color:var(--acento,#e20211)} #rpVezes{font-weight:900;margin-left:6px}
+#rpZoom{display:grid;grid-template-columns:minmax(0,480px) minmax(220px,1fr);gap:16px;margin-top:12px;align-items:start} #rpImagem{position:relative;display:block;padding:0;aspect-ratio:16/9;overflow:hidden;cursor:zoom-in;border-radius:4px} #rpImagem :is(img,video){display:block;width:100%;height:100%;object-fit:fill} #rpImagem video{position:absolute;inset:0} #rpImagem video[hidden]{display:none} #rpImagem :is(i,b){position:absolute;border:3px solid #fff;outline:2px solid #000a;pointer-events:none} #rpImagem b{border-style:dashed;background:#fff2} #rpZoom .nivel{grid-column:1/-1} #rpNivel{width:100%;height:32px;accent-color:var(--acento,#e20211)} #rpVezes{font-weight:900;margin-left:6px}
 @media (max-width:700px){#rpZoom{grid-template-columns:minmax(0,1fr)}}
 #dReplay{display:grid;gap:14px} #dReplay ol{padding-left:24px;display:grid;gap:6px}
 .linhaBt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -228,12 +228,13 @@ body[data-aba=jogo] [data-parte]:not([data-parte=jogo]),body[data-aba=live] [dat
     </div>
     <p id="replayMsg" role="status"></p>
     <div id="rpZoom" hidden>
-      <button id="rpImagem" type="button" aria-label="Escolher onde aproximar"><img alt="Imagem do lance"><i hidden></i><b hidden></b></button>
+      <button id="rpImagem" type="button" aria-label="Escolher onde aproximar"><img alt="Imagem do lance"><video muted playsinline hidden></video><i hidden></i><b hidden></b></button>
       <div class="grupo"><p id="zoomMsg"></p><div class="duas">
         <label class="nivel"><span>Zoom <output id="rpVezes" for="rpNivel"></output></span><input id="rpNivel" type="range" min="1" max="2" step="0.1"><small id="rpNitidez"></small></label>
         <label>Velocidade<select id="rpVelocidade"><option value="100">Normal</option><option value="75">Um pouco lenta</option><option value="50">Metade</option><option value="30">Bem lenta</option></select></label>
         <label>Quanto do lance mostrar<select id="rpSegundos"><option value="5">Últimos 5 segundos</option><option value="8">Últimos 8 segundos</option><option value="10">Últimos 10 segundos</option><option value="15">Últimos 15 segundos</option></select></label>
-        <button id="rpSemZoom" type="button">Tirar o zoom</button></div></div>
+        <button id="rpSemZoom" type="button">Tirar o zoom</button>
+        <label class="nivel">Imagem da câmera neste painel<select id="rpCamera"></select><small id="rpCameraMsg"></small></label></div></div>
     </div>
   </section>
 
@@ -3766,7 +3767,44 @@ async function fotografar() {
   const sourceName = noReplay || lanceNovo ? VIDEO_REPLAY : rp.limpo ? rp.base : cenaDoJogo; if (!sourceName) return; fotografando = true;
   try { $('#rpImagem img').src = (await obs.pedir('GetSourceScreenshot', { sourceName, imageFormat: 'jpg', imageWidth: 480, imageCompressionQuality: 60 })).imageData; } catch { /* o vídeo pode estar abrindo: a próxima foto resolve */ } finally { fotografando = false; }
 }
-setInterval(fotografar, 700);
+/* Fotos bastam para mirar; com o lance na tela e a imagem fluida ligada, elas vêm mais depressa. */
+let pulso = 0; setInterval(() => { if (!(++pulso % (rp.camera && (noReplay || lanceNovo) ? 1 : 3))) fotografar(); }, 233);
+/* ---------- imagem fluida: o navegador abre a câmera escolhida, sem passar pelo OBS. A Câmera Virtual do OBS também aparece na lista ---------- */
+const VIRTUAL = /OBS.*(Virtual|Câmera)|Virtual.*OBS/i, video = $('#rpImagem video'); let fluxo = null, abrindo = false, falhaCamera = '';
+const querCamera = () => rp.camera && !MARCAR && rp.montado && obs.situacao === 'conectado' && document.body.dataset.aba === 'replay' && !falhaCamera;
+function soltarCamera() { if (fluxo) for (const t of fluxo.getTracks()) t.stop(); fluxo = video.srcObject = null; }
+async function listarCameras() {
+  const todas = navigator.mediaDevices ? (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label) : [], s = $('#rpCamera');
+  if (rp.camera && !todas.some(d => d.deviceId === rp.camera.id)) { const d = todas.find(d => d.label === rp.camera.nome); if (d) rp.camera.id = d.deviceId; else todas.push({ deviceId: rp.camera.id, label: rp.camera.nome }); }
+  s.replaceChildren(new Option('Fotos do OBS (leve)', ''), ...todas.map(d => new Option(d.label, d.deviceId)), new Option('Procurar câmeras…', 'procurar')); s.value = rp.camera ? rp.camera.id : '';
+}
+async function cuidarCamera() {
+  video.hidden = !fluxo || noReplay || lanceNovo;
+  if (!querCamera()) { if (fluxo) { soltarCamera(); video.hidden = true; } return; }
+  if (fluxo || abrindo) return; abrindo = true;
+  try {
+    if (VIRTUAL.test(rp.camera.nome) && !(await obs.pedir('GetVirtualCamStatus')).outputActive) { await obs.pedir('StartVirtualCam'); await obs.esperar(1000); }
+    const f = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: rp.camera.id }, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } } });
+    if (!querCamera()) { for (const t of f.getTracks()) t.stop(); return; }
+    fluxo = f; f.getVideoTracks()[0].onended = () => { soltarCamera(); falhaCamera = 'A câmera parou.'; pintarCamera(); }; video.srcObject = f; await video.play();
+  } catch (e) { console.error(e); soltarCamera(); falhaCamera = e.name === 'NotAllowedError' ? 'O navegador não tem permissão para usar a câmera.' : e.name === 'NotReadableError' ? 'Outro programa, como o OBS, já está usando essa câmera. Escolha a Câmera Virtual do OBS.' : 'Não consegui abrir essa câmera.'; }
+  finally { abrindo = false; pintarCamera(); }
+}
+function pintarCamera() {
+  video.hidden = !fluxo || noReplay || lanceNovo;
+  $('#rpCameraMsg').textContent = falhaCamera ? falhaCamera + ' Usando as fotos do OBS.' : !rp.camera ? 'Para imagem fluida, escolha uma câmera. A melhor é a Câmera Virtual do OBS.'
+    : VIRTUAL.test(rp.camera.nome) ? 'Se aparecer o placar: no OBS, na engrenagem ao lado de Iniciar câmera virtual, escolha Cena e depois a cena da sua câmera.' : 'Abra o OBS antes do painel: algumas placas só deixam um programa usar por vez.';
+}
+setInterval(cuidarCamera, 300); if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', listarCameras); listarCameras().catch(e => console.error(e)); pintarCamera();
+$('#rpCamera').onchange = async ev => {
+  let id = ev.target.value; falhaCamera = '';
+  if (id === 'procurar') {
+    /* O navegador só mostra os nomes depois que a pessoa autoriza uma câmera. */
+    try { for (const t of (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks()) t.stop(); } catch (e) { if (e.name === 'NotAllowedError') falhaCamera = 'O navegador não tem permissão para usar a câmera.'; }
+    await listarCameras(); return pintarCamera();
+  }
+  soltarCamera(); rp.camera = id ? { id, nome: ev.target.selectedOptions[0].text } : null; gravar('replay', rp); pintarCamera(); cuidarCamera();
+};
 function mirar(a) { alvo = a; pintarZoom(); if (noReplay) aproximar(); }
 const pontoDe = ev => { const q = $('#rpImagem').getBoundingClientRect(); return { x: (ev.clientX - q.left) / q.width, y: (ev.clientY - q.top) / q.height }; };
 $('#rpImagem').onpointermove = ev => { if (ev.pointerType === 'mouse') { passando = pontoDe(ev); pintarZoom(); } }; $('#rpImagem').onpointerleave = () => { passando = null; pintarZoom(); };
@@ -3785,6 +3823,7 @@ async function irParaReplay() {
   await obs.irPara(CENA_REPLAY);
 }
 async function voltarDoReplay() { tocando = false; await obs.irPara(cenaDoJogo || rp.base); }
+const capa = tapar => { obs.evento('placar-volei-capa', { tapar }).catch(e => console.error(e)); };
 async function trocouReplay(cena, transicao) {
   if (cena !== CENA_REPLAY) { if (noReplay) { ultimoAlvo = alvo; alvo = null; vezZoom++; } esvaziar = noReplay; cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; return pintarReplay(); }
   if (noReplay) return; noReplay = true; pintarReplay();
@@ -3792,9 +3831,13 @@ async function trocouReplay(cena, transicao) {
   if (minha) { minha = false; if (espera) await tocarLance(espera); return; }
   if (!souDono || alheio > Date.now()) return;
   try {
-    if (!lanceNovo) { ocupado = true; await obs.lote([await itemVideo(false)]); await guardarLance(); }
+    if (!lanceNovo) { ocupado = true; capa(true);
+      /* Se o OBS não responder, volta para o jogo em vez de deixar a tela presa. */
+      let prazo; try { await Promise.race([(async () => { await obs.lote([await itemVideo(false)]); await guardarLance(); })(), new Promise((_, falhar) => { prazo = setTimeout(() => falhar(new Error('O OBS demorou demais para salvar o lance. Tente de novo.')), 10000); })]); } finally { clearTimeout(prazo); } }
     await tocarLance(Math.max(0, espera - (Date.now() - comecou)));
-  } catch (e) { await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
+    /* Se a transição já acabou, a capa é que estava na tela: o lance recomeça junto com a saída dela. */
+    capa(false); if (espera && Date.now() - comecou > 1400) await obs.lote([pular()]);
+  } catch (e) { capa(false); await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
 }
 function avisoReplay(tipo, d) {
   if (tipo === 'VendorEvent') {
