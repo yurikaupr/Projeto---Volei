@@ -1,7 +1,11 @@
 /* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
   /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
-  const comoNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
+  /* O escudo antigo do Titans vinha pronto no painel. Quem ainda o tem guardado fica sem logo. */
+  const escudoAntigo = l => !!l && l.length === 26839 && l.endsWith('nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA');
+  const semEscudo = c => (c && c.times && ['a', 'b'].some(t => escudoAntigo(c.times[t].logo)) ? { ...c, times: Object.fromEntries(Object.entries(c.times).map(([t, x]) => [t, escudoAntigo(x.logo) ? { ...x, logo: '' } : x])) } : c);
+  const comoNaTV = c => lugarNaTV(semEscudo(c));
+  const lugarNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -10,7 +14,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -112,7 +116,7 @@ const Regras = (() => {
     const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
     for (const x of veio) if (x.pos && !liberos.includes(x)) titulares[x.pos] = x;
     const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
-    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]) };
+    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]), semFuncao: Object.values(titulares).filter(x => !x.funcao) };
   }
   /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
   function escalar(jogadores, id, pos) {
@@ -143,10 +147,10 @@ if (typeof module !== 'undefined') module.exports = Regras;
 /* As cenas que o painel cria no OBS e os blocos de cada uma. A tela usa a lista para saber quando sair. */
 const CENAS_OBS = [
   ['Vôlei 1: abertura', ['abertura']],
-  ['Vôlei 2: placar', ['placar', 'tempo']],
-  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
-  ['Vôlei 4: resultado dos sets', ['parciais']],
-  ['Vôlei 5: só a câmera', []],
+  ['Vôlei 2: placar', ['placar', 'tempo', 'marca']],
+  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq', 'marca']],
+  ['Vôlei 4: resultado dos sets', ['parciais', 'marca']],
+  ['Vôlei 5: só a câmera', ['marca']],
   ['Vôlei 6: apresentação do primeiro time', ['escA']],
   ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];
