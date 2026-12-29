@@ -213,19 +213,15 @@ class ConexaoOBS {
     if (atual === logo && t) await this.pedir('SetCurrentSceneTransition', { transitionName: t.transitionName });
   }
 
-  async tirarItem(cena, fonte) { const sceneItemId = await this.item(cena, fonte); if (sceneItemId !== null) await this.pedir('RemoveSceneItem', { sceneName: cena, sceneItemId }); }
-  /* Cena auxiliar com a câmera, para ficar atrás da apresentação. Os filtros dela (embaçar, escurecer) são postos à mão no OBS. */
-  async criarFundo(nome, base) {
-    try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
-    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
-    for (const i of sceneItems) if (i.sourceName !== base) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
-    if (!sceneItems.some(i => i.sourceName === base)) await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: base });
-    await this.encaixar(nome, await this.item(nome, base)); await this.tirarDesfoque(nome);
-  }
-  /* Versões antigas do painel punham aqui filtros "Desfoque 1", "Desfoque 2"... Tira só esses; os da pessoa ficam. */
-  async tirarDesfoque(nome) {
-    const { filters } = await this.pedir('GetSourceFilterList', { sourceName: nome });
-    for (const { filterName } of filters) if (/^Desfoque \d+$/.test(filterName)) await this.pedir('RemoveSourceFilter', { sourceName: nome, filterName });
+  /* Versões antigas do painel punham atrás da apresentação uma cena auxiliar, para o fundo desfocado. Põe a câmera no lugar dela e apaga a cena. */
+  async tirarFundo(nome) {
+    const { scenes } = await this.pedir('GetSceneList'); if (!scenes.some(s => s.sceneName === nome)) return;
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), base = sceneItems.length && sceneItems[0].sourceName;
+    if (base) for (const { sceneName } of scenes) {
+      const sceneItemId = sceneName === nome ? null : await this.item(sceneName, nome); if (sceneItemId === null) continue;
+      await this.criarCena(sceneName, base); await this.pedir('RemoveSceneItem', { sceneName, sceneItemId }); /* apagar só a cena deixaria o item aqui */
+    }
+    await this.pedir('RemoveScene', { sceneName: nome });
   }
 
   /* Cria uma cena com outra cena (a da câmera) por baixo. Se já existe, aproveita e não mexe na transição dela.
