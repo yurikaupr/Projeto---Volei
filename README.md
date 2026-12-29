@@ -34,7 +34,7 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 Precisa do painel conectado ao OBS e aberto durante a live.
 
 1. Baixe o vídeo da transição em **Preparar > Montar o replay no OBS**, crie um Stinger com ele no OBS e deixe no ar a cena da câmera.
-2. Clique em **Montar o replay**. O painel cria a cena "Vôlei 8: replay", que é a de clicar, e a "Vôlei: replay no ar (não clicar)" (câmera por baixo, vídeo do lance e selo), liga o buffer de replay e põe a transição.
+2. Clique em **Montar o replay**. O painel cria a cena "Vôlei 8: replay" (o jogo por baixo; por cima, escondidos, o vídeo do lance, o selo e a animação), liga o buffer de replay e põe a transição.
 3. Feche e abra o OBS uma vez: ele só lê a opção do buffer quando abre. Daí em diante o painel liga o buffer sozinho.
 
 Na aba **Replay**, **Mostrar replay agora** salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Clicar na cena "Vôlei 8: replay" no OBS faz o mesmo. **Só guardar o lance**, ou o atalho "Salvar replay" do OBS, guarda para mostrar depois.
@@ -44,8 +44,9 @@ Na aba **Replay**, **Mostrar replay agora** salva os últimos segundos, mostra e
 - **Zoom, velocidade e segundos** ficam ao lado da imagem e podem ser escolhidos antes do replay. Passe o mouse e clique na imagem para marcar o zoom, de 1x a 2x; ele vale para um replay só. A câmera chega ao OBS em 1080p e o zoom é um recorte: até 1,5x sobra uma imagem 720p; em 2x, 960 × 540. Mudar a velocidade com o replay no ar recomeça o lance.
 - O OBS guarda o que foi ao ar, então o placar daquele momento aparece dentro do replay. Para mostrar **só a câmera**, instale o plugin [Source Record](https://obsproject.com/forum/resources/source-record.1285/), feche e abra o OBS e clique em **Montar o replay** de novo. O painel põe na cena da câmera o filtro "Vôlei: replay só da câmera" e deixa de usar o buffer do OBS. O plugin codifica a câmera à parte, o que pesa mais no PC. Para parar, desmarque a opção no painel e monte de novo. Com ele ligado, o OBS não deixa mudar a resolução nem os quadros por segundo; depois de mudar, feche e abra o OBS.
 - Depois de cada replay o buffer recomeça vazio, para um replay não aparecer dentro do outro.
-- O ponto de transição do Stinger do replay é 850 ms, e **Montar o replay** já acerta isso. O vídeo só tapa a tela toda entre 0,5 e 1,4 segundo: fora disso a câmera ao vivo aparece.
-- Ao clicar na cena "Vôlei 8: replay" no OBS (ou usar um atalho para ela), o jogo continua no ar enquanto o lance é salvo; depois passa a transição e o painel abre a cena "Vôlei: replay no ar (não clicar)". O painel precisa estar aberto e conectado.
+- A animação do replay toca dentro da própria cena, com o mesmo arquivo do Stinger. Se o arquivo mudar de pasta, clique em **Montar o replay** de novo.
+- Ao clicar na cena "Vôlei 8: replay" no OBS (ou usar um atalho para ela), o jogo continua no ar enquanto o lance é salvo; depois passam a animação e o replay, na mesma cena. O painel precisa estar aberto e conectado.
+- Se o plugin não conseguir gravar a câmera, o painel tenta religar: primeiro igual, depois com o outro modo da placa Intel e, por último, com o processador e metade dos quadros por segundo.
 - O vídeo do lance fica sem som; continua o som ao vivo.
 - Os lances ficam gravados na pasta de gravações do OBS.
 - Para não codificar o vídeo duas vezes, a gravação do OBS deve usar a mesma qualidade (ou o mesmo codificador) da transmissão.

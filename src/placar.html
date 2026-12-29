@@ -227,15 +227,11 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
 #replay b{position:absolute;left:50%;bottom:0;transform:translateX(-50%) skewX(-6deg);background:#e20211;color:#fff;font:900 42px/54px "Titans",sans-serif;letter-spacing:.05em;padding:0 16px 0 18px}
 #replay.on .volta{animation:gira 2.4s linear infinite} #replay.on .bola{animation:gira 6s linear infinite reverse}
 @keyframes gira{to{transform:rotate(360deg)}}
-/* Tapa a câmera ao vivo enquanto o OBS ainda está salvando o lance. Repete o quadro parado da transição. */
-#capa{display:none} body[data-so=replay]>#capa{display:flex;position:absolute;left:0;top:0;width:1920px;height:1080px;align-items:center;justify-content:center;gap:56px;background:repeating-linear-gradient(105deg,#0b1b45 0 96px,#11235a 96px 192px);opacity:0;transition:opacity .3s} body[data-so=replay]>#capa.on{opacity:1;transition:none}
-#capa img{height:560px} #capa b{color:#fff;font:900 250px/1 "Titans",sans-serif}
-body[data-so=replay]>section:not(#replay,#capa){display:none}
+body[data-so=replay]>section:not(#replay){display:none}
 </style>
 </head>
 <body>
 <section id="marca"><img src="/*LOGO-TORNEIO*/" alt=""></section>
-<section id="capa"><img src="/*LOGO-CAPA*/" alt=""><b>REPLAY</b></section>
 <section id="replay" class="sd"><svg viewBox="-105 -105 210 210"><circle r="103" fill="#fff"/><circle r="97" fill="#0b1b45"/>
   <g class="volta" fill="none" stroke="#e20211" stroke-width="13"><path d="M-22 -77.5A80.5 80.5 0 0 1 77.5 22"/><path d="M22 77.5A80.5 80.5 0 0 1 -77.5 -22"/><path d="M96 14 70 50 56 6ZM-96 -14 -70 -50 -56 -6Z" fill="#e20211" stroke="none"/></g>
   <g class="bola"><g transform="scale(1.95)">/*BOLA*/</g></g></svg><b>REPLAY</b></section>
@@ -282,10 +278,10 @@ window.addEventListener('obsSourceVisibleChanged', ev => {
 });
 /* Nas cenas que o painel cria, o bloco sai animado enquanto o OBS troca de cena. */
 let saindo = false, cenaAntes = '', esperando = 0;
-const naCena = nome => nome === CENA_REPLAY ? ['replay'] : (CENAS_OBS.find(([n]) => n === nome) || [])[1];
+const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
 if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
 function trocouCena(nome, espera = 0) {
-  if (nome === cenaAntes || nome === BOTAO_REPLAY) return; /* a cena de clicar no replay continua mostrando o jogo */
+  if (nome === cenaAntes || nome === BOTAO_REPLAY || so === 'replay') return; /* a cena do replay continua mostrando o jogo; quem mostra e esconde o selo é o painel */
   const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
   if (!so) return;
   saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));
@@ -296,8 +292,6 @@ function trocouCena(nome, espera = 0) {
 }
 /* O painel ligado ao OBS avisa quando a troca começa. O aviso do próprio OBS só chega no fim dela. */
 window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome, ev.detail.espera));
-/* Se o aviso de tirar não chegar, a capa sai sozinha. */
-let tirarCapa; window.addEventListener('placar-volei-capa', ev => { clearTimeout(tirarCapa); $('#capa').classList.toggle('on', !!ev.detail.tapar); if (ev.detail.tapar) tirarCapa = setTimeout(() => $('#capa').classList.remove('on'), 12000); });
 window.addEventListener('obsSceneChanged', ev => trocouCena(ev.detail.name));
 
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
