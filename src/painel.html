@@ -27,7 +27,6 @@ h2{font-size:21px;font-weight:700}
 main{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px}
 
 .barra{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;background:var(--azul);border-bottom:4px solid var(--vermelho);margin:-16px calc(50% - 50vw) 0;padding:12px max(16px,calc(50vw - 734px))}
-.barra img{width:38px;height:54px;object-fit:contain}
 .barra h1{font-size:34px;line-height:1;font-weight:900;text-transform:uppercase;}
 .barra button{background:var(--fundo)}
 #abas{display:flex;gap:8px;margin:0 auto 0 24px}
@@ -110,9 +109,9 @@ dialog{margin:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 2
 dialog::backdrop{background:rgb(4 8 16/.75)}
 dialog .cab{position:sticky;top:-20px;background:var(--fundo);padding:8px 0;z-index:1;align-items:center}
 form,.grupo{display:grid;gap:14px}
-#dJogadores{width:min(940px,calc(100vw - 24px))}
+#dJogadores{width:min(1080px,calc(100vw - 24px))}
 .abas2{display:grid;grid-template-columns:1fr 1fr;gap:8px} .abas2 button[aria-pressed=true]{background:var(--giz);color:var(--fundo)}
-.jogador{display:grid;grid-template-columns:74px 70px minmax(0,1fr) 200px 48px;gap:8px;align-items:center} .jogador :is(input,select,button){min-width:0;width:100%;padding:6px 10px}
+.jogador{display:grid;grid-template-columns:62px 70px minmax(0,1fr) 185px 175px 48px;gap:8px;align-items:center} .jogador :is(input,select,button){min-width:0;width:100%;padding:6px 10px}
 .jogador .veio{display:grid;place-items:center;min-height:48px;cursor:pointer} .jogador .veio input{width:28px;height:28px;min-height:0;padding:0;accent-color:var(--vermelho)}
 .jogador.faltou :is(input[data-j],select){opacity:.45} .jogador.titulo{color:var(--cinza);font-weight:600;font-size:17px;align-items:end}
 #listaJogadores{display:grid;gap:8px} #resumoTime{font-weight:700} #dJogadores .quadro{margin-top:0}
@@ -143,7 +142,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   body.comaviso{--resto:484px} body.marcar.comaviso{--resto:410px}
   #aviso,#avisoLado{flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:19px} #aviso button,#avisoLado button{flex:none;padding:6px 10px}
   main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));gap:10px}
-  .barra{gap:8px;margin:-10px -10px 0;padding:8px 10px} .barra h1{font-size:25px} .barra img{width:28px;height:40px} #rede{font-size:17px}
+  .barra{gap:8px;margin:-10px -10px 0;padding:8px 10px} .barra h1{font-size:25px} #rede{font-size:17px}
   .preparar,.live{grid-template-columns:minmax(0,1fr);gap:10px}
   .consertar{gap:10px} .consertar button{min-height:54px;padding:4px;font-size:19px}
   body.marcar main{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
@@ -163,7 +162,7 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   .acoes{grid-template-columns:1fr 1fr} .acoes .tempo{grid-column:1/-1}
   .setsde{gap:6px} .setsde .pinos{display:none} .setsde button{width:42px}
   .duas{grid-template-columns:minmax(0,1fr)}
-  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador .veio::after{content:"Veio";font-size:15px;color:var(--cinza)} .jogador [data-j=pos]{grid-column:2/5;grid-row:2} .jogador [data-tirar]{grid-column:4;grid-row:1}
+  .jogador{grid-template-columns:48px 64px minmax(0,1fr) 48px;padding-bottom:10px;border-bottom:1px solid var(--linha)} .jogador.titulo{display:none} .jogador .veio::after{content:"Veio";font-size:15px;color:var(--cinza)} .jogador [data-j=pos]{grid-column:1/-1;grid-row:2;width:calc(50% - 4px)} .jogador [data-j=funcao]{grid-column:1/-1;grid-row:2;justify-self:end;width:calc(50% - 4px)} .jogador [data-tirar]{grid-column:4;grid-row:1}
   dialog{padding:14px} dialog .cab{top:-14px}
 }
 @media (max-height:500px){
@@ -172,14 +171,13 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   #abas button{min-height:44px} main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .preparar,.live{grid-template-columns:1fr 1fr}
 }
-@media (max-width:370px){.barra img{display:none} .acoes button{font-size:15px} .barra h1{font-size:20px} #rede{font-size:15px} .mais small{font-size:15px}}
+@media (max-width:370px){.acoes button{font-size:15px} .barra h1{font-size:20px} #rede{font-size:15px} .mais small{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
   <header class="barra">
-    <img src="/*ESCUDO*/" alt="Titans">
     <h1 id="titulo">1º set</h1>
     <nav id="abas" aria-label="Partes do painel">
       <button type="button" data-aba="jogo">Jogo</button>
@@ -272,11 +270,11 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
   <div class="cab"><h2 id="tJogadores">Jogadores</h2><button type="button" data-fechar>Pronto</button></div>
   <div class="grupo">
     <div class="abas2" id="qualTime"><button type="button" data-time="a"></button><button type="button" data-time="b"></button></div>
-    <p class="dica">Desmarque quem não veio. Quem começa recebe uma posição de 1 a 6; o resto fica na reserva.</p>
+    <p class="dica">Desmarque quem não veio. Quem começa recebe um lugar na quadra, de 1 a 6; o resto fica na reserva. A função, como ponta ou central, aparece embaixo do nome.</p>
     <div id="listaJogadores"></div>
     <button id="maisJogador" type="button">Adicionar jogador</button>
     <label>Técnico<input id="tecnico" maxlength="24" autocomplete="off"></label>
-    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, como: 7 Ana. No líbero, escreva: 13 Gabi, líbero<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
+    <details><summary>Colar uma lista pronta</summary><div class="grupo"><label>Uma pessoa por linha, com a função no fim, como: 7 Ana, ponta<textarea id="listaColada" rows="6"></textarea></label><button id="usarLista" type="button">Adicionar essas pessoas</button></div></details>
     <button id="apagarLista" type="button">Apagar a lista deste time</button>
     <p id="resumoTime" role="status"></p>
     <div class="quadro"><iframe id="previaTime" title="Prévia da apresentação" tabindex="-1"></iframe></div>
@@ -628,9 +626,7 @@ $('#fTimes').innerHTML = ['a', 'b'].map(t => `<fieldset><legend>${t === 'a' ? 'P
   <label>Nome curto, para os últimos pontos<input data-t="${t}" data-k="curto" maxlength="14" autocomplete="off"></label>
   <label>Cor<input data-t="${t}" data-k="cor" type="color"></label>
   <label>Logo<input data-t="${t}" data-k="logo" type="file" accept="image/*"></label>
-  <button type="button" data-tira="${t}">Tirar logo</button>
-  <button type="button" data-titans="${t}">Usar o Titans aqui</button></fieldset>`).join('');
-const ESCUDO = $('.barra img').src;
+  <button type="button" data-tira="${t}">Tirar logo</button></fieldset>`).join('');
 function preencherConfig() {
   for (const i of $$('#fConfig [data-k]')) if (i.type !== 'file') i.value = i.dataset.t ? estado.config.times[i.dataset.t][i.dataset.k] : estado.config[i.dataset.k];
   tiras();
@@ -646,7 +642,7 @@ const novoJogador = (l, x = {}) => ({ id: Math.max(0, ...l.map(y => y.id)) + 1, 
 function resumo(t) {
   const time = estado.config.times[t], l = time.jogadores || []; if (!l.length) return 'ninguém cadastrado';
   const e = R.escalacao(time), veio = l.filter(x => !x.fora).length;
-  return `${veio} de ${l.length} vieram, ${e.faltam.length ? `falta a posição ${e.faltam.join(', ')}` : 'titulares completos'}`;
+  return `${veio} de ${l.length} vieram, ${e.faltam.length ? `falta a posição ${e.faltam.join(', ')}` : 'titulares completos'}${e.semFuncao.length ? `, escolha a função de ${e.semFuncao.map(x => x.nome || x.num).join(', ')}` : ''}`;
 }
 function pintarTime() {
   if (!$('#dJogadores').open) return;
@@ -662,9 +658,10 @@ function abrirTime(t) {
 }
 function listar() {
   const l = lista(), op = (v, txt, atual) => `<option value="${v}"${String(v) === String(atual) ? ' selected' : ''}>${txt}</option>`;
-  $('#listaJogadores').innerHTML = l.length ? '<div class="jogador titulo"><span>Veio</span><span>Número</span><span>Nome</span><span>No jogo</span></div>' + l.map(x => `<div class="jogador${x.fora ? ' faltou' : ''}" data-id="${x.id}">
+  $('#listaJogadores').innerHTML = l.length ? '<div class="jogador titulo"><span>Veio</span><span>Número</span><span>Nome</span><span>Na quadra</span><span>Função</span></div>' + l.map(x => `<div class="jogador${x.fora ? ' faltou' : ''}" data-id="${x.id}">
     <label class="veio"><input type="checkbox" data-j="veio" aria-label="Veio" ${x.fora ? '' : 'checked'}></label><input data-j="num" inputmode="numeric" maxlength="2" aria-label="Número" placeholder="Nº" autocomplete="off"><input data-j="nome" maxlength="24" aria-label="Nome" placeholder="Nome" autocomplete="off">
-    <select data-j="pos" aria-label="No jogo">${op(0, 'Reserva', x.pos || 0) + op('libero', 'Líbero', x.funcao === 'Líbero' ? 'libero' : '') + [1, 2, 3, 4, 5, 6].map(p => op(p, `Posição ${p}${p === 1 ? ' (saque)' : ''}`, x.pos)).join('')}</select>
+    <select data-j="pos" aria-label="Na quadra">${op(0, 'Reserva', x.pos || 0) + op('libero', 'Líbero', x.funcao === 'Líbero' ? 'libero' : '') + [1, 2, 3, 4, 5, 6].map(p => op(p, `Posição ${p}${p === 1 ? ' (saque)' : ''}`, x.pos)).join('')}</select>
+    <select data-j="funcao" aria-label="Função" ${x.funcao === 'Líbero' ? 'disabled' : ''}>${x.funcao === 'Líbero' ? op('Líbero', 'Líbero', 'Líbero') : op('', 'Escolha', x.funcao || '') + R.FUNCOES.filter(f => f !== 'Líbero').map(f => op(f, f, x.funcao)).join('')}</select>
     <button type="button" data-tirar aria-label="Apagar da lista">×</button></div>`).join('') : '';
   l.forEach((x, i) => { const d = $$('#listaJogadores [data-id]')[i]; $('[data-j=num]', d).value = x.num; $('[data-j=nome]', d).value = x.nome; });
 }
@@ -673,7 +670,7 @@ $('#abrirJogadores').onclick = () => { $('#dJogadores').showModal(); abrirTime(t
 $('#qualTime').onclick = ev => { if (ev.target.dataset.time) abrirTime(ev.target.dataset.time); };
 $('#listaJogadores').addEventListener('input', ev => {
   const k = ev.target.dataset.j, id = Number(ev.target.closest('[data-id]').dataset.id), v = ev.target.value;
-  if (k === 'pos') guardarLista(R.escalar(lista().map(x => (x.id === id ? { ...x, funcao: v === 'libero' ? 'Líbero' : '' } : x)), id, Number(v) || 0));
+  if (k === 'pos') guardarLista(R.escalar(lista().map(x => (x.id === id ? { ...x, funcao: v === 'libero' ? 'Líbero' : x.funcao === 'Líbero' ? '' : x.funcao } : x)), id, Number(v) || 0));
   else guardarLista(lista().map(x => (x.id !== id ? x : k === 'veio' ? { ...x, fora: !ev.target.checked } : { ...x, [k]: k === 'num' ? v.replace(/\D/g, '') : v })));
   if (['pos', 'veio'].includes(k)) { listar(); $(`[data-id="${id}"] [data-j=${k}]`)?.focus(); }
 });
@@ -737,11 +734,6 @@ $('#fConfig').addEventListener('input', async ev => {
   mudar({ config: { ...estado.config, [k]: numero ? Number(i.value) : i.value } });
 });
 $('#fTimes').addEventListener('click', ev => {
-  const tt = ev.target.dataset.titans;
-  if (tt) { mudarTime(tt, { nome: 'Titans', curto: '', cor: '#de1b1b', txt: '#ffffff', logo: ESCUDO });
-    /* o vermelho de fábrica do outro time se confundiria com o do Titans */
-    const o = R.outro(tt); if (estado.config.times[o].cor === '#d6322b') mudarTime(o, { cor: '#f2b705', txt: R.corDoTexto('#f2b705') });
-    preencherConfig(); return; }
   const t = ev.target.dataset.tira; if (t) { mudarTime(t, { logo: '' }); $(`[data-t=${t}][data-k=logo]`).value = ''; tiras(); } });
 $('#fConfig').onsubmit = ev => { ev.preventDefault(); $('#dConfig').close(); };
 async function reduzir(arq) {

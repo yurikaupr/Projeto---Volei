@@ -164,12 +164,12 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .esc .topo .logo{width:150px;height:150px;margin:0}
 .esc .topo b{font-size:96px;font-weight:900;line-height:1;text-transform:uppercase} .esc .topo b.longo{font-size:66px}
 .jog{position:absolute;width:330px;margin-left:-165px;display:flex;flex-direction:column;align-items:center}
-.camisa{position:relative;width:188px;height:180px;display:grid;place-items:center;color:var(--txt);font-size:84px;font-weight:900}
+.camisa{position:relative;width:188px;height:180px;display:grid;place-items:center;color:var(--txt);font-size:74px;font-weight:900}
 .camisa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible} .camisa path{fill:var(--cor);stroke:#fff;stroke-width:6;stroke-linejoin:round}
 .camisa span{position:relative;margin-top:12px}
 .jog .nome{max-width:100%;background:#fff;color:#0c1424;height:52px;line-height:52px;padding:0 20px;font-size:36px;font-weight:900;text-transform:uppercase;margin-top:-6px}
-.jog .nome.longo{font-size:27px} .jog .func{background:var(--tinta);color:var(--giz);height:34px;line-height:34px;padding:0 16px;font-size:23px;font-weight:700}
-.jog.frente{width:228px;margin-left:-114px} .jog.frente .camisa{width:157px;height:150px;font-size:68px} .jog.frente .nome{height:44px;line-height:44px;font-size:30px;padding:0 14px} .jog.frente .nome.longo{font-size:22px} .jog.frente .func{height:30px;line-height:30px;font-size:20px}
+.jog .nome.longo{font-size:27px} .jog .func{background:var(--tinta);color:var(--giz);height:38px;line-height:38px;padding:0 16px;font-size:27px;font-weight:700}
+.jog.frente{width:228px;margin-left:-114px} .jog.frente .camisa{width:157px;height:150px;font-size:62px} .jog.frente .nome{height:44px;line-height:44px;font-size:30px;padding:0 14px} .jog.frente .nome.longo{font-size:22px} .jog.frente .func{height:34px;line-height:34px;font-size:24px}
 .lado2{position:absolute;right:0;top:0;bottom:0;width:480px;background:var(--tinta);border-left:8px solid var(--cor);padding:44px 40px;display:flex;flex-direction:column;gap:26px}
 .lado2 h3{font-size:28px;font-weight:700;color:var(--cinza);margin-bottom:10px}
 .lado2 .lib{display:flex;align-items:center;gap:18px;font-size:38px;font-weight:900;text-transform:uppercase;height:112px} .lado2 .lib .camisa{flex:none;width:110px;height:105px;font-size:46px;color:var(--cor)} .lado2 .lib .camisa path{fill:var(--txt);stroke:var(--cor)}
@@ -177,13 +177,26 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 .lado2 li i{flex:none;font-style:normal;width:68px;align-self:stretch;display:grid;place-items:center;background:var(--cor);color:var(--txt);margin-right:16px}
 .lado2 .tec{margin-top:auto} .lado2 .tec b{display:block;font-size:40px;font-weight:900;text-transform:uppercase}
 .esc.on:not(.quieto) .risco{animation:risca .9s .35s ease-out both} .esc.on:not(.quieto) .rede{animation:surge .5s .8s both}
-.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} /* Um jogador a cada 2 s; dois segundos depois do último, a coluna da direita entra inteira. */
-.esc{--passo:2s} .esc.on:not(.quieto) .lado2{animation:vemDir .8s calc(1s + var(--qtd,6)*var(--passo)) var(--curva) both}
-.esc.on:not(.quieto) .jog .camisa{animation:cai .55s calc(1s + var(--n)*var(--passo)) var(--curva) both}
-.esc.on:not(.quieto) .jog :is(.nome,.func){animation:abre .4s calc(1.35s + var(--n)*var(--passo)) var(--curva) both}
+.esc.on:not(.quieto) .topo{animation:vemEsq .6s .3s var(--curva) both} 
+/* Um jogador por vez: a camisa entra grande no meio da quadra, mostra número, nome e posição, e vai para o lugar.
+   --dx, --dy e --k levam do lugar final até o meio. Depois do último, a coluna da direita entra inteira. */
+.esc{--passo:2.6s} .jog,.veu{--ini:calc(1.4s + var(--n)*var(--passo))} .esc.on:not(.quieto) .lado2{animation:vemDir .8s calc(1.4s + var(--qtd,6)*var(--passo)) var(--curva) both}
+.jog{transform-origin:50% 0}
+.esc.on:not(.quieto) .jog{animation:destaque 2.5s var(--ini) both}
+.esc.on:not(.quieto) .jog .nome{animation:abre .4s calc(var(--ini) + .3s) var(--curva) both} .esc.on:not(.quieto) .jog .func{animation:abre .4s calc(var(--ini) + .45s) var(--curva) both}
+/* Escurece quem já entrou enquanto o próximo está em destaque. */
+.veu{position:absolute;inset:0;background:var(--tinta);opacity:0;pointer-events:none} .esc.on:not(.quieto) .veu{animation:veu 2.5s var(--ini) both}
+@keyframes veu{0%,100%{opacity:0}14%,68%{opacity:.72}88%{opacity:0}}
+@keyframes destaque{
+  0%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 120px)) scale(calc(var(--k)*.55));animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  10%{opacity:1}
+  20%{transform:translate(var(--dx),var(--dy)) scale(var(--k));animation-timing-function:linear}
+  68%{transform:translate(var(--dx),var(--dy)) scale(calc(var(--k)*1.04));animation-timing-function:cubic-bezier(.6,0,.2,1)}
+  94%{transform:none;animation-timing-function:ease-out} 97%{transform:scale(1.06)} 100%{opacity:1;transform:none}
+}
 @keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes surge{from{opacity:0}}
 @keyframes vemEsq{from{opacity:0;transform:translateX(-160px)}} @keyframes vemDir{from{opacity:0;transform:translateX(160px)}}
-@keyframes cai{from{opacity:0;transform:translateY(-90px) scale(.5)}} @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+@keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
 /* ---------- visual da TV: faixa branca, azul vivo e areia. Fica no fim para valer sobre as partes de cima ---------- */
 body[data-tema=tv]{--tinta:#0b0a5c;--tinta-2:#1c10d8;--linha:#6f68ee;--giz:#fff;--cinza:#d3d1fb;--ptsF:#fff;--ptsT:#1c10d8;--realce:#fff;--areia:#86775a;font-family:"Titans","Placar",sans-serif}
 body[data-tema=tv] :is(.linha .nome,.pts,.sets,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
@@ -228,7 +241,11 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
 <script>/* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
   /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
-  const comoNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
+  /* O escudo antigo do Titans vinha pronto no painel. Quem ainda o tem guardado fica sem logo. */
+  const escudoAntigo = l => !!l && l.length === 26839 && l.endsWith('nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA');
+  const semEscudo = c => (c && c.times && ['a', 'b'].some(t => escudoAntigo(c.times[t].logo)) ? { ...c, times: Object.fromEntries(Object.entries(c.times).map(([t, x]) => [t, escudoAntigo(x.logo) ? { ...x, logo: '' } : x])) } : c);
+  const comoNaTV = c => lugarNaTV(semEscudo(c));
+  const lugarNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -339,7 +356,7 @@ const Regras = (() => {
     const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
     for (const x of veio) if (x.pos && !liberos.includes(x)) titulares[x.pos] = x;
     const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
-    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]) };
+    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]), semFuncao: Object.values(titulares).filter(x => !x.funcao) };
   }
   /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
   function escalar(jogadores, id, pos) {
@@ -585,6 +602,8 @@ function desenhar() {
 }
 /* Só refaz quando muda alguma coisa do time; se já está no ar, troca sem repetir a animação. */
 const CAMISA = '<svg viewBox="0 0 200 192"><path d="M62 14 78 9Q100 34 122 9L138 14 193 46 172 90 150 78V186H50V78L28 90 7 46Z"/></svg>';
+/* Em destaque, a camisa fica no meio da quadra, com este topo e do mesmo tamanho para todos. */
+const DESTAQUE = { x: 720, y: 330, camisa: 460 };
 const LUGAR = { 4: [485, 366], 3: [720, 366], 2: [955, 366], 5: [355, 668], 6: [720, 668], 1: [1085, 668] };
 function apresentar(t, time) {
   const s = $('#esc' + t.toUpperCase()), chave = JSON.stringify([time.nome, time.logo, time.tecnico, time.jogadores]); if (s.dataset.chave === chave) return;
@@ -599,8 +618,9 @@ function apresentar(t, time) {
   const ordem = [4, 3, 2, 5, 6, 1].filter(p => e.titulares[p]); s.style.setProperty('--qtd', ordem.length);
   ordem.forEach((p, n) => {
     const x = e.titulares[p];
-    const j = novo('div', 'jog' + (p > 1 && p < 5 ? ' frente' : '')); j.style.cssText = `left:${LUGAR[p][0]}px;top:${LUGAR[p][1]}px;--n:${n}`;
-    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); j.append(novo('div', 'func', 'Posição ' + p)); s.append(j);
+    const frente = p > 1 && p < 5, [x0, y0] = LUGAR[p], j = novo('div', 'jog' + (frente ? ' frente' : '')), veu = novo('div', 'veu'); veu.style.setProperty('--n', n);
+    j.style.cssText = `left:${x0}px;top:${y0}px;--n:${n};--dx:${DESTAQUE.x - x0}px;--dy:${DESTAQUE.y - y0}px;--k:${(DESTAQUE.camisa / (frente ? 157 : 188)).toFixed(3)}`;
+    j.append(camisa(x.num)); if (x.nome) j.append(novo('div', 'nome corta' + (x.nome.length > 13 ? ' longo' : ''), x.nome)); if (x.funcao) j.append(novo('div', 'func', x.funcao)); s.append(veu, j);
   });
   const l = novo('div', 'lado2');
   if (e.liberos.length) { const d = novo('div'); d.append(novo('h3', '', e.liberos.length > 1 ? 'Líberos' : 'Líbero')); for (const x of e.liberos) { const r = novo('div', 'lib'); r.append(camisa(x.num), novo('span', 'corta', x.nome)); d.append(r); } l.append(d); }

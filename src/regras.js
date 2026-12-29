@@ -1,7 +1,11 @@
 /* Regras do vôlei. Funções puras: recebem um jogo e devolvem outro, sem alterar o original. */
 const Regras = (() => {
   /* As posições e as cores passaram a ser as da TV. Uma configuração salva antes disso é trazida para elas uma vez. */
-  const comoNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
+  /* O escudo antigo do Titans vinha pronto no painel. Quem ainda o tem guardado fica sem logo. */
+  const escudoAntigo = l => !!l && l.length === 26839 && l.endsWith('nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA');
+  const semEscudo = c => (c && c.times && ['a', 'b'].some(t => escudoAntigo(c.times[t].logo)) ? { ...c, times: Object.fromEntries(Object.entries(c.times).map(([t, x]) => [t, escudoAntigo(x.logo) ? { ...x, logo: '' } : x])) } : c);
+  const comoNaTV = c => lugarNaTV(semEscudo(c));
+  const lugarNaTV = c => (!c || c.lugar === 2 ? c : c.lugar ? { ...c, tema: 'tv', lugar: 2 } : { ...c, tema: 'tv', formato: 'liga', posicao: 'cb', tamanho: 100, ladoSeq: 'esq', qtdSeq: Math.min(c.qtdSeq || 10, 10), lugar: 2 });
   const outro = t => (t === 'a' ? 'b' : 'a');
   const setVazio = () => ({ seq: [], base: { a: 0, b: 0 }, tempos: { a: 0, b: 0 }, tempo: null });
   const novoJogo = () => ({ parciais: [], fim: false, ...setVazio() });
@@ -112,7 +116,7 @@ const Regras = (() => {
     const liberos = veio.filter(x => x.funcao === 'Líbero').slice(0, 2);
     for (const x of veio) if (x.pos && !liberos.includes(x)) titulares[x.pos] = x;
     const reservas = veio.filter(x => !liberos.includes(x) && titulares[x.pos] !== x).sort((x, y) => (+x.num || 999) - (+y.num || 999));
-    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]) };
+    return { titulares, liberos, reservas, faltam: [1, 2, 3, 4, 5, 6].filter(p => !titulares[p]), semFuncao: Object.values(titulares).filter(x => !x.funcao) };
   }
   /* Põe alguém numa posição. Se já havia outra pessoa ali, as duas trocam de lugar. */
   function escalar(jogadores, id, pos) {

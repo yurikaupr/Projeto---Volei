@@ -41,8 +41,8 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 - **Preparar > Visual do placar** troca formato (faixa como na TV, caixa com os sets, caixa, compacto, colunas), cores, posição, tamanho e cantos. Vale na hora no OBS, com os mesmos links.
 - O painel tem três partes: **Jogo** (pontos e tempo), **Na live** (o que aparece, com prévia) e **Preparar** (times, regras, visual, links). Quem abre pelo link de marcar vê só o **Jogo**.
 - Há dois jeitos de controlar o que aparece. Com o **link único**, use os botões de **Na live**. Com **um link para cada bloco**, use o olho ao lado de cada fonte no OBS. Não misture os dois na mesma cena.
-- `transicao-titans.webm` é a transição com o logo do Titans (Stinger do OBS, corte em 750 ms). **Preparar > Conectar o painel ao OBS** explica como criá-la e escolhe em quais cenas ela entra.
-- **Preparar > Jogadores** guarda a lista de cada time. Antes do jogo, desmarque quem não veio e escolha quem começa em cada posição. Na apresentação entra um jogador a cada 2 segundos e, no fim, técnico, líbero e reservas. Nas cenas criadas pelo painel, a câmera aparece atrás pela cena "Vôlei: fundo desfocado"; para embaçar ou escurecer, ponha filtros nessa cena no OBS.
+- `transicao-titans.webm` é a transição com o logo do Titans (Stinger do OBS, corte em 750 ms). **Preparar > Conectar o painel ao OBS** explica como criá-la e escolhe em quais cenas ela entra. O desenho e o gerador ficam em `transicoes/` (`node transicoes/gerar.js`).
+- **Preparar > Jogadores** guarda a lista de cada time. Antes do jogo, desmarque quem não veio e escolha quem começa em cada posição. A função (ponta, central...) aparece embaixo do nome. Na apresentação, cada camisa entra grande no meio da quadra e vai para o lugar, uma a cada 2,6 segundos; no fim entram técnico, líbero e reservas. Nas cenas criadas pelo painel, a câmera aparece atrás pela cena "Vôlei: fundo desfocado"; para embaçar ou escurecer, ponha filtros nessa cena no OBS.
 - As posições seguem as transmissões da Superliga: placar embaixo no meio, pedido de tempo em cima dele do lado de quem pediu, sequência em coluna na esquerda e resultado dos sets embaixo na esquerda, sem o placar junto.
 - Deixe o contador de tempo sempre ligado: ele só aparece quando um time pede tempo.
 - Clicou no tempo errado? Enquanto não sai o próximo ponto, o painel mostra **Reiniciar contagem**, **Foi do outro time**, **Cancelar o pedido** e **Parar contagem**. Depois disso, corrija em **Corrigir placar > Digitar pontos, tempos e sets**.
@@ -53,14 +53,3 @@ Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto de
 
 Edite em `src/` e rode `node montar.js`. Testes das regras: `node --test testes/*.test.js`.
 A fonte é a Sofia Sans Condensed (licença em `src/fonte-LICENCA.txt`).
-
-## Transições de cena
-
-Em `transicoes/` estão os vídeos para o OBS, com fundo transparente. No OBS, use uma transição do tipo **Stinger** com o ponto de transição em milissegundos:
-
-| Arquivo | Ponto de transição |
-| --- | --- |
-| `transicao-geral.webm` | 750 ms |
-| `transicao-replay.webm` | 850 ms |
-
-Cores, texto e tempos ficam no começo do script de `transicoes/vinheta.html`. Para gerar os vídeos de novo: `node transicoes/gerar.js` (precisa de Playwright e ffmpeg). A fonte é a Barlow Condensed (licença em `transicoes/fonte-LICENCA.txt`).

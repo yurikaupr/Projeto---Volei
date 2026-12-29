@@ -89,6 +89,7 @@ test('apresentação usa só quem veio, e a escalação troca posições', () =>
   let l = [j(1, 1), j(2, 2), j(3, 0, { funcao: 'Líbero' }), j(12, 0), j(7, 0), j(5, 3, { fora: true })];
   let e = R.escalacao({ jogadores: l });
   assert.deepEqual([e.titulares[1].id, e.titulares[2].id, e.liberos.map(x => x.id), e.reservas.map(x => x.id), e.faltam], [1, 2, [3], [7, 12], [3, 4, 5, 6]]);
+  assert.deepEqual(R.escalacao({ jogadores: [j(1, 1, { funcao: 'Ponta' }), j(2, 2)] }).semFuncao.map(x => x.id), [2]);
   l = R.escalar(l, 1, 2); assert.deepEqual([l[0].pos, l[1].pos], [2, 1]);
   l = R.escalar(l, 7, 3); assert.deepEqual([l[4].pos, l[5].pos], [3, 0]);
   assert.deepEqual(R.escalacao({}).reservas, []);
@@ -99,4 +100,10 @@ test('lista colada vira jogadores', () => {
 
 test('lista colada aceita função sem vírgula, feminino e técnico', () => {
   assert.deepEqual(R.lerLista('7 Ana ponta\n11 Fabi, levantadora\nTécnico: Marcos Silva\n4 Ponta\n9 João Pedro'), [{ num: '7', nome: 'Ana', funcao: 'Ponta' }, { num: '11', nome: 'Fabi', funcao: 'Levantadora' }, { tecnico: 'Marcos Silva' }, { num: '4', nome: 'Ponta', funcao: '' }, { num: '9', nome: 'João Pedro', funcao: '' }]);
+});
+
+test('o escudo antigo do Titans, guardado de antes, sai; o logo que a pessoa pôs fica', () => {
+  const velho = 'data:image/webp;base64,'.padEnd(26839 - 32, 'A') + 'nRPcCG3Z505J0s5q3ZIgAcXisMAAAAAA', c = R.configPadrao();
+  c.times.a.logo = velho; c.times.b.logo = 'data:image/webp;base64,AAAA';
+  const k = R.comoNaTV(c); assert.deepEqual([k.times.a.logo, k.times.b.logo, k.times.a.nome], ['', 'data:image/webp;base64,AAAA', 'Time A']);
 });
