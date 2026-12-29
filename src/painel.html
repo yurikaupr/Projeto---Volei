@@ -445,7 +445,7 @@ let falhaMostrada = false;
 function falhou(e) { if (falhaMostrada || obs.situacao !== 'conectado') return; falhaMostrada = true; recado('O OBS não repassou o placar: ' + e.message); }
 
 /* Outro painel aberto (por exemplo, um para quem marca e um para quem dirige a live) fica igual a este. */
-const FUNDO_DESFOCADO = 'Vôlei: fundo desfocado (não clicar)';
+const FUNDO_ANTIGO = 'Vôlei: fundo desfocado (não clicar)';
 const obs = new ConexaoOBS({
   aoMudar: situacao,
   async aoTrocar(cena, transicao) {
@@ -490,7 +490,7 @@ function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
   pintarReplay();
-  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarDesfoque(FUNDO_DESFOCADO).catch(e => { if (e.codigo !== 600) console.error(e); }); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
+  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarFundo(FUNDO_ANTIGO).catch(e => console.error(e)); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
 }
 
 /* ---------- desenho ---------- */
@@ -883,7 +883,7 @@ async function montar(fazer, caixa = '#obsMsg') {
   try {
     if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false);
     const cena = await obs.cenaAtual();
-    if ([FUNDO_DESFOCADO, CENA_REPLAY, ...CENAS_OBS.map(([n]) => n)].includes(cena)) return diga('No OBS, volte para a cena da sua câmera e clique de novo.');
+    if ([FUNDO_ANTIGO, CENA_REPLAY, ...CENAS_OBS.map(([n]) => n)].includes(cena)) return diga('No OBS, volte para a cena da sua câmera e clique de novo.');
     diga('Montando no OBS…'); diga(await fazer(cena)); setTimeout(() => enviar(false), 1000);
   } catch (e) { diga('Não consegui montar no OBS: ' + e.message); }
 }
@@ -895,10 +895,9 @@ $('#criarUnica').onclick = () => montar(async cena => {
 $('#criarCenas').onclick = () => montar(async base => {
   /* Na cena da câmera não pode sobrar placar, senão ele apareceria duas vezes. */
   for (const f of [FONTE_UNICA, ...FONTES.map(b => b.fonte)]) await obs.esconderFonte(base, f);
-  await obs.criarFundo(FUNDO_DESFOCADO, base);
+  await obs.tirarFundo(FUNDO_ANTIGO);
   for (const [nome, blocos] of CENAS_OBS) {
-    if (blocos.some(b => b.startsWith('esc'))) { await obs.criarCena(nome, FUNDO_DESFOCADO); await obs.tirarItem(nome, base); }
-    else await obs.criarCena(nome, base);
+    await obs.criarCena(nome, base);
     for (const { so, fonte } of FONTES) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
     for (const so of blocos) await obs.criarFonte(nome, FONTES.find(b => b.so === so).fonte, fonteAjustes(so));
   }
