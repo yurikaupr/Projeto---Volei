@@ -210,10 +210,15 @@ body[data-tema=tv] .esc{--tinta:#07063f;--tinta-2:#0d0b66} body[data-tema=tv] .j
 /* Sem #so, um link só com todos os blocos: o painel escolhe quais aparecem. Com #so=placar, tempo, seq, parciais
    ou abertura, o link mostra sempre aquele bloco e quem esconde é o OBS. O placar fica invisível quando só serve de medida. */
 body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura),body[data-so=escA]>section:not(#escA),body[data-so=escB]>section:not(#escB){display:none}
+body[data-so=marca]>section:not(#marca){display:none}
 body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hidden}
+/* Logo do torneio, fixa num canto durante o jogo. As letras são brancas: a sombra as destaca num ginásio claro. */
+#marca{position:absolute;margin:48px 56px;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 3px #000a) drop-shadow(0 2px 8px #0009)} #marca.on{opacity:1} #marca img{display:block;height:100%}
+#marca.se,#marca.sd{top:0} #marca.ie,#marca.id{bottom:0} #marca.se,#marca.ie{left:0} #marca.sd,#marca.id{right:0}
 </style>
 </head>
 <body>
+<section id="marca"><img src="/*LOGO-TORNEIO*/" alt=""></section>
 <section id="placar" class="se fora semlogo">
   <div class="linha a"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
   <div class="linha b"><i class="cor"></i><img class="logo" alt=""><span class="nome corta"></span><span class="sets"></span><span class="parc"></span><span class="pts"><span></span></span></div>
@@ -289,7 +294,7 @@ window.addEventListener('message', ev => { if (ev.source === window.parent && ev
 const faixa = c => (c.formato || 'liga') === 'liga', escala = c => (c.tamanho || 100) / 100 * (faixa(c) ? 1 : 1.2);
 /* No link único, a abertura e o resultado dos sets tiram o placar da tela, como na TV. */
 const CHEIAS = ['abertura', 'escA', 'escB'];
-const noAr = k => { if (!visivel || saindo || esperando) return false; if (so) return so === k; const { tela } = estado; return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
+const noAr = k => { if (!visivel || saindo || esperando) return false; if (so) return so === k; const { tela } = estado; if (k === 'marca') return !CHEIAS.some(x => tela[x]); return CHEIAS.includes(k) ? !!tela[k] : !CHEIAS.some(x => tela[x]) && (k === 'parciais' || !tela.parciais) && (k === 'tempo' ? tela.tempo !== false : !!tela[k]); };
 const txt = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 
 function desenhar() {
@@ -402,6 +407,8 @@ function apresentar(t, time) {
   if (l.children.length) s.append(l);
 }
 function mostrar() {
+  const { marca = 'nao', tamMarca = 180 } = estado.config, m = $('#marca'); m.classList.toggle('on', marca !== 'nao' && noAr('marca'));
+  if (marca !== 'nao') { m.classList.remove('se', 'sd', 'ie', 'id'); m.classList.add(marca); m.style.height = tamMarca + 'px'; }
   $('#placar').classList.toggle('fora', !(noAr('placar') || (so && so !== 'placar')));
   for (const k of ['parciais', 'abertura']) $('#' + k).classList.toggle('on', noAr(k));
   for (const k of ['escA', 'escB']) { const e = $('#' + k), on = noAr(k); if (on && !e.classList.contains('on')) e.classList.remove('quieto'); e.classList.toggle('on', on); }

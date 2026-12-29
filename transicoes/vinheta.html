@@ -15,7 +15,7 @@ canvas{display:block;width:100vw}
 <script>
 'use strict';
 /* Tudo o que se troca fica aqui. "faixas" vai da primeira a aparecer até a última. */
-const CORES = { fundo: '#0A1650', risco: '#0D1D66', texto: '#FFFFFF', faixas: ['#EA0813', '#F2C160', '#1736AB'], bola: ['#F3D58F', '#B27C2B'], costura: '#140B04', anel: '#F2C160' };
+const CORES = { fundo: '#0B1B45', risco: '#0F2357', texto: '#FFFFFF', faixas: ['#E20211', '#FFFFFF', '#1B3A8C'], bola: ['#FFFFFF', '#E20211'], costura: '#0B1B45', anel: '#E20211' };
 /* Tempos em segundos. Entre "fechado" e "abre" a tela está toda coberta: a cena troca no meio disso ("corte"). */
 const VINHETAS = {
   geral:  { texto: '',       fechado: .52, abre: 1, fim: 1.6, corte: .75 },
@@ -23,8 +23,8 @@ const VINHETAS = {
 };
 const FPS = 60, L = 1920, A = 1080, ATRASO = .055, LONGE = 1250;
 const tela = document.getElementById('tela'), saida = tela.getContext('2d', { willReadFrequently: true });
-const escudo = new Image(); escudo.src = 'escudo.png';
-const pronto = Promise.all([escudo.decode(), document.fonts.load('900 100px Placar')]);
+const logo = new Image(); logo.src = 'logo.png';
+const pronto = Promise.all([logo.decode(), document.fonts.load('900 100px Placar')]);
 const rasc = new OffscreenCanvas(L, A), g = rasc.getContext('2d', { willReadFrequently: true });
 
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -98,12 +98,12 @@ function miolo(v, t) {
     g.strokeStyle = CORES.anel; g.lineWidth = 46 * (1 - p) ** 1.5;
     g.beginPath(); g.arc(L / 2, A / 2, 240 + 900 * freia(p), 0, 7); g.stroke();
   }
-  /* O escudo bate como um carimbo, junto com a bola. */
+  /* A logo bate como um carimbo, junto com a bola. */
   const c = passo(t, v.fechado - .03, v.fechado + .15);
   if (c > 0) {
-    const h = (v.texto ? 600 : 920) * (1 + .45 * (1 - freia(c))), w = h * escudo.naturalWidth / escudo.naturalHeight;
+    const h = (v.texto ? 560 : 900) * (1 + .45 * (1 - freia(c))), w = h * logo.naturalWidth / logo.naturalHeight;
     g.save(); g.globalAlpha = lim(c * 4); g.imageSmoothingQuality = 'high';
-    g.drawImage(escudo, alvo(v).x - w / 2, A / 2 - h / 2, w, h); g.restore();
+    g.drawImage(logo, alvo(v).x - w / 2, A / 2 - h / 2, w, h); g.restore();
   }
   if (v.texto) {
     const e = freia(passo(t, v.fechado - .04, v.fechado + .22));
@@ -112,7 +112,7 @@ function miolo(v, t) {
     g.fillText(v.texto, 708 - 1700 * (1 - e), A / 2 + 130); g.restore();
   }
 }
-const alvo = v => ({ x: v.texto ? 392 : L / 2, y: A / 2 });
+const alvo = v => ({ x: v.texto ? 376 : L / 2, y: A / 2 });
 
 /* A bola entra pelo alto, bate no centro quando a tela fecha e sai na direção da câmera. */
 function bola(v, t) {

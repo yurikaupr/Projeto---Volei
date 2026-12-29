@@ -122,6 +122,7 @@ textarea{width:100%;font:inherit;color:inherit;resize:vertical} input:not([type=
 input[type=color]{width:100%;height:44px;background:var(--caixa);border:1px solid #71809c;border-radius:6px;padding:4px}
 input[type=file]{max-width:100%;width:100%}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#cenasLogo label{display:flex;align-items:center;gap:10px;min-height:40px} #cenasLogo input{width:22px;height:22px;flex:none}
 .dica{color:var(--cinza)} ol.dica{padding-left:22px}
 .principal{background:var(--vermelho)!important;color:#fff;border:0}
 .perigo{color:var(--erro)}
@@ -292,6 +293,10 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
       <label>Posição na tela<select data-k="posicao"><option value="cb">Embaixo, no meio, como na TV</option><option value="se">Em cima, à esquerda</option><option value="ce">Em cima, no meio</option><option value="sd">Em cima, à direita</option><option value="ie">Embaixo, à esquerda</option><option value="id">Embaixo, à direita</option></select></label>
       <label>Tamanho<select data-k="tamanho"><option value="80">Pequeno</option><option value="100">Normal</option><option value="120">Grande</option><option value="140">Muito grande</option></select></label>
     </div></fieldset>
+    <fieldset><legend>Logo do torneio, fixa durante o jogo</legend><div class="duas">
+      <label>Onde aparece<select data-k="marca"><option value="nao">Não mostrar</option><option value="sd">Em cima, à direita</option><option value="se">Em cima, à esquerda</option><option value="id">Embaixo, à direita</option><option value="ie">Embaixo, à esquerda</option></select></label>
+      <label>Tamanho<select data-k="tamMarca"><option value="130">Pequena</option><option value="180">Média</option><option value="240">Grande</option></select></label>
+    </div><p class="dica">Os últimos pontos e o resultado dos sets usam a esquerda da tela. Na abertura e na apresentação dos times a logo não aparece.</p></fieldset>
     <details><summary>Mais opções</summary><div class="grupo">
     <fieldset><legend>Acabamento</legend><div class="duas">
       <label>Cantos<select data-k="cantos"><option value="retos">Retos</option><option value="redondos">Arredondados</option></select></label>
@@ -333,9 +338,10 @@ body[data-aba=jogo] :is([data-parte=live],[data-parte=preparar]),body[data-aba=l
     <p class="dica">Depois de conectar, o painel monta tudo no OBS para você. Escolha um jeito:</p>
     <div class="linhaBt"><button id="criarUnica" type="button" disabled>Uma fonte só, com tudo</button><button id="criarCenas" type="button" disabled>Uma cena para cada bloco</button></div>
     <p class="dica"><b>Uma fonte só:</b> entra na cena atual e você controla em Na live, neste painel.<br><b>Uma cena para cada bloco:</b> antes, deixe no ar a cena da sua câmera. Ela aparece por baixo em todas, e você controla trocando de cena no OBS.</p>
-    <details id="comLogo"><summary>Transição com o logo do Titans</summary><div class="grupo">
+    <details id="comLogo"><summary>Transição com a logo do torneio</summary><div class="grupo">
       <ol class="dica"><li><a href="transicao-titans.webm" download>Baixe o vídeo da transição</a> e guarde numa pasta que você não vá apagar.</li><li>No OBS, no quadro Transições de cena, clique em <b>+</b> e escolha <b>Stinger</b>. Clique em OK.</li><li>Em Arquivo de vídeo, clique em Explorar, escolha o vídeo que baixou e clique em OK. O resto o painel ajusta.</li></ol>
-      <label>Onde usar<select id="ondeLogo"><option value="todas">Em toda troca de cena</option><option value="cheias">Só na abertura e na apresentação dos times</option><option value="nao">Não usar</option></select></label>
+      <label>Onde usar<select id="ondeLogo"><option value="todas">Em toda troca de cena</option><option value="cheias">Só na abertura e na apresentação dos times</option><option value="escolher">Escolher as cenas</option><option value="nao">Não usar</option></select></label>
+      <fieldset id="cenasLogo" hidden><legend>A transição passa quando entrar</legend></fieldset>
       <button id="usarLogo" type="button" disabled>Usar nas cenas</button><p id="logoMsg" role="status"></p>
       <p class="dica">Deixe este painel aberto e conectado durante a live, para a transição entrar na hora certa.</p></div></details>
   </fieldset></form></div>
@@ -537,6 +543,8 @@ const BLOCOS = [
   { so: 'escA', time: 'a', titulo: 'Apresentação do primeiro time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do primeiro time' },
   { so: 'escB', time: 'b', titulo: 'Apresentação do segundo time', dica: 'Quem começa, líbero, reservas e técnico. O placar sai enquanto ela aparece.', fonte: 'Vôlei: apresentação do segundo time' },
 ];
+/* A logo do torneio não tem botão em Na live: onde ela aparece se escolhe no Visual do placar. */
+const MARCA = { so: 'marca', titulo: 'Logo do torneio', fonte: 'Vôlei: logo do torneio' }, FONTES = [...BLOCOS, MARCA];
 /* Antes do jogo ainda não há o que mostrar em alguns blocos: a prévia usa um exemplo e avisa. */
 function exemplo(so, j) {
   const seg = estado.config.segTempo * 1000;
@@ -787,24 +795,29 @@ if (NA_WEB && !MARCAR) {
   porLink($('#linkMarcar'), 'Marcar pontos', linkDe('painel.html', { modo: 'marcar' }));
   porLink($('#linkPainel'), 'Painel completo', linkDe('painel.html'));
   porLink($('#linkUnico'), 'Link único, com tudo', linkDe('placar.html'));
-  for (const { titulo, so } of BLOCOS) porLink($('#linksObs'), titulo, linkDe('placar.html', { so }));
+  for (const { titulo, so } of FONTES) porLink($('#linksObs'), titulo, linkDe('placar.html', { so }));
   const q = qrcode(0, 'M'); q.addData(linkDe('painel.html', { modo: 'marcar' })); q.make(); $('#qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
 }
 /* No celular, a tela não apaga enquanto a página estiver aberta. */
 if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', acordar); addEventListener('click', acordar, { once: true }); acordar(); }
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
 const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', so && { so }) });
-/* ---------- transição com o logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
+/* ---------- transição com a logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
 const logo = ler('logo', { nome: '', onde: 'todas', v: 2 }); if (logo.v !== 2) { logo.v = 2; logo.onde = 'todas'; gravar('logo', logo); } $('#ondeLogo').value = logo.onde;
+/* "outras" são as cenas que não são do placar: a da câmera, a do replay. */
+const cenasLogo = () => logo.cenas || [...CENAS_OBS.map(([n]) => n), 'outras'];
+$('#cenasLogo').insertAdjacentHTML('beforeend', [...CENAS_OBS.map(([n]) => [n, n]), ['outras', 'A câmera e as suas outras cenas']].map(([v, t]) => `<label><input type="checkbox" value="${v}"${cenasLogo().includes(v) ? ' checked' : ''}>${t}</label>`).join(''));
+const mostrarCenasLogo = () => { $('#cenasLogo').hidden = $('#ondeLogo').value !== 'escolher'; }; $('#ondeLogo').onchange = mostrarCenasLogo; mostrarCenasLogo();
+const logoEmTudo = () => logo.onde === 'todas' || (logo.onde === 'escolher' && cenasLogo().includes('outras'));
 const telaCheia = cena => (CENAS_OBS.find(([n]) => n === cena) || ['', []])[1].some(b => ['abertura', 'escA', 'escB'].includes(b));
-const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || telaCheia(cena) || telaCheia(destino), logo.onde === 'todas');
+const prepararLogo = cena => obs.transicaoDasCenas(logo.onde === 'nao' ? '' : logo.nome, destino => logo.onde === 'todas' || (logo.onde === 'escolher' ? cenasLogo().includes(destino) : telaCheia(cena) || telaCheia(destino)), logoEmTudo());
 $('#usarLogo').onclick = async () => {
   const diga = t => { $('#logoMsg').textContent = t; }; diga('Procurando no OBS…');
   try {
-    logo.onde = $('#ondeLogo').value; const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
+    logo.onde = $('#ondeLogo').value; logo.cenas = $$('#cenasLogo input').filter(i => i.checked).map(i => i.value); const nome = logo.onde === 'nao' ? logo.nome : await obs.acharLogo();
     if (nome === null) return diga('Não achei a transição no OBS. Confira se você criou o Stinger e escolheu o arquivo transicao-titans.webm.');
-    logo.nome = nome; gravar('logo', logo); if (logo.onde !== 'todas' && nome) await obs.soltarLogo(nome); const n = await prepararLogo(await obs.cenaAtual());
-    diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem o logo.' : 'Pronto! Troque de cena no OBS para ver.');
+    logo.nome = nome; gravar('logo', logo); if (!logoEmTudo() && nome) await obs.soltarLogo(nome); const n = await prepararLogo(await obs.cenaAtual());
+    diga(!n ? 'Achei a transição. Agora clique em Uma cena para cada bloco, logo acima.' : logo.onde === 'nao' ? 'Pronto: as cenas voltaram a trocar sem a logo.' : 'Pronto! Troque de cena no OBS para ver.');
   } catch (e) { diga('Não consegui ajustar no OBS: ' + e.message); }
 };
 /* ---------- montar o OBS ---------- */
@@ -818,19 +831,19 @@ async function montar(fazer) {
   } catch (e) { $('#obsMsg').textContent = 'Não consegui montar no OBS: ' + e.message; }
 }
 $('#criarUnica').onclick = () => montar(async cena => {
-  for (const { fonte } of BLOCOS) await obs.esconderFonte(cena, fonte);
+  for (const { fonte } of FONTES) await obs.esconderFonte(cena, fonte);
   await obs.criarFonte(cena, FONTE_UNICA, fonteAjustes(''));
   return `Pronto, na cena "${cena}". Mostre ou esconda em Na live, neste painel.`;
 });
 $('#criarCenas').onclick = () => montar(async base => {
   /* Na cena da câmera não pode sobrar placar, senão ele apareceria duas vezes. */
-  for (const f of [FONTE_UNICA, ...BLOCOS.map(b => b.fonte)]) await obs.esconderFonte(base, f);
+  for (const f of [FONTE_UNICA, ...FONTES.map(b => b.fonte)]) await obs.esconderFonte(base, f);
   await obs.criarFundo(FUNDO_DESFOCADO, base);
   for (const [nome, blocos] of CENAS_OBS) {
     if (blocos.some(b => b.startsWith('esc'))) { await obs.criarCena(nome, FUNDO_DESFOCADO); await obs.tirarItem(nome, base); }
     else await obs.criarCena(nome, base);
-    for (const { so, fonte } of BLOCOS) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
-    for (const so of blocos) await obs.criarFonte(nome, BLOCOS.find(b => b.so === so).fonte, fonteAjustes(so));
+    for (const { so, fonte } of FONTES) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
+    for (const so of blocos) await obs.criarFonte(nome, FONTES.find(b => b.so === so).fonte, fonteAjustes(so));
   }
   if (logo.nome) await prepararLogo(base);
   return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;

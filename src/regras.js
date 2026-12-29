@@ -14,7 +14,7 @@ const Regras = (() => {
       a: { nome: 'Time A', curto: '', cor: '#1f5fd6', txt: '#ffffff', logo: '' },
       b: { nome: 'Time B', curto: '', cor: '#d6322b', txt: '#ffffff', logo: '' },
     },
-    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12,
+    evento: '', local: '', posicao: 'cb', formato: 'liga', tema: 'tv', cantos: 'retos', destaque: '#ffd21f', fundo: '#0c1424', tamanho: 100, ladoSeq: 'esq', qtdSeq: 10, lugar: 2, segSeq: 12, marca: 'nao', tamMarca: 180,
     maxSets: 5, pontosSet: 25, pontosTie: 15, temposPorSet: 2, segTempo: 30,
   });
 
@@ -147,10 +147,10 @@ if (typeof module !== 'undefined') module.exports = Regras;
 /* As cenas que o painel cria no OBS e os blocos de cada uma. A tela usa a lista para saber quando sair. */
 const CENAS_OBS = [
   ['Vôlei 1: abertura', ['abertura']],
-  ['Vôlei 2: placar', ['placar', 'tempo']],
-  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq']],
-  ['Vôlei 4: resultado dos sets', ['parciais']],
-  ['Vôlei 5: só a câmera', []],
+  ['Vôlei 2: placar', ['placar', 'tempo', 'marca']],
+  ['Vôlei 3: últimos pontos', ['placar', 'tempo', 'seq', 'marca']],
+  ['Vôlei 4: resultado dos sets', ['parciais', 'marca']],
+  ['Vôlei 5: só a câmera', ['marca']],
   ['Vôlei 6: apresentação do primeiro time', ['escA']],
   ['Vôlei 7: apresentação do segundo time', ['escB']],
 ];

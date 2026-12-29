@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
 (async () => {
   const nav = await chromium.launch(), pag = await nav.newPage();
   pag.on('pageerror', e => { throw e; });
-  // Aberta como arquivo, a página não deixa ler o canvas depois de desenhar o escudo.
+  // Aberta como arquivo, a página não deixa ler o canvas depois de desenhar a logo.
   await pag.route('http://vinheta.local/**', r => r.fulfill({ path: path.join(__dirname, path.basename(new URL(r.request().url()).pathname)) }));
   await pag.goto('http://vinheta.local/vinheta.html');
   await pag.evaluate(() => pronto.then(() => 0));
