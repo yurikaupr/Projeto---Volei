@@ -228,7 +228,7 @@ body:is([data-so=tempo],[data-so=seq],[data-so=parciais])>#placar{visibility:hid
 #replay b{position:absolute;left:50%;bottom:0;transform:translateX(-50%) skewX(-6deg);background:#e20211;color:#fff;font:900 42px/54px "Titans",sans-serif;letter-spacing:.05em;padding:0 16px 0 18px}
 #replay.on .volta{animation:gira 2.4s linear infinite} #replay.on .bola{animation:gira 6s linear infinite reverse}
 @keyframes gira{to{transform:rotate(360deg)}}
-body[data-so=replay]>section:not(#replay){display:none}
+body[data-so=replay]>section:not(#replay){display:none} html:has(body[data-so=replay]),body[data-so=replay]{width:100%;height:100%}
 </style>
 </head>
 <body>

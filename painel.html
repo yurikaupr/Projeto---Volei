@@ -811,8 +811,16 @@ class ConexaoOBS {
       const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false });
       await this.encaixar(nome, sceneItemId); await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
     }
-    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sourceName === cena);
+    if (i.sceneItemTransform.cropRight) await this.recortarEspelho(nome, cena, false);
     await this.lote(sceneItems.sort((a, b) => (b.sourceName === cena) - (a.sourceName === cena)).map(i => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName: nome, sceneItemId: i.sceneItemId, sceneItemEnabled: i.sourceName === cena } })));
+  }
+  /* Com o vídeo por cima, ninguém vê o jogo embaixo, mas o OBS desenharia tudo do mesmo jeito. Esconder cortaria o som ao vivo:
+     recortado em 2 x 2 pontos, ele segue tocando e quase não custa. */
+  async recortarEspelho(nome, cena, sim) {
+    const sceneItemId = await this.item(nome, cena); if (sceneItemId === null) return;
+    const { baseWidth: W, baseHeight: H } = await this.pedir('GetVideoSettings');
+    await this.pedir('SetSceneItemTransform', { sceneName: nome, sceneItemId, sceneItemTransform: { cropLeft: 0, cropTop: 0, cropRight: sim ? W - 2 : 0, cropBottom: sim ? H - 2 : 0, boundsWidth: sim ? 2 : W, boundsHeight: sim ? 2 : H } });
   }
   async espelhada(nome) { const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sceneItemEnabled && x.sourceType === 'OBS_SOURCE_TYPE_SCENE'); return i ? i.sourceName : ''; }
   async tirarCena(nome) { const { scenes } = await this.pedir('GetSceneList'); if (scenes.some(s => s.sceneName === nome)) await this.pedir('RemoveScene', { sceneName: nome }); }
@@ -3798,6 +3806,7 @@ async function cuidarReplay() {
   if (!rp.uma) { if (souDono) await refazer(); return; }
   /* Painel aberto ou recarregado com o replay no ar: volta para o jogo, senão ninguém voltaria. */
   if (souDono) { if (naCena) { cenaDoJogo = await obs.espelhada(BOTAO_REPLAY) || cenaDoJogo; esvaziar = true; await obs.irPara(cenaDoJogo); } else await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); }
+  if (souDono) { seloCerto = ''; await posicionarSelo(); }
   buffer = await ligarReplay(); pintarReplay();
 }
 async function abrirLance(arquivo) {
@@ -3912,14 +3921,26 @@ $('#rpSemZoom').onclick = () => mirar(null); $('#rpNivel').value = rp.zoom;
 $('#rpNivel').oninput = ev => { rp.zoom = +ev.target.value; pintarZoom(); }; $('#rpNivel').onchange = () => { gravar('replay', rp); if (noReplay && alvo) aproximar(); };
 const mostrar = async (nome, sceneItemEnabled) => { const sceneItemId = await obs.item(BOTAO_REPLAY, nome); return sceneItemId === null ? [] : [{ requestType: 'SetSceneItemEnabled', requestData: { sceneName: BOTAO_REPLAY, sceneItemId, sceneItemEnabled } }]; };
 /* Com a animação, o lance entra na hora em que ela tapa a tela toda. */
+/* O selo gira o replay inteiro. Numa página do tamanho da tela, o navegador do OBS redesenharia 1920 x 1080 a cada quadro. */
+const SELO = { width: 300, height: 310 }; let seloCerto = '';
+async function posicionarSelo() {
+  const lado = estado.config.ladoReplay === 'se' ? 'se' : 'sd'; if (seloCerto === lado) return;
+  const sceneItemId = await obs.item(BOTAO_REPLAY, SELO_REPLAY); if (sceneItemId === null) return;
+  const { baseWidth: W, baseHeight: H } = await obs.pedir('GetVideoSettings'), k = Math.min(W / 1920, H / 1080), w = SELO.width * k;
+  /* Montado antes desta versão: a página aberta no OBS ainda é a do tamanho da tela. */
+  if ((await obs.pedir('GetInputSettings', { inputName: SELO_REPLAY })).inputSettings.width !== SELO.width) { await obs.pedir('SetInputSettings', { inputName: SELO_REPLAY, inputSettings: SELO }); await obs.pedir('PressInputPropertiesButton', { inputName: SELO_REPLAY, propertyName: 'refreshnocache' }); }
+  await obs.pedir('SetSceneItemTransform', { sceneName: BOTAO_REPLAY, sceneItemId, sceneItemTransform: { positionX: lado === 'se' ? 0 : W - w, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: w, boundsHeight: SELO.height * k } });
+  seloCerto = lado;
+}
 async function tocarLance(animar = false) {
-  tocando = false; const mira = alvo, comAnimacao = animar && rp.animacao ? await mostrar(ANIMACAO_REPLAY, true) : []; await aproximar(0, 0, true);
+  tocando = false; const mira = alvo, comAnimacao = animar && rp.animacao ? await mostrar(ANIMACAO_REPLAY, true) : []; await aproximar(0, 0, true); await posicionarSelo();
   const entra = [await itemVideo(true), ...await mostrar(SELO_REPLAY, true)], lance = () => obs.pedir('GetMediaInputStatus', { inputName: VIDEO_REPLAY });
   /* Logo depois de abrir o arquivo, o OBS ainda pode dar a duração do lance anterior. */
   duracao = (await lance()).mediaDuration || duracao;
   await obs.lote(comAnimacao.length ? [{ requestType: 'TriggerMediaInputAction', requestData: { inputName: ANIMACAO_REPLAY, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' } }, ...comAnimacao, pausa(550), ...doComeco(), ...entra] : [...doComeco(), ...entra]);
   const { mediaCursor, mediaDuration, mediaState } = await lance(), acabou = mediaState === 'OBS_MEDIA_STATE_ENDED'; if (!acabou && mediaDuration > 0 && (mediaDuration !== duracao || mediaCursor < duracao - rp.segundos * 1000 - 500)) { duracao = mediaDuration; await obs.lote([pular()]); }
   if (comAnimacao.length) mostrar(ANIMACAO_REPLAY, false).then(some => obs.lote([pausa(1200), ...some])).catch(e => console.error(e));
+  if (noReplay) await obs.recortarEspelho(BOTAO_REPLAY, cenaDoJogo, true);
   tocando = noReplay; lanceNovo = false; pintarReplay(); if (acabou && noReplay) return voltarDoReplay(); /* lance mais curto que a animação */
   if (mira && noReplay) aproximar(900, 1000);
 }
@@ -4005,7 +4026,7 @@ $('#rpSegundos').onchange = async ev => {
 };
 async function montarCenas(base) {
   const antiga = !rp.uma;
-  await obs.criarBotao(BOTAO_REPLAY, base); await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, fonteAjustes('replay')); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
+  await obs.criarBotao(BOTAO_REPLAY, base); await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, { ...fonteAjustes('replay'), ...SELO }); seloCerto = ''; await posicionarSelo(); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
   const limpo = rp.soCamera && await obs.temPlugin(); if (!limpo || rp.base !== base) await obs.tirarFiltroCamera(rp.base); if (!limpo) await obs.tirarFiltroCamera(base);
   await obs.limitarFps();
   let pesado = false; if (limpo) await obs.guardarCamera(base, rp.segundos); else pesado = (await obs.configurarBuffer(rp.segundos)).pesado;
