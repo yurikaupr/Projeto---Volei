@@ -571,7 +571,7 @@ const CENAS_OBS = [
 ];
 /* A cena do replay fica fora da lista: ela tem o vídeo do lance, a transição própria e volta sozinha para o jogo. */
 /* A primeira é a que a pessoa clica: mostra o jogo até o lance ficar pronto. A segunda é a do replay no ar, e quem a abre é o painel. */
-const BOTAO_REPLAY = 'Vôlei 8: replay', CENA_REPLAY = 'Vôlei: replay no ar (não clicar)';
+const BOTAO_REPLAY = 'Vôlei 8: replay', REPLAY_ANTIGO = 'Vôlei: replay no ar (não clicar)';
 </script>
 <script>/* Conversa com o OBS pelo servidor WebSocket que já vem nele (versão 28 em diante). */
 const FILTRO_CAMERA = 'Vôlei: replay só da câmera';
@@ -693,7 +693,7 @@ class ConexaoOBS {
         const a = await this.ajustesDe(t.transitionName);
         if (!arquivo.test((a && a.path) || '')) continue;
         await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: corte } });
-        achou = t.transitionName; break;
+        this.arquivoStinger = a.path; achou = t.transitionName; break;
       }
     } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
     return achou;
@@ -750,6 +750,22 @@ class ConexaoOBS {
     else await this.pedir('CreateSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA, filterKind: 'source_record_filter', filterSettings });
     await this.pedir('SetSourceFilterEnabled', { sourceName: cena, filterName: FILTRO_CAMERA, filterEnabled: true });
   }
+  /* O plugin responde "salvei" mesmo quando a gravação dele nem começou, e não tenta de novo sozinho. Quem conta a verdade é a lista de saídas do OBS. */
+  async cameraGravando() { const s = (await this.pedir('GetOutputList')).outputs.find(x => x.outputName.includes(FILTRO_CAMERA)); return s ? s.outputActive : null; }
+  async esperarCamera(ativa, ms) { for (let i = 0; i < ms / 250; i++) { if (await this.cameraGravando() === ativa) return true; await this.esperar(250); } return false; }
+  async religarCamera(cena, mais = {}) {
+    const por = filterSettings => this.pedir('SetSourceFilterSettings', { sourceName: cena, filterName: FILTRO_CAMERA, filterSettings });
+    await por({ replay_buffer: false }); await this.esperarCamera(null, 3000); await this.esperar(300); await por({ replay_buffer: true, ...mais });
+    return this.esperarCamera(true, 3000);
+  }
+  /* 'ligado', 'ligando' (estava parada e voltou agora) ou 'parado'. Se o codificador da transmissão não abre uma segunda vez,
+     tenta a outra forma de usar a placa Intel e, por último, o processador, com metade dos quadros para pesar menos. */
+  async garantirCamera(cena) {
+    if (await this.cameraGravando()) return 'ligado';
+    if (await this.esperarCamera(true, 3000)) return 'ligando';
+    for (const mais of [{}, { encoder: 'obs_qsv11_soft_v2' }, { encoder: 'obs_x264', preset: 'ultrafast', frame_rate_divisor: 2 }]) if (await this.religarCamera(cena, mais)) return 'ligando';
+    return 'parado';
+  }
   async tirarFiltroCamera(cena) { if (await this.filtroCamera(cena)) await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); }
   async salvarCamera(cena) {
     const { responseData: r } = await this.pedir('CallVendorRequest', { vendorName: 'source-record', requestType: 'replay_buffer_save', requestData: { source: cena, filter: FILTRO_CAMERA } });
@@ -759,25 +775,35 @@ class ConexaoOBS {
   async pararBuffer() {
     try { if ((await this.pedir('GetReplayBufferStatus')).outputActive) await this.pedir('StopReplayBuffer'); } catch (e) { if (e.codigo !== 604) throw e; }
   }
-  /* Cena de clicar no replay: por dentro é a cena que já estava no ar, então ninguém percebe a troca enquanto o lance é salvo. */
+  /* A cena do replay: embaixo, a cena que já estava no ar, então ninguém percebe a troca enquanto o lance é salvo. Por cima,
+     escondidos, o vídeo do lance, o selo e a animação, na ordem de `camadas`. */
   async criarBotao(nome, base) {
     try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
-    const [{ transitions }, { scenes }, { sceneItems }] = await Promise.all([this.pedir('GetSceneTransitionList'), this.pedir('GetSceneList'), this.pedir('GetSceneItemList', { sceneName: nome })]);
-    const corte = transitions.find(t => t.transitionKind === 'cut_transition'); if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
-    for (const i of sceneItems) if (!scenes.some(s => s.sceneName === i.sourceName)) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
+    const { transitions } = await this.pedir('GetSceneTransitionList'), corte = transitions.find(t => t.transitionKind === 'cut_transition');
+    if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
     await this.espelhar(nome, base);
   }
+  async empilhar(cena, camadas) {
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: cena });
+    for (const c of camadas) { const i = sceneItems.find(x => x.sourceName === c); if (i) await this.pedir('SetSceneItemIndex', { sceneName: cena, sceneItemId: i.sceneItemId, sceneItemIndex: sceneItems.length - 1 }); }
+  }
+  /* Deixa à vista só a cena do jogo. Ela aparece antes de as outras camadas sumirem. */
   async espelhar(nome, cena) {
-    if (await this.item(nome, cena) === null) { const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false }); await this.encaixar(nome, sceneItemId); }
+    if (await this.item(nome, cena) === null) {
+      const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false });
+      await this.encaixar(nome, sceneItemId); await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
+    }
     const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
     await this.lote(sceneItems.sort((a, b) => (b.sourceName === cena) - (a.sourceName === cena)).map(i => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName: nome, sceneItemId: i.sceneItemId, sceneItemEnabled: i.sourceName === cena } })));
   }
+  async espelhada(nome) { const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sceneItemEnabled && x.sourceType === 'OBS_SOURCE_TYPE_SCENE'); return i ? i.sourceName : ''; }
+  async tirarCena(nome) { const { scenes } = await this.pedir('GetSceneList'); if (scenes.some(s => s.sceneName === nome)) await this.pedir('RemoveScene', { sceneName: nome }); }
   /* As páginas do placar já abertas no OBS só pegam a versão nova assim. */
   async recarregarPaginas() {
     for (const { inputName } of (await this.pedir('GetInputList', { inputKind: 'browser_source' })).inputs) if (inputName.startsWith('Vôlei: ')) await this.pedir('PressInputPropertiesButton', { inputName, propertyName: 'refreshnocache' });
   }
-  async criarVideo(cena, nome) {
-    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
+  async criarVideo(cena, nome, mais = {}) {
+    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true, ...mais };
     let id;
     if (inputs.some(i => i.inputName === nome)) {
       await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
@@ -798,7 +824,6 @@ class ConexaoOBS {
     }
     return 0;
   }
-  async temStinger(nome) { return (await this.pedir('GetSceneTransitionList')).transitions.some(t => t.transitionName === nome && t.transitionKind === 'obs_stinger_transition'); }
 
   async soltarLogo(logo) {
     const { transitions, currentSceneTransitionName: atual } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
@@ -3248,6 +3273,7 @@ const FUNDO_ANTIGO = 'Vôlei: fundo desfocado (não clicar)';
 const obs = new ConexaoOBS({
   aoMudar: situacao,
   async aoTrocar(cena, transicao) {
+    cenaVista = cena;
     if (cena === BOTAO_REPLAY && rp.montado) return clicouReplay().catch(falhaReplay);
     if (rp.montado) trocouReplay(cena, transicao).catch(falhaReplay);
     const espera = rp.transicao && transicao === rp.transicao ? 950 : logo.nome && transicao === logo.nome ? 850 : 0; await obs.evento('placar-volei-cena', { nome: cena, espera });
@@ -3290,7 +3316,8 @@ function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
   pintarReplay();
-  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarFundo(FUNDO_ANTIGO).catch(e => console.error(e)); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); }
+  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarFundo(FUNDO_ANTIGO).catch(e => console.error(e)); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); if (rp.montado) vigiar().catch(() => {}); }
+  else largarVez();
 }
 
 /* ---------- desenho ---------- */
@@ -3683,7 +3710,7 @@ async function montar(fazer, caixa = '#obsMsg') {
   try {
     if (!algumaRev()) mudar({ jogo: { ...estado.jogo }, config: estado.config, tela: estado.tela }, false);
     const cena = await obs.cenaAtual();
-    if ([FUNDO_ANTIGO, BOTAO_REPLAY, CENA_REPLAY, ...CENAS_OBS.map(([n]) => n)].includes(cena)) return diga('No OBS, volte para a cena da sua câmera e clique de novo.');
+    if ([FUNDO_ANTIGO, BOTAO_REPLAY, REPLAY_ANTIGO, ...CENAS_OBS.map(([n]) => n)].includes(cena)) return diga('No OBS, volte para a cena da sua câmera e clique de novo.');
     diga('Montando no OBS…'); diga(await fazer(cena)); setTimeout(() => enviar(false), 1000);
   } catch (e) { diga('Não consegui montar no OBS: ' + e.message); }
 }
@@ -3708,20 +3735,30 @@ $('#criarCenas').onclick = () => montar(async base => {
 /* ---------- replay ----------
    O OBS guarda sempre os últimos segundos do que foi ao ar. O painel pede o arquivo, abre na cena do replay em
    câmera lenta e volta para a cena de antes quando o vídeo acaba. Clicar na cena do replay no OBS faz o mesmo. */
-const VIDEO_REPLAY = 'Vôlei: vídeo do replay', SELO_REPLAY = 'Vôlei: selo do replay', FALTA_REABRIR = 'Falta só fechar e abrir o OBS uma vez. Depois disso o replay liga sozinho.', FALTA_PLUGIN = 'O plugin Source Record não está ligado na cena da câmera. Clique em Ajustar e monte o replay de novo.';
+const VIDEO_REPLAY = 'Vôlei: vídeo do replay', SELO_REPLAY = 'Vôlei: selo do replay', ANIMACAO_REPLAY = 'Vôlei: animação do replay', FALTA_REABRIR = 'Falta só fechar e abrir o OBS uma vez. Depois disso o replay liga sozinho.', FALTA_PLUGIN = 'O plugin Source Record não está ligado na cena da câmera. Clique em Ajustar e monte o replay de novo.';
 const rp = { montado: false, segundos: 8, velocidade: 50, zoom: 2, soCamera: true, limpo: false, base: '', transicao: '', ...ler('replay', {}) }; rp.zoom = Math.min(2, rp.zoom);
 /* noReplay: a cena do replay está no ar. minha: fui eu que pedi a troca. alheio: outra aba do painel está cuidando dela. */
 let buffer = '', cenaDoJogo = '', noReplay = false, tocando = false, minha = false, alheio = 0, esvaziar = false, ocupado = false, temLance = false, lanceNovo = false, chegouArquivo = null, duracao = 0, msgReplay = '';
-/* Com o painel aberto em duas abas, só uma responde aos cliques feitos no OBS. */
-let souDono = !navigator.locks; if (navigator.locks) navigator.locks.request('placar-volei-replay', () => { souDono = true; return new Promise(() => {}); }).catch(() => { souDono = true; });
+/* Com o painel aberto em mais de uma aba, só uma responde aos cliques feitos no OBS: a última que se conectou.
+   Quem perde a conexão larga a vez; quem a perdeu para outra aba volta para a fila. */
+let souDono = false, largar = null;
+function pegarVez(tomar = true) {
+  if (!navigator.locks) { souDono = true; return Promise.resolve(); }
+  return new Promise(pronto => {
+    navigator.locks.request('placar-volei-replay', { steal: tomar }, () => {
+      pronto(); if (obs.situacao !== 'conectado') return; souDono = true; return new Promise(ok => { largar = ok; });
+    }).catch(() => { souDono = false; largar = null; pronto(); if (obs.situacao === 'conectado') pegarVez(false); });
+  });
+}
+function largarVez() { souDono = false; if (largar) largar(); largar = null; }
 /* rp.soCamera é a escolha da pessoa; rp.limpo diz que o replay foi montado com o plugin, que guarda só a câmera. */
 async function ligarReplay() {
   if (!rp.limpo) return obs.ligarBuffer();
   const f = await obs.temPlugin() && await obs.filtroCamera(rp.base); if (!f || !f.filterEnabled) return 'plugin';
-  await obs.pararBuffer(); return 'ligado';
+  await obs.pararBuffer(); return souDono || ocupado ? obs.garantirCamera(rp.base) : 'ligado';
 }
-const FALTAS = { falta: FALTA_REABRIR, plugin: FALTA_PLUGIN };
-const falhaReplay = e => { ocupado = minha = false; console.error(e); msgReplay = e.message; pintarReplay(); };
+const FALTAS = { falta: FALTA_REABRIR, plugin: FALTA_PLUGIN, parado: 'O plugin Source Record não consegue gravar a câmera. Feche e abra o OBS. Se continuar, clique em Ajustar, desmarque "só a câmera" e monte de novo: o replay volta, com o placar aparecendo.' };
+const falhaReplay = e => { ocupado = minha = false; console.error(e); msgReplay = e.message; pintarReplay(); recado('Replay: ' + e.message); };
 function pintarReplay() {
   const on = obs.situacao === 'conectado', pronto = on && rp.montado && !FALTAS[buffer];
   $('#rpAgora').hidden = $('#rpGuardar').hidden = noReplay; $('#rpVoltar').hidden = !noReplay;
@@ -3733,11 +3770,14 @@ function pintarReplay() {
   pintarZoom(); $('#rReplay').textContent = rp.montado ? 'Montado' : 'Câmera lenta, com o selo no canto';
 }
 async function cuidarReplay() {
-  const cena = await obs.cenaAtual(); noReplay = cena === CENA_REPLAY; cenaDoJogo = noReplay || cena === BOTAO_REPLAY ? cenaDoJogo || rp.base : cena;
-  tocando = minha = ocupado = false; msgReplay = ''; buffer = await ligarReplay(); pintarReplay();
+  if (!souDono) await pegarVez();
+  const cena = cenaVista = await obs.cenaAtual(), naCena = cena === BOTAO_REPLAY; if (!naCena) cenaDoJogo = cena; else if (!cenaDoJogo) cenaDoJogo = rp.base;
+  noReplay = tocando = minha = ocupado = false; msgReplay = '';
   /* Montado por uma versão antiga: refaz sozinho, sem a pessoa precisar clicar em nada. */
-  if (!rp.botao && !noReplay && cena !== BOTAO_REPLAY) { await obs.esperar(800); if (souDono) { await montarCenas(rp.base); setTimeout(() => enviar(false), 1500); } }
-  else if (rp.botao && souDono && cena !== BOTAO_REPLAY && !noReplay) await obs.espelhar(BOTAO_REPLAY, cena);
+  if (!rp.uma) { if (souDono) await refazer(); return; }
+  /* Painel aberto ou recarregado com o replay no ar: volta para o jogo, senão ninguém voltaria. */
+  if (souDono) { if (naCena) { cenaDoJogo = await obs.espelhada(BOTAO_REPLAY) || cenaDoJogo; esvaziar = true; await obs.irPara(cenaDoJogo); } else await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); }
+  buffer = await ligarReplay(); pintarReplay();
 }
 async function abrirLance(arquivo) {
   duracao = await obs.abrirVideo(VIDEO_REPLAY, arquivo, rp.velocidade); if (!duracao) throw new Error('O OBS não conseguiu abrir o vídeo do lance.');
@@ -3747,11 +3787,12 @@ async function guardarLance() {
   buffer = await ligarReplay();
   if (FALTAS[buffer]) throw new Error(FALTAS[buffer]);
   if (buffer === 'ligando') throw new Error('O replay acabou de ligar e ainda não tem lance guardado. Espere alguns segundos e clique de novo.');
-  let prazo; const arquivo = new Promise((ok, falhar) => { chegouArquivo = ok; prazo = setTimeout(() => falhar(new Error('O OBS não salvou o lance. Tente de novo.')), 6000); });
-  try { await Promise.all([rp.limpo ? obs.salvarCamera(rp.base) : obs.pedir('SaveReplayBuffer'), arquivo]); } finally { clearTimeout(prazo); chegouArquivo = null; }
+  let prazo; const arquivo = new Promise((ok, falhar) => { chegouArquivo = ok; prazo = setTimeout(() => falhar(Object.assign(new Error('O OBS não salvou o lance. Religuei o replay: espere uns 10 segundos e tente de novo.'), { travou: true })), 6000); });
+  try { await Promise.all([rp.limpo ? obs.salvarCamera(rp.base) : obs.pedir('SaveReplayBuffer'), arquivo]); }
+  catch (e) { if (e.travou) buffer = rp.limpo ? await obs.religarCamera(rp.base) ? 'ligado' : 'parado' : await obs.religarBuffer(); throw e; } finally { clearTimeout(prazo); chegouArquivo = null; }
   await abrirLance(await arquivo);
 }
-const itemVideo = async sim => { const id = await obs.item(CENA_REPLAY, VIDEO_REPLAY); if (id === null) throw new Error('O vídeo do replay não está mais no OBS. Clique em Ajustar e monte de novo.'); return { requestType: 'SetSceneItemEnabled', requestData: { sceneName: CENA_REPLAY, sceneItemId: id, sceneItemEnabled: sim } }; };
+const itemVideo = async sim => { const id = await obs.item(BOTAO_REPLAY, VIDEO_REPLAY); if (id === null) throw new Error('O vídeo do replay não está mais no OBS. Clique em Ajustar e monte de novo.'); return { requestType: 'SetSceneItemEnabled', requestData: { sceneName: BOTAO_REPLAY, sceneItemId: id, sceneItemEnabled: sim } }; };
 /* Do começo do trecho escolhido. O arquivo vem com folga, então pula para os últimos segundos. Logo depois de recomeçar,
    o OBS às vezes ignora o pulo: por isso ele vai duas vezes. Com o vídeo já tocando, basta pular. */
 const pausa = ms => ({ requestType: 'Sleep', requestData: { sleepMillis: ms } });
@@ -3764,7 +3805,7 @@ async function enquadrar(destino, ms) {
   const { sceneItemId } = (await itemVideo(true)).requestData, { baseWidth: W, baseHeight: H } = await obs.pedir('GetVideoSettings'), de = janela, n = ms ? Math.round(ms / 33) : 1, passos = [];
   for (let i = 1; i <= n; i++) {
     const k = i / n, e = k * k * (3 - 2 * k), [l, t, w] = ['l', 't', 'w'].map(c => de[c] + (destino[c] - de[c]) * e);
-    passos.push({ requestType: 'SetSceneItemTransform', requestData: { sceneName: CENA_REPLAY, sceneItemId, sceneItemTransform: { positionX: -l * W / w, positionY: -t * H / w, boundsWidth: W / w, boundsHeight: H / w } } }); if (i < n) passos.push(pausa(33));
+    passos.push({ requestType: 'SetSceneItemTransform', requestData: { sceneName: BOTAO_REPLAY, sceneItemId, sceneItemTransform: { positionX: -l * W / w, positionY: -t * H / w, boundsWidth: W / w, boundsHeight: H / w } } }); if (i < n) passos.push(pausa(33));
   }
   janela = destino; await obs.lote(passos);
 }
@@ -3833,43 +3874,64 @@ $('#rpImagem').onpointermove = ev => { if (ev.pointerType === 'mouse') { passand
 $('#rpImagem').onclick = ev => mirar(ev.detail ? pontoDe(ev) : { x: .5, y: .5 });
 $('#rpSemZoom').onclick = () => mirar(null); $('#rpNivel').value = rp.zoom;
 $('#rpNivel').oninput = ev => { rp.zoom = +ev.target.value; pintarZoom(); }; $('#rpNivel').onchange = () => { gravar('replay', rp); if (noReplay && alvo) aproximar(); };
-/* Com a transição de vídeo, o lance recomeça na hora em que ela tapa a tela; sem isso o começo se perderia atrás dela. */
-async function tocarLance(espera = 0) {
-  tocando = false; const mira = alvo; await aproximar(0, 0, true);
-  await obs.lote([...doComeco(), await itemVideo(true), ...(espera ? [pausa(espera), pular(), pausa(80)] : [])]);
-  tocando = true; lanceNovo = false; pintarReplay(); if (mira) aproximar(900, 1000);
+const mostrar = async (nome, sceneItemEnabled) => { const sceneItemId = await obs.item(BOTAO_REPLAY, nome); return sceneItemId === null ? [] : [{ requestType: 'SetSceneItemEnabled', requestData: { sceneName: BOTAO_REPLAY, sceneItemId, sceneItemEnabled } }]; };
+/* Com a animação, o lance entra na hora em que ela tapa a tela toda. */
+async function tocarLance(animar = false) {
+  tocando = false; const mira = alvo, comAnimacao = animar && rp.animacao ? await mostrar(ANIMACAO_REPLAY, true) : []; await aproximar(0, 0, true);
+  const entra = [await itemVideo(true), ...await mostrar(SELO_REPLAY, true)], lance = () => obs.pedir('GetMediaInputStatus', { inputName: VIDEO_REPLAY });
+  /* Logo depois de abrir o arquivo, o OBS ainda pode dar a duração do lance anterior. */
+  duracao = (await lance()).mediaDuration || duracao;
+  await obs.lote(comAnimacao.length ? [{ requestType: 'TriggerMediaInputAction', requestData: { inputName: ANIMACAO_REPLAY, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' } }, ...comAnimacao, pausa(550), ...doComeco(), ...entra] : [...doComeco(), ...entra]);
+  const { mediaCursor, mediaDuration, mediaState } = await lance(), acabou = mediaState === 'OBS_MEDIA_STATE_ENDED'; if (!acabou && mediaDuration > 0 && (mediaDuration !== duracao || mediaCursor < duracao - rp.segundos * 1000 - 500)) { duracao = mediaDuration; await obs.lote([pular()]); }
+  if (comAnimacao.length) mostrar(ANIMACAO_REPLAY, false).then(some => obs.lote([pausa(1200), ...some])).catch(e => console.error(e));
+  tocando = noReplay; lanceNovo = false; pintarReplay(); if (acabou && noReplay) return voltarDoReplay(); /* lance mais curto que a animação */
+  if (mira && noReplay) aproximar(900, 1000);
 }
+/* O replay acontece todo dentro de uma cena: ela mostra o jogo, passa a animação e então o lance. */
 async function irParaReplay() {
   if (noReplay) return tocarLance();
-  minha = true; await obs.paraPaineis({ de: EU, sala, replay: true }); await tocarLance();
-  await obs.irPara(CENA_REPLAY);
+  minha = true;
+  try {
+    await obs.paraPaineis({ de: EU, sala, replay: true });
+    if (await obs.cenaAtual() !== BOTAO_REPLAY) { await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); await obs.irPara(BOTAO_REPLAY); await obs.esperar(200); }
+    noReplay = true; pintarReplay(); await tocarLance(true);
+  } finally { minha = false; }
 }
 async function voltarDoReplay() { tocando = false; await obs.irPara(cenaDoJogo || rp.base); }
-const capa = tapar => { obs.evento('placar-volei-capa', { tapar }).catch(e => console.error(e)); };
-async function trocouReplay(cena, transicao) {
-  if (cena !== CENA_REPLAY) { if (noReplay) { ultimoAlvo = alvo; alvo = null; vezZoom++; } esvaziar = noReplay; cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; if (rp.botao && souDono) obs.espelhar(BOTAO_REPLAY, cena).catch(e => console.error(e)); return pintarReplay(); }
-  if (noReplay) return; noReplay = true; pintarReplay();
-  const comecou = Date.now(), espera = await obs.temStinger(transicao) ? 800 : 0;
-  if (minha) { minha = false; if (espera) await tocarLance(espera); return; }
-  if (!souDono || alheio > Date.now()) return;
-  try {
-    if (!lanceNovo) { ocupado = true; capa(true);
-      /* Se o OBS não responder, volta para o jogo em vez de deixar a tela presa. */
-      let prazo; try { await Promise.race([(async () => { await obs.lote([await itemVideo(false)]); await guardarLance(); })(), new Promise((_, falhar) => { prazo = setTimeout(() => falhar(new Error('O OBS demorou demais para salvar o lance. Tente de novo.')), 10000); })]); } finally { clearTimeout(prazo); } }
-    await tocarLance(Math.max(0, espera - (Date.now() - comecou)));
-    /* Se a transição já acabou, a capa é que estava na tela: o lance recomeça junto com a saída dela. */
-    capa(false); if (espera && Date.now() - comecou > 1400) await obs.lote([pular()]);
-  } catch (e) { capa(false); await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
+/* Saiu da cena do replay. O que está nela só muda quando a transição acaba: até lá, ela ainda aparece. */
+async function trocouReplay(cena) {
+  if (noReplay) { ultimoAlvo = alvo; alvo = null; vezZoom++; }
+  esvaziar = noReplay; cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; pintarReplay();
+  if (!esvaziar && rp.uma && souDono) await obs.espelhar(BOTAO_REPLAY, cena);
 }
-/* Clique na cena do replay no OBS, ou um atalho para ela: o jogo segue no ar enquanto o lance é salvo; só depois passa a transição. */
+async function limparReplay() {
+  esvaziar = false; if (!souDono) return;
+  if (await obs.cenaAtual() !== BOTAO_REPLAY) await obs.espelhar(BOTAO_REPLAY, cenaDoJogo);
+  if (!rp.limpo) { const b = await obs.religarBuffer(); buffer = b === 'falta' ? b : 'ligado'; pintarReplay(); }
+}
+async function refazer() { await montarCenas(rp.base); setTimeout(() => enviar(false), 1500); }
+/* Clique na cena do replay no OBS, ou um atalho para ela: o jogo segue no ar enquanto o lance é salvo; só depois passa a animação. */
 async function clicouReplay() {
-  if (noReplay) { noReplay = tocando = false; ultimoAlvo = alvo; alvo = null; vezZoom++; pintarReplay(); }
-  if (!souDono || alheio > Date.now()) return;
+  if (minha || noReplay || !souDono || alheio > Date.now()) return;
   for (let i = 0; i < 40 && ocupado; i++) await obs.esperar(200);
-  const aqui = async () => await obs.cenaAtual() === BOTAO_REPLAY; if (!await aqui()) return;
+  const aqui = async () => await obs.cenaAtual() === BOTAO_REPLAY; if (minha || noReplay || !await aqui()) return;
   ocupado = true; msgReplay = 'Salvando o lance. O jogo continua no ar.'; pintarReplay();
-  try { if (!lanceNovo) await guardarLance(); msgReplay = ''; if (await aqui()) await irParaReplay(); }
+  try {
+    /* Montagem antiga, ou alguém apagou o vídeo do replay: refaz antes de seguir. */
+    if (!rp.uma || await obs.item(BOTAO_REPLAY, VIDEO_REPLAY) === null) await refazer(); else if (esvaziar) await obs.espelhar(BOTAO_REPLAY, cenaDoJogo);
+    esvaziar = false; ocupado = true; if (!lanceNovo) await guardarLance(); msgReplay = ''; if (await aqui()) await irParaReplay(); }
   catch (e) { if (await aqui()) await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
+}
+/* Se a pessoa clica numa cena com outra transição ainda correndo, o OBS não avisa. Por isso o painel também confere. Quem conta o
+   tempo é o OBS, porque o navegador quase para os relógios de uma aba escondida. */
+let cenaVista = '', vigia = 0;
+async function vigiar() {
+  const eu = ++vigia; let antes = '';
+  while (eu === vigia && obs.situacao === 'conectado') {
+    await obs.esperar(700); if (eu !== vigia) return; const cena = await obs.cenaAtual();
+    if (cena !== cenaVista && cena === antes) { obs.aoTrocar(cena, ''); if (cena !== BOTAO_REPLAY && esvaziar) limparReplay().catch(falhaReplay); }
+    antes = cena;
+  }
 }
 function avisoReplay(tipo, d) {
   if (tipo === 'VendorEvent') {
@@ -3883,7 +3945,7 @@ function avisoReplay(tipo, d) {
   else if (tipo === 'MediaInputPlaybackEnded' && d.inputName === VIDEO_REPLAY) { if (tocando && noReplay) voltarDoReplay().catch(falhaReplay); }
   else if (tipo === 'SceneTransitionEnded' && esvaziar) {
     /* O OBS guarda o que foi ao ar, e isso inclui o replay. Recomeçar do zero evita que ele apareça dentro do próximo. O plugin só vê a câmera e não precisa disso. */
-    esvaziar = false; if (souDono) itemVideo(false).then(i => obs.lote([i])).then(() => rp.limpo ? 'ligado' : obs.religarBuffer()).then(b => { buffer = b === 'falta' ? b : 'ligado'; pintarReplay(); }).catch(e => console.error(e));
+    limparReplay().catch(e => console.error(e));
   }
 }
 const noBotao = f => async () => { if (ocupado) return; ocupado = true; msgReplay = ''; pintarReplay(); try { await f(); } catch (e) { falhaReplay(e); } finally { ocupado = false; pintarReplay(); } };
@@ -3905,13 +3967,16 @@ $('#rpSegundos').onchange = async ev => {
   try { if (rp.limpo) await obs.guardarCamera(rp.base, rp.segundos); else { await obs.configurarBuffer(rp.segundos); buffer = await obs.religarBuffer(); } pintarReplay(); } catch (e) { falhaReplay(e); }
 };
 async function montarCenas(base) {
-  await obs.criarCena(CENA_REPLAY, base); await obs.criarVideo(CENA_REPLAY, VIDEO_REPLAY); await obs.criarFonte(CENA_REPLAY, SELO_REPLAY, fonteAjustes('replay'));
-  await obs.criarBotao(BOTAO_REPLAY, base); if (!rp.botao) await obs.recarregarPaginas();
+  const antiga = !rp.uma;
+  await obs.criarBotao(BOTAO_REPLAY, base); await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, fonteAjustes('replay')); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
   const limpo = rp.soCamera && await obs.temPlugin(); if (rp.limpo && rp.base && (!limpo || rp.base !== base)) await obs.tirarFiltroCamera(rp.base);
   let pesado = false; if (limpo) await obs.guardarCamera(base, rp.segundos); else pesado = (await obs.configurarBuffer(rp.segundos)).pesado;
-  const propria = await obs.acharStinger(/transicao-replay[^\\/]*\.webm$/i, 850), t = propria || (logoEmTudo() && logo.nome);
-  if (t) await obs.pedir('SetSceneSceneTransitionOverride', { sceneName: CENA_REPLAY, transitionName: t, transitionDuration: 800 });
-  Object.assign(rp, { montado: true, botao: true, limpo, base, transicao: propria || '' }); gravar('replay', rp);
+  /* A animação toca dentro da cena. O arquivo é o mesmo que a pessoa já escolheu no Stinger. */
+  const propria = await obs.acharStinger(/transicao-replay[^\\/]*\.webm$/i, 850), t = propria || (logoEmTudo() && await obs.acharStinger(/transicao-(titans|geral)[^\\/]*\.webm$/i, 750)), animacao = t ? obs.arquivoStinger : '';
+  if (animacao) await obs.criarVideo(BOTAO_REPLAY, ANIMACAO_REPLAY, { local_file: animacao, hw_decode: false, clear_on_media_end: true });
+  await obs.empilhar(BOTAO_REPLAY, [VIDEO_REPLAY, SELO_REPLAY, ANIMACAO_REPLAY]);
+  if (antiga) { if (await obs.cenaAtual() === REPLAY_ANTIGO) await obs.irPara(base); await obs.tirarCena(REPLAY_ANTIGO); await obs.recarregarPaginas(); }
+  Object.assign(rp, { montado: true, uma: true, limpo, base, animacao, transicao: propria || '' }); delete rp.botao; gravar('replay', rp); vigiar().catch(() => {});
   await cuidarReplay(); if (!limpo && buffer !== 'falta') buffer = await obs.religarBuffer(); pintarReplay();
   return `Pronto: a cena "${BOTAO_REPLAY}" está no OBS${propria ? ', com a transição do replay' : ''}. ${limpo ? 'O replay mostra só a câmera, sem o placar. ' : rp.soCamera ? 'O plugin Source Record não está no OBS, então o placar aparece no replay. ' : ''}${FALTAS[buffer] || 'Para usar, clique nessa cena no OBS ou vá na aba Replay.'}${pesado ? ' Para não pesar no PC, no OBS abra Configurações > Saída e, na gravação, deixe a mesma qualidade (ou o mesmo codificador) da transmissão.' : ''}`;
 }

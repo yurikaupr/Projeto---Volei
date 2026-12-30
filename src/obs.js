@@ -118,7 +118,7 @@ class ConexaoOBS {
         const a = await this.ajustesDe(t.transitionName);
         if (!arquivo.test((a && a.path) || '')) continue;
         await this.pedir('SetCurrentSceneTransitionSettings', { transitionSettings: { tp_type: 0, transition_point: corte } });
-        achou = t.transitionName; break;
+        this.arquivoStinger = a.path; achou = t.transitionName; break;
       }
     } finally { if (antes) await this.pedir('SetCurrentSceneTransition', { transitionName: antes }); }
     return achou;
@@ -175,6 +175,22 @@ class ConexaoOBS {
     else await this.pedir('CreateSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA, filterKind: 'source_record_filter', filterSettings });
     await this.pedir('SetSourceFilterEnabled', { sourceName: cena, filterName: FILTRO_CAMERA, filterEnabled: true });
   }
+  /* O plugin responde "salvei" mesmo quando a gravação dele nem começou, e não tenta de novo sozinho. Quem conta a verdade é a lista de saídas do OBS. */
+  async cameraGravando() { const s = (await this.pedir('GetOutputList')).outputs.find(x => x.outputName.includes(FILTRO_CAMERA)); return s ? s.outputActive : null; }
+  async esperarCamera(ativa, ms) { for (let i = 0; i < ms / 250; i++) { if (await this.cameraGravando() === ativa) return true; await this.esperar(250); } return false; }
+  async religarCamera(cena, mais = {}) {
+    const por = filterSettings => this.pedir('SetSourceFilterSettings', { sourceName: cena, filterName: FILTRO_CAMERA, filterSettings });
+    await por({ replay_buffer: false }); await this.esperarCamera(null, 3000); await this.esperar(300); await por({ replay_buffer: true, ...mais });
+    return this.esperarCamera(true, 3000);
+  }
+  /* 'ligado', 'ligando' (estava parada e voltou agora) ou 'parado'. Se o codificador da transmissão não abre uma segunda vez,
+     tenta a outra forma de usar a placa Intel e, por último, o processador, com metade dos quadros para pesar menos. */
+  async garantirCamera(cena) {
+    if (await this.cameraGravando()) return 'ligado';
+    if (await this.esperarCamera(true, 3000)) return 'ligando';
+    for (const mais of [{}, { encoder: 'obs_qsv11_soft_v2' }, { encoder: 'obs_x264', preset: 'ultrafast', frame_rate_divisor: 2 }]) if (await this.religarCamera(cena, mais)) return 'ligando';
+    return 'parado';
+  }
   async tirarFiltroCamera(cena) { if (await this.filtroCamera(cena)) await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); }
   async salvarCamera(cena) {
     const { responseData: r } = await this.pedir('CallVendorRequest', { vendorName: 'source-record', requestType: 'replay_buffer_save', requestData: { source: cena, filter: FILTRO_CAMERA } });
@@ -184,25 +200,35 @@ class ConexaoOBS {
   async pararBuffer() {
     try { if ((await this.pedir('GetReplayBufferStatus')).outputActive) await this.pedir('StopReplayBuffer'); } catch (e) { if (e.codigo !== 604) throw e; }
   }
-  /* Cena de clicar no replay: por dentro é a cena que já estava no ar, então ninguém percebe a troca enquanto o lance é salvo. */
+  /* A cena do replay: embaixo, a cena que já estava no ar, então ninguém percebe a troca enquanto o lance é salvo. Por cima,
+     escondidos, o vídeo do lance, o selo e a animação, na ordem de `camadas`. */
   async criarBotao(nome, base) {
     try { await this.pedir('CreateScene', { sceneName: nome }); } catch (e) { if (e.codigo !== 601) throw e; }
-    const [{ transitions }, { scenes }, { sceneItems }] = await Promise.all([this.pedir('GetSceneTransitionList'), this.pedir('GetSceneList'), this.pedir('GetSceneItemList', { sceneName: nome })]);
-    const corte = transitions.find(t => t.transitionKind === 'cut_transition'); if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
-    for (const i of sceneItems) if (!scenes.some(s => s.sceneName === i.sourceName)) await this.pedir('RemoveSceneItem', { sceneName: nome, sceneItemId: i.sceneItemId });
+    const { transitions } = await this.pedir('GetSceneTransitionList'), corte = transitions.find(t => t.transitionKind === 'cut_transition');
+    if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
     await this.espelhar(nome, base);
   }
+  async empilhar(cena, camadas) {
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: cena });
+    for (const c of camadas) { const i = sceneItems.find(x => x.sourceName === c); if (i) await this.pedir('SetSceneItemIndex', { sceneName: cena, sceneItemId: i.sceneItemId, sceneItemIndex: sceneItems.length - 1 }); }
+  }
+  /* Deixa à vista só a cena do jogo. Ela aparece antes de as outras camadas sumirem. */
   async espelhar(nome, cena) {
-    if (await this.item(nome, cena) === null) { const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false }); await this.encaixar(nome, sceneItemId); }
+    if (await this.item(nome, cena) === null) {
+      const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false });
+      await this.encaixar(nome, sceneItemId); await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
+    }
     const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
     await this.lote(sceneItems.sort((a, b) => (b.sourceName === cena) - (a.sourceName === cena)).map(i => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName: nome, sceneItemId: i.sceneItemId, sceneItemEnabled: i.sourceName === cena } })));
   }
+  async espelhada(nome) { const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sceneItemEnabled && x.sourceType === 'OBS_SOURCE_TYPE_SCENE'); return i ? i.sourceName : ''; }
+  async tirarCena(nome) { const { scenes } = await this.pedir('GetSceneList'); if (scenes.some(s => s.sceneName === nome)) await this.pedir('RemoveScene', { sceneName: nome }); }
   /* As páginas do placar já abertas no OBS só pegam a versão nova assim. */
   async recarregarPaginas() {
     for (const { inputName } of (await this.pedir('GetInputList', { inputKind: 'browser_source' })).inputs) if (inputName.startsWith('Vôlei: ')) await this.pedir('PressInputPropertiesButton', { inputName, propertyName: 'refreshnocache' });
   }
-  async criarVideo(cena, nome) {
-    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true };
+  async criarVideo(cena, nome, mais = {}) {
+    const { inputs } = await this.pedir('GetInputList', { inputKind: 'ffmpeg_source' }), ajustes = { is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false, hw_decode: true, ...mais };
     let id;
     if (inputs.some(i => i.inputName === nome)) {
       await this.pedir('SetInputSettings', { inputName: nome, inputSettings: ajustes });
@@ -223,7 +249,6 @@ class ConexaoOBS {
     }
     return 0;
   }
-  async temStinger(nome) { return (await this.pedir('GetSceneTransitionList')).transitions.some(t => t.transitionName === nome && t.transitionKind === 'obs_stinger_transition'); }
 
   async soltarLogo(logo) {
     const { transitions, currentSceneTransitionName: atual } = await this.pedir('GetSceneTransitionList'), t = transitions.find(x => x.transitionKind === 'fade_transition');
