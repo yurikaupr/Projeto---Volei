@@ -1178,7 +1178,7 @@ $('#rpSegundos').onchange = async ev => {
 };
 async function montarCenas(base) {
   const antiga = !rp.uma;
-  await obs.criarBotao(BOTAO_REPLAY, base); await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, { ...fonteAjustes('replay'), ...SELO }); seloCerto = ''; await posicionarSelo(); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
+  await obs.criarBotao(BOTAO_REPLAY, base); /* Lido pelo processador: medido no notebook da live, a placa de vídeo já fica no limite com o OBS. */ await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY, { hw_decode: false }); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, { ...fonteAjustes('replay'), ...SELO }); seloCerto = ''; await posicionarSelo(); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
   const limpo = rp.soCamera && await obs.temPlugin(); if (!limpo || rp.base !== base) await obs.tirarFiltroCamera(rp.base); if (!limpo) await obs.tirarFiltroCamera(base);
   await obs.limitarFps();
   let pesado = false; if (limpo) await obs.guardarCamera(base, rp.segundos); else pesado = (await obs.configurarBuffer(rp.segundos)).pesado;
