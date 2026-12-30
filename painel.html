@@ -376,8 +376,9 @@ body[data-aba=jogo] [data-parte]:not([data-parte=jogo]),body[data-aba=live] [dat
     <fieldset><legend>Como o replay aparece</legend><div class="duas">
       <label>Canto do selo<select id="rpLado"><option value="sd">Em cima, à direita</option><option value="se">Em cima, à esquerda</option></select></label>
     </div>
+      <label class="opcao"><input id="rpSemPlacar" type="checkbox"> Esconder o placar no replay (corta um pouco as bordas, sem pesar)</label>
       <label class="opcao"><input id="rpSoCamera" type="checkbox"> Só a câmera, sem o placar por cima (pesa mais e precisa de um plugin)</label>
-      <p class="dica">Desmarcado, o replay usa o que o próprio OBS guardou, com o placar daquele momento. Marcado, precisa do plugin gratuito <a href="https://obsproject.com/forum/resources/source-record.1285/" target="_blank" rel="noopener">Source Record</a> no OBS. Instale, feche e abra o OBS, e clique em Montar o replay. Ele roda junto com o OBS, sem abrir nada, e grava a câmera à parte: teste antes da live.</p></fieldset>
+      <p class="dica">Desmarcado, o replay usa o que o próprio OBS guardou. Marcado, precisa do plugin gratuito <a href="https://obsproject.com/forum/resources/source-record.1285/" target="_blank" rel="noopener">Source Record</a> no OBS. Instale, feche e abra o OBS, e clique em Montar o replay. Ele roda junto com o OBS, sem abrir nada, e grava a câmera à parte: teste antes da live.</p></fieldset>
     <fieldset><legend>Montar no OBS, uma vez só</legend>
       <ol class="dica"><li>Conecte o painel ao OBS, em Preparar.</li><li>Para a transição: <a href="transicoes/transicao-replay.webm" download>baixe o vídeo do replay</a>. No OBS, em Transições de cena, clique em <b>+</b>, escolha <b>Stinger</b> e abra esse vídeo. Pode deixar para depois.</li><li>No OBS, deixe no ar a cena da sua câmera e clique no botão abaixo.</li><li>Feche e abra o OBS uma vez, se o painel pedir.</li></ol>
       <button id="montarReplay" class="principal" type="button">Montar o replay</button><p id="montarMsg" role="status"></p>
@@ -3753,7 +3754,7 @@ $('#criarCenas').onclick = () => montar(async base => {
    O OBS guarda sempre os últimos segundos do que foi ao ar. O painel pede o arquivo, abre na cena do replay em
    câmera lenta e volta para a cena de antes quando o vídeo acaba. Clicar na cena do replay no OBS faz o mesmo. */
 const VIDEO_REPLAY = 'Vôlei: vídeo do replay', SELO_REPLAY = 'Vôlei: selo do replay', ANIMACAO_REPLAY = 'Vôlei: animação do replay', FALTA_REABRIR = 'Falta só fechar e abrir o OBS uma vez. Depois disso o replay liga sozinho.', FALTA_PLUGIN = 'O plugin Source Record não está ligado na cena da câmera. Clique em Ajustar e monte o replay de novo.';
-const rp = { montado: false, segundos: 8, velocidade: 50, zoom: 2, soCamera: false, limpo: false, base: '', transicao: '', ...ler('replay', {}) }; rp.zoom = Math.min(2, rp.zoom);
+const rp = { montado: false, segundos: 8, velocidade: 50, zoom: 2, soCamera: false, semPlacar: true, limpo: false, base: '', transicao: '', ...ler('replay', {}) }; rp.zoom = Math.min(2, rp.zoom);
 /* O caminho normal é o buffer de replay do próprio OBS. Quem tinha montado com o plugin passa para ele uma vez; depois, só marcando a opção. */
 if (!rp.nativo) { rp.soCamera = rp.uma = false; rp.nativo = true; gravar('replay', rp); }
 /* noReplay: a cena do replay está no ar. minha: fui eu que pedi a troca. alheio: outra aba do painel está cuidando dela. */
@@ -3806,6 +3807,7 @@ async function abrirLance(arquivo) {
 /* Se o aviso de "salvei" não chegar, o painel pergunta ao OBS qual foi o último arquivo. */
 async function procurarLance(antes) { while (chegouArquivo) { await obs.esperar(500); const a = await obs.ultimoLance(); if (a && a !== antes && chegouArquivo) chegouArquivo(a); if (a && a !== antes) return; } }
 async function guardarLance() {
+  cenaDoLance = cenaDoJogo;
   buffer = await ligarReplay();
   if (FALTAS[buffer]) throw new Error(FALTAS[buffer]);
   if (buffer === 'ligando') throw new Error('O replay acabou de ligar e ainda não tem lance guardado. Espere alguns segundos e clique de novo.');
@@ -3823,7 +3825,18 @@ const pular = () => ({ requestType: 'SetMediaInputCursor', requestData: { inputN
 const doComeco = () => [{ requestType: 'TriggerMediaInputAction', requestData: { inputName: VIDEO_REPLAY, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' } }, pausa(80), pular(), pausa(170), pular(), pausa(80)];
 /* ---------- zoom do replay: `alvo` é o ponto clicado, de 0 a 1; `janela` é a parte do vídeo que está enchendo a tela ---------- */
 const INTEIRA = { l: 0, t: 0, w: 1 }; let alvo = null, passando = null, ultimoAlvo = null, janela = INTEIRA, vezZoom = 0, filaZoom = Promise.resolve();
-const janelaDe = a => { if (!a) return INTEIRA; const w = 1 / rp.zoom, dentro = v => Math.min(1 - w, Math.max(0, v - w / 2)); return { l: dentro(a.x), t: dentro(a.y), w }; };
+/* O OBS guarda o que foi ao ar, com o placar. Sem plugin, o jeito de ele não aparecer é aproximar só o bastante para a faixa
+   sair da tela. Alturas em 1080p, com o tamanho em 100%, medidas na página do placar. */
+const ALTURA_PLACAR = { liga: 54, tv: 149, compacto: 120, colunas: 264 }; let cenaDoLance = '';
+function aberta() {
+  const c = estado.config, blocos = (CENAS_OBS.find(([n]) => n === cenaDoLance) || [])[1], tem = k => blocos ? blocos.includes(k) : cenaDoLance !== rp.base && !!estado.tela[k];
+  if (!rp.semPlacar || rp.limpo || !(tem('placar') || tem('seq') || tem('parciais'))) return INTEIRA;
+  const f = c.formato || 'liga', pos = c.posicao || 'cb', emBaixo = !tem('placar') || ['ie', 'id', 'cb'].includes(pos), direita = c.ladoSeq === 'dir';
+  const tapa = tem('placar') ? ((emBaixo && f === 'liga' ? 36 : 48) + ALTURA_PLACAR[f] * (c.tamanho || 100) / 100 + 6) / 1080 : tem('parciais') ? 158 / 1080 : 0, lado = tem('seq') ? 257 / 1920 : 0, w = 1 - Math.max(tapa, lado);
+  return { l: lado ? (direita ? 0 : 1 - w) : (1 - w) / 2, t: emBaixo ? 0 : 1 - w, w };
+}
+/* O zoom escolhido fica sempre dentro da parte sem placar. */
+const janelaDe = a => { const f = aberta(); if (!a) return f; const w = Math.min(1 / rp.zoom, f.w), dentro = (v, de) => Math.min(de + f.w - w, Math.max(de, v - w / 2)); return { l: dentro(a.x, f.l), t: dentro(a.y, f.t), w }; };
 async function enquadrar(destino, ms) {
   const { sceneItemId } = (await itemVideo(true)).requestData, { baseWidth: W, baseHeight: H } = await obs.pedir('GetVideoSettings'), de = janela, n = ms ? Math.round(ms / 33) : 1, passos = [];
   for (let i = 1; i <= n; i++) {
@@ -3835,7 +3848,7 @@ async function enquadrar(destino, ms) {
 /* Um movimento por vez: um clique novo espera o anterior terminar e sai de onde ele parou. */
 function aproximar(ms = 700, atraso = 0, inteira = false) {
   const vez = ++vezZoom;
-  filaZoom = filaZoom.then(async () => { if (atraso) await obs.esperar(atraso); if (vez === vezZoom) await enquadrar(inteira ? INTEIRA : janelaDe(alvo), ms); }).catch(e => console.error(e));
+  filaZoom = filaZoom.then(async () => { if (atraso) await obs.esperar(atraso); if (vez === vezZoom) await enquadrar(inteira ? aberta() : janelaDe(alvo), ms); }).catch(e => console.error(e));
   return filaZoom;
 }
 function pintarZoom() {
@@ -3976,6 +3989,7 @@ $('#rpAgora').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sa
 $('#rpGuardar').onclick = noBotao(async () => { await obs.paraPaineis({ de: EU, sala, replay: true }); await guardarLance(); await obs.lote(doComeco()); });
 $('#rpUltimo').onclick = noBotao(() => { if (!noReplay && !lanceNovo && !alvo) alvo = ultimoAlvo; return irParaReplay(); }); $('#rpVoltar').onclick = noBotao(voltarDoReplay);
 $('#ajustarReplay').onclick = $('#abrirReplay').onclick = () => { $('#rpLado').value = estado.config.ladoReplay === 'se' ? 'se' : 'sd'; $('#montarMsg').textContent = ''; pintarReplay(); abrir('#dObs', 'replay', 'Replay'); };
+$('#rpSemPlacar').checked = rp.semPlacar; $('#rpSemPlacar').onchange = ev => { rp.semPlacar = ev.target.checked; gravar('replay', rp); if (noReplay) aproximar(); };
 $('#rpSoCamera').checked = rp.soCamera; $('#rpSoCamera').onchange = ev => { rp.soCamera = ev.target.checked; gravar('replay', rp); $('#montarMsg').textContent = 'Clique em Montar o replay para valer.'; };
 $('#rpSegundos').value = rp.segundos; $('#rpVelocidade').value = rp.velocidade;
 $('#rpLado').onchange = ev => mudar({ config: { ...estado.config, ladoReplay: ev.target.value } });
