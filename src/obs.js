@@ -235,8 +235,16 @@ class ConexaoOBS {
       const { sceneItemId } = await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: cena, sceneItemEnabled: false });
       await this.encaixar(nome, sceneItemId); await this.pedir('SetSceneItemIndex', { sceneName: nome, sceneItemId, sceneItemIndex: 0 });
     }
-    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome });
+    const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sourceName === cena);
+    if (i.sceneItemTransform.cropRight) await this.recortarEspelho(nome, cena, false);
     await this.lote(sceneItems.sort((a, b) => (b.sourceName === cena) - (a.sourceName === cena)).map(i => ({ requestType: 'SetSceneItemEnabled', requestData: { sceneName: nome, sceneItemId: i.sceneItemId, sceneItemEnabled: i.sourceName === cena } })));
+  }
+  /* Com o vídeo por cima, ninguém vê o jogo embaixo, mas o OBS desenharia tudo do mesmo jeito. Esconder cortaria o som ao vivo:
+     recortado em 2 x 2 pontos, ele segue tocando e quase não custa. */
+  async recortarEspelho(nome, cena, sim) {
+    const sceneItemId = await this.item(nome, cena); if (sceneItemId === null) return;
+    const { baseWidth: W, baseHeight: H } = await this.pedir('GetVideoSettings');
+    await this.pedir('SetSceneItemTransform', { sceneName: nome, sceneItemId, sceneItemTransform: { cropLeft: 0, cropTop: 0, cropRight: sim ? W - 2 : 0, cropBottom: sim ? H - 2 : 0, boundsWidth: sim ? 2 : W, boundsHeight: sim ? 2 : H } });
   }
   async espelhada(nome) { const { sceneItems } = await this.pedir('GetSceneItemList', { sceneName: nome }), i = sceneItems.find(x => x.sceneItemEnabled && x.sourceType === 'OBS_SOURCE_TYPE_SCENE'); return i ? i.sourceName : ''; }
   async tirarCena(nome) { const { scenes } = await this.pedir('GetSceneList'); if (scenes.some(s => s.sceneName === nome)) await this.pedir('RemoveScene', { sceneName: nome }); }
