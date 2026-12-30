@@ -145,8 +145,19 @@ class ConexaoOBS {
     const folga = 5;
     const avancado = await ver('Output', 'Mode') === 'Advanced', parte = avancado ? 'AdvOut' : 'SimpleOutput';
     await por(parte, 'RecRB', true); await por(parte, 'RecRBTime', segundos + folga); await por(parte, 'RecRBSize', 256);
+    /* Nestes dois modos de gravação o OBS não tem buffer de replay, e reabrir não resolve. */
+    if (avancado ? await ver('AdvOut', 'RecType') === 'FFmpeg' : await ver('SimpleOutput', 'RecQuality') === 'Lossless') throw new Error(avancado ? 'No OBS, em Configurações > Saída > Gravação, troque o Tipo para Padrão: do jeito que está, o OBS não faz replay.' : 'No OBS, em Configurações > Saída, troque a Qualidade da gravação para "Igual à transmissão": em Sem perdas, o OBS não faz replay.');
     /* Gravação com qualidade própria obriga o PC a codificar o vídeo duas vezes durante a live. */
     return { pesado: avancado ? await ver('AdvOut', 'RecEncoder') !== 'none' : await ver('SimpleOutput', 'RecQuality') !== 'Stream' };
+  }
+  async fps() { const v = await this.pedir('GetVideoSettings'); return Math.round(v.fpsNumerator / v.fpsDenominator); }
+  /* Acima de 60 quadros por segundo a placa de vídeo de um notebook não acompanha: ela pula quadros e o lance demora ou nem é salvo.
+     O OBS só deixa mudar com tudo parado (live, gravação, câmera virtual e buffer). Devolve true se ficou em até 60. */
+  async limitarFps() {
+    if (await this.fps() <= 60) return true;
+    await this.pararBuffer(); for (let i = 0; i < 30 && (await this.pedir('GetOutputList')).outputs.some(x => x.outputActive); i++) await this.esperar(100);
+    try { await this.pedir('SetVideoSettings', { fpsNumerator: 60, fpsDenominator: 1 }); } catch (e) { if (e.codigo !== 500) throw e; }
+    return await this.fps() <= 60;
   }
   /* 'ligado', 'ligando' (acabou de ligar, ainda sem lance guardado) ou 'falta' (precisa fechar e abrir o OBS). */
   async ligarBuffer() {
@@ -155,6 +166,7 @@ class ConexaoOBS {
       await this.pedir('StartReplayBuffer'); return 'ligando';
     } catch (e) { if (e.codigo === 604) return 'falta'; if (e.codigo === 500) return 'ligando'; /* já estava ligando */ throw e; }
   }
+  async ultimoLance() { try { return (await this.pedir('GetLastReplayBufferReplay')).savedReplayPath || ''; } catch { return ''; } }
   /* A quantidade de segundos só vale quando o buffer liga de novo. */
   async religarBuffer() {
     const antes = await this.ligarBuffer(); if (antes !== 'ligado') return antes;
@@ -191,7 +203,12 @@ class ConexaoOBS {
     for (const mais of [{}, { encoder: 'obs_qsv11_soft_v2' }, { encoder: 'obs_x264', preset: 'ultrafast', frame_rate_divisor: 2 }]) if (await this.religarCamera(cena, mais)) return 'ligando';
     return 'parado';
   }
-  async tirarFiltroCamera(cena) { if (await this.filtroCamera(cena)) await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); }
+  async tirarFiltroCamera(cena) {
+    if (!cena || !await this.filtroCamera(cena)) return;
+    /* Para a gravação do plugin antes de tirar o filtro. */
+    if (await this.cameraGravando() !== null) { await this.pedir('SetSourceFilterSettings', { sourceName: cena, filterName: FILTRO_CAMERA, filterSettings: { replay_buffer: false } }); await this.esperarCamera(null, 3000); }
+    await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA });
+  }
   async salvarCamera(cena) {
     const { responseData: r } = await this.pedir('CallVendorRequest', { vendorName: 'source-record', requestType: 'replay_buffer_save', requestData: { source: cena, filter: FILTRO_CAMERA } });
     if (!r || !r.success) throw new Error('O plugin ainda não está guardando a câmera. Espere alguns segundos e tente de novo. Se continuar, feche e abra o OBS.');
