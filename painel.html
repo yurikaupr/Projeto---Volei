@@ -376,8 +376,8 @@ body[data-aba=jogo] [data-parte]:not([data-parte=jogo]),body[data-aba=live] [dat
     <fieldset><legend>Como o replay aparece</legend><div class="duas">
       <label>Canto do selo<select id="rpLado"><option value="sd">Em cima, à direita</option><option value="se">Em cima, à esquerda</option></select></label>
     </div>
-      <label class="opcao"><input id="rpSoCamera" type="checkbox"> Só a câmera, sem o placar por cima</label>
-      <p class="dica">Precisa do plugin gratuito <a href="https://obsproject.com/forum/resources/source-record.1285/" target="_blank" rel="noopener">Source Record</a> no OBS. Instale, feche e abra o OBS, e clique em Montar o replay. Ele grava a câmera à parte, então o PC trabalha mais: teste antes da live. Sem o plugin, o placar aparece no replay.</p></fieldset>
+      <label class="opcao"><input id="rpSoCamera" type="checkbox"> Só a câmera, sem o placar por cima (pesa mais e precisa de um plugin)</label>
+      <p class="dica">Desmarcado, o replay usa o que o próprio OBS guardou, com o placar daquele momento. Marcado, precisa do plugin gratuito <a href="https://obsproject.com/forum/resources/source-record.1285/" target="_blank" rel="noopener">Source Record</a> no OBS. Instale, feche e abra o OBS, e clique em Montar o replay. Ele roda junto com o OBS, sem abrir nada, e grava a câmera à parte: teste antes da live.</p></fieldset>
     <fieldset><legend>Montar no OBS, uma vez só</legend>
       <ol class="dica"><li>Conecte o painel ao OBS, em Preparar.</li><li>Para a transição: <a href="transicoes/transicao-replay.webm" download>baixe o vídeo do replay</a>. No OBS, em Transições de cena, clique em <b>+</b>, escolha <b>Stinger</b> e abra esse vídeo. Pode deixar para depois.</li><li>No OBS, deixe no ar a cena da sua câmera e clique no botão abaixo.</li><li>Feche e abra o OBS uma vez, se o painel pedir.</li></ol>
       <button id="montarReplay" class="principal" type="button">Montar o replay</button><p id="montarMsg" role="status"></p>
@@ -720,8 +720,19 @@ class ConexaoOBS {
     const folga = 5;
     const avancado = await ver('Output', 'Mode') === 'Advanced', parte = avancado ? 'AdvOut' : 'SimpleOutput';
     await por(parte, 'RecRB', true); await por(parte, 'RecRBTime', segundos + folga); await por(parte, 'RecRBSize', 256);
+    /* Nestes dois modos de gravação o OBS não tem buffer de replay, e reabrir não resolve. */
+    if (avancado ? await ver('AdvOut', 'RecType') === 'FFmpeg' : await ver('SimpleOutput', 'RecQuality') === 'Lossless') throw new Error(avancado ? 'No OBS, em Configurações > Saída > Gravação, troque o Tipo para Padrão: do jeito que está, o OBS não faz replay.' : 'No OBS, em Configurações > Saída, troque a Qualidade da gravação para "Igual à transmissão": em Sem perdas, o OBS não faz replay.');
     /* Gravação com qualidade própria obriga o PC a codificar o vídeo duas vezes durante a live. */
     return { pesado: avancado ? await ver('AdvOut', 'RecEncoder') !== 'none' : await ver('SimpleOutput', 'RecQuality') !== 'Stream' };
+  }
+  async fps() { const v = await this.pedir('GetVideoSettings'); return Math.round(v.fpsNumerator / v.fpsDenominator); }
+  /* Acima de 60 quadros por segundo a placa de vídeo de um notebook não acompanha: ela pula quadros e o lance demora ou nem é salvo.
+     O OBS só deixa mudar com tudo parado (live, gravação, câmera virtual e buffer). Devolve true se ficou em até 60. */
+  async limitarFps() {
+    if (await this.fps() <= 60) return true;
+    await this.pararBuffer(); for (let i = 0; i < 30 && (await this.pedir('GetOutputList')).outputs.some(x => x.outputActive); i++) await this.esperar(100);
+    try { await this.pedir('SetVideoSettings', { fpsNumerator: 60, fpsDenominator: 1 }); } catch (e) { if (e.codigo !== 500) throw e; }
+    return await this.fps() <= 60;
   }
   /* 'ligado', 'ligando' (acabou de ligar, ainda sem lance guardado) ou 'falta' (precisa fechar e abrir o OBS). */
   async ligarBuffer() {
@@ -730,6 +741,7 @@ class ConexaoOBS {
       await this.pedir('StartReplayBuffer'); return 'ligando';
     } catch (e) { if (e.codigo === 604) return 'falta'; if (e.codigo === 500) return 'ligando'; /* já estava ligando */ throw e; }
   }
+  async ultimoLance() { try { return (await this.pedir('GetLastReplayBufferReplay')).savedReplayPath || ''; } catch { return ''; } }
   /* A quantidade de segundos só vale quando o buffer liga de novo. */
   async religarBuffer() {
     const antes = await this.ligarBuffer(); if (antes !== 'ligado') return antes;
@@ -766,7 +778,12 @@ class ConexaoOBS {
     for (const mais of [{}, { encoder: 'obs_qsv11_soft_v2' }, { encoder: 'obs_x264', preset: 'ultrafast', frame_rate_divisor: 2 }]) if (await this.religarCamera(cena, mais)) return 'ligando';
     return 'parado';
   }
-  async tirarFiltroCamera(cena) { if (await this.filtroCamera(cena)) await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA }); }
+  async tirarFiltroCamera(cena) {
+    if (!cena || !await this.filtroCamera(cena)) return;
+    /* Para a gravação do plugin antes de tirar o filtro. */
+    if (await this.cameraGravando() !== null) { await this.pedir('SetSourceFilterSettings', { sourceName: cena, filterName: FILTRO_CAMERA, filterSettings: { replay_buffer: false } }); await this.esperarCamera(null, 3000); }
+    await this.pedir('RemoveSourceFilter', { sourceName: cena, filterName: FILTRO_CAMERA });
+  }
   async salvarCamera(cena) {
     const { responseData: r } = await this.pedir('CallVendorRequest', { vendorName: 'source-record', requestType: 'replay_buffer_save', requestData: { source: cena, filter: FILTRO_CAMERA } });
     if (!r || !r.success) throw new Error('O plugin ainda não está guardando a câmera. Espere alguns segundos e tente de novo. Se continuar, feche e abra o OBS.');
@@ -3736,7 +3753,9 @@ $('#criarCenas').onclick = () => montar(async base => {
    O OBS guarda sempre os últimos segundos do que foi ao ar. O painel pede o arquivo, abre na cena do replay em
    câmera lenta e volta para a cena de antes quando o vídeo acaba. Clicar na cena do replay no OBS faz o mesmo. */
 const VIDEO_REPLAY = 'Vôlei: vídeo do replay', SELO_REPLAY = 'Vôlei: selo do replay', ANIMACAO_REPLAY = 'Vôlei: animação do replay', FALTA_REABRIR = 'Falta só fechar e abrir o OBS uma vez. Depois disso o replay liga sozinho.', FALTA_PLUGIN = 'O plugin Source Record não está ligado na cena da câmera. Clique em Ajustar e monte o replay de novo.';
-const rp = { montado: false, segundos: 8, velocidade: 50, zoom: 2, soCamera: true, limpo: false, base: '', transicao: '', ...ler('replay', {}) }; rp.zoom = Math.min(2, rp.zoom);
+const rp = { montado: false, segundos: 8, velocidade: 50, zoom: 2, soCamera: false, limpo: false, base: '', transicao: '', ...ler('replay', {}) }; rp.zoom = Math.min(2, rp.zoom);
+/* O caminho normal é o buffer de replay do próprio OBS. Quem tinha montado com o plugin passa para ele uma vez; depois, só marcando a opção. */
+if (!rp.nativo) { rp.soCamera = rp.uma = false; rp.nativo = true; gravar('replay', rp); }
 /* noReplay: a cena do replay está no ar. minha: fui eu que pedi a troca. alheio: outra aba do painel está cuidando dela. */
 let buffer = '', cenaDoJogo = '', noReplay = false, tocando = false, minha = false, alheio = 0, esvaziar = false, ocupado = false, temLance = false, lanceNovo = false, chegouArquivo = null, duracao = 0, msgReplay = '';
 /* Com o painel aberto em mais de uma aba, só uma responde aos cliques feitos no OBS: a última que se conectou.
@@ -3753,11 +3772,12 @@ function pegarVez(tomar = true) {
 function largarVez() { souDono = false; if (largar) largar(); largar = null; }
 /* rp.soCamera é a escolha da pessoa; rp.limpo diz que o replay foi montado com o plugin, que guarda só a câmera. */
 async function ligarReplay() {
+  if (await obs.fps() > 60) return 'fps';
   if (!rp.limpo) return obs.ligarBuffer();
   const f = await obs.temPlugin() && await obs.filtroCamera(rp.base); if (!f || !f.filterEnabled) return 'plugin';
   await obs.pararBuffer(); return souDono || ocupado ? obs.garantirCamera(rp.base) : 'ligado';
 }
-const FALTAS = { falta: FALTA_REABRIR, plugin: FALTA_PLUGIN, parado: 'O plugin Source Record não consegue gravar a câmera. Feche e abra o OBS. Se continuar, clique em Ajustar, desmarque "só a câmera" e monte de novo: o replay volta, com o placar aparecendo.' };
+const FALTAS = { fps: 'O OBS está em mais de 60 quadros por segundo, e o PC não consegue salvar o lance assim. Pare a live, a gravação e a câmera virtual, abra Configurações > Vídeo no OBS e escolha 60 nos valores de FPS.', falta: FALTA_REABRIR, plugin: FALTA_PLUGIN, parado: 'O plugin Source Record não consegue gravar a câmera. Feche e abra o OBS. Se continuar, clique em Ajustar, desmarque "só a câmera" e monte de novo: o replay volta, com o placar aparecendo.' };
 const falhaReplay = e => { ocupado = minha = false; console.error(e); msgReplay = e.message; pintarReplay(); recado('Replay: ' + e.message); };
 function pintarReplay() {
   const on = obs.situacao === 'conectado', pronto = on && rp.montado && !FALTAS[buffer];
@@ -3783,12 +3803,15 @@ async function abrirLance(arquivo) {
   duracao = await obs.abrirVideo(VIDEO_REPLAY, arquivo, rp.velocidade); if (!duracao) throw new Error('O OBS não conseguiu abrir o vídeo do lance.');
   temLance = lanceNovo = true;
 }
+/* Se o aviso de "salvei" não chegar, o painel pergunta ao OBS qual foi o último arquivo. */
+async function procurarLance(antes) { while (chegouArquivo) { await obs.esperar(500); const a = await obs.ultimoLance(); if (a && a !== antes && chegouArquivo) chegouArquivo(a); if (a && a !== antes) return; } }
 async function guardarLance() {
   buffer = await ligarReplay();
   if (FALTAS[buffer]) throw new Error(FALTAS[buffer]);
   if (buffer === 'ligando') throw new Error('O replay acabou de ligar e ainda não tem lance guardado. Espere alguns segundos e clique de novo.');
-  let prazo; const arquivo = new Promise((ok, falhar) => { chegouArquivo = ok; prazo = setTimeout(() => falhar(Object.assign(new Error('O OBS não salvou o lance. Religuei o replay: espere uns 10 segundos e tente de novo.'), { travou: true })), 6000); });
-  try { await Promise.all([rp.limpo ? obs.salvarCamera(rp.base) : obs.pedir('SaveReplayBuffer'), arquivo]); }
+  const antes = rp.limpo ? '' : await obs.ultimoLance();
+  let prazo; const arquivo = new Promise((ok, falhar) => { chegouArquivo = ok; prazo = setTimeout(() => falhar(Object.assign(new Error('O OBS não salvou o lance. Religuei o replay: espere uns 10 segundos e tente de novo.'), { travou: true })), 12000); });
+  try { await Promise.all([rp.limpo ? obs.salvarCamera(rp.base) : obs.pedir('SaveReplayBuffer').then(() => procurarLance(antes)), arquivo]); }
   catch (e) { if (e.travou) buffer = rp.limpo ? await obs.religarCamera(rp.base) ? 'ligado' : 'parado' : await obs.religarBuffer(); throw e; } finally { clearTimeout(prazo); chegouArquivo = null; }
   await abrirLance(await arquivo);
 }
@@ -3969,7 +3992,8 @@ $('#rpSegundos').onchange = async ev => {
 async function montarCenas(base) {
   const antiga = !rp.uma;
   await obs.criarBotao(BOTAO_REPLAY, base); await obs.criarVideo(BOTAO_REPLAY, VIDEO_REPLAY); await obs.criarFonte(BOTAO_REPLAY, SELO_REPLAY, fonteAjustes('replay')); await obs.esconderFonte(BOTAO_REPLAY, SELO_REPLAY);
-  const limpo = rp.soCamera && await obs.temPlugin(); if (rp.limpo && rp.base && (!limpo || rp.base !== base)) await obs.tirarFiltroCamera(rp.base);
+  const limpo = rp.soCamera && await obs.temPlugin(); if (!limpo || rp.base !== base) await obs.tirarFiltroCamera(rp.base); if (!limpo) await obs.tirarFiltroCamera(base);
+  await obs.limitarFps();
   let pesado = false; if (limpo) await obs.guardarCamera(base, rp.segundos); else pesado = (await obs.configurarBuffer(rp.segundos)).pesado;
   /* A animação toca dentro da cena. O arquivo é o mesmo que a pessoa já escolheu no Stinger. */
   const propria = await obs.acharStinger(/transicao-replay[^\\/]*\.webm$/i, 850), t = propria || (logoEmTudo() && await obs.acharStinger(/transicao-(titans|geral)[^\\/]*\.webm$/i, 750)), animacao = t ? obs.arquivoStinger : '';
@@ -3977,7 +4001,7 @@ async function montarCenas(base) {
   await obs.empilhar(BOTAO_REPLAY, [VIDEO_REPLAY, SELO_REPLAY, ANIMACAO_REPLAY]);
   if (antiga) { if (await obs.cenaAtual() === REPLAY_ANTIGO) await obs.irPara(base); await obs.tirarCena(REPLAY_ANTIGO); await obs.recarregarPaginas(); }
   Object.assign(rp, { montado: true, uma: true, limpo, base, animacao, transicao: propria || '' }); delete rp.botao; gravar('replay', rp); vigiar().catch(() => {});
-  await cuidarReplay(); if (!limpo && buffer !== 'falta') buffer = await obs.religarBuffer(); pintarReplay();
+  await cuidarReplay(); if (!limpo && !FALTAS[buffer]) buffer = await obs.religarBuffer(); pintarReplay();
   return `Pronto: a cena "${BOTAO_REPLAY}" está no OBS${propria ? ', com a transição do replay' : ''}. ${limpo ? 'O replay mostra só a câmera, sem o placar. ' : rp.soCamera ? 'O plugin Source Record não está no OBS, então o placar aparece no replay. ' : ''}${FALTAS[buffer] || 'Para usar, clique nessa cena no OBS ou vá na aba Replay.'}${pesado ? ' Para não pesar no PC, no OBS abra Configurações > Saída e, na gravação, deixe a mesma qualidade (ou o mesmo codificador) da transmissão.' : ''}`;
 }
 $('#montarReplay').onclick = () => montar(montarCenas, '#montarMsg');
