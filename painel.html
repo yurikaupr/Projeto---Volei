@@ -3830,9 +3830,9 @@ const INTEIRA = { l: 0, t: 0, w: 1 }; let alvo = null, passando = null, ultimoAl
 const ALTURA_PLACAR = { liga: 54, tv: 149, compacto: 120, colunas: 264 }; let cenaDoLance = '';
 function aberta() {
   const c = estado.config, blocos = (CENAS_OBS.find(([n]) => n === cenaDoLance) || [])[1], tem = k => blocos ? blocos.includes(k) : cenaDoLance !== rp.base && !!estado.tela[k];
-  if (!rp.semPlacar || rp.limpo || !(tem('placar') || tem('seq'))) return INTEIRA;
-  const f = c.formato || 'liga', pos = c.posicao || 'cb', emBaixo = ['ie', 'id', 'cb'].includes(pos), direita = c.ladoSeq === 'dir';
-  const tapa = tem('placar') ? ((emBaixo && f === 'liga' ? 36 : 48) + ALTURA_PLACAR[f] * (c.tamanho || 100) / 100 + 6) / 1080 : 0, lado = tem('seq') ? 257 / 1920 : 0, w = 1 - Math.max(tapa, lado);
+  if (!rp.semPlacar || rp.limpo || !(tem('placar') || tem('seq') || tem('parciais'))) return INTEIRA;
+  const f = c.formato || 'liga', pos = c.posicao || 'cb', emBaixo = !tem('placar') || ['ie', 'id', 'cb'].includes(pos), direita = c.ladoSeq === 'dir';
+  const tapa = tem('placar') ? ((emBaixo && f === 'liga' ? 36 : 48) + ALTURA_PLACAR[f] * (c.tamanho || 100) / 100 + 6) / 1080 : tem('parciais') ? 158 / 1080 : 0, lado = tem('seq') ? 257 / 1920 : 0, w = 1 - Math.max(tapa, lado);
   return { l: lado ? (direita ? 0 : 1 - w) : (1 - w) / 2, t: emBaixo ? 0 : 1 - w, w };
 }
 /* O zoom escolhido fica sempre dentro da parte sem placar. */
