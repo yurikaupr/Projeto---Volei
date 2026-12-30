@@ -169,10 +169,13 @@ class ConexaoOBS {
   async ultimoLance() { try { return (await this.pedir('GetLastReplayBufferReplay')).savedReplayPath || ''; } catch { return ''; } }
   /* A quantidade de segundos só vale quando o buffer liga de novo. */
   async religarBuffer() {
-    const antes = await this.ligarBuffer(); if (antes !== 'ligado') return antes;
-    await this.pedir('StopReplayBuffer');
-    for (let i = 0; i < 30 && (await this.pedir('GetReplayBufferStatus')).outputActive; i++) await this.esperar(100);
-    return this.ligarBuffer();
+    /* Com o PC no limite, o buffer pode levar vários segundos para parar. Desistir antes o deixaria desligado até o próximo clique. */
+    return this.religando ||= (async () => {
+      const antes = await this.ligarBuffer(); if (antes !== 'ligado') return antes;
+      await this.pedir('StopReplayBuffer');
+      for (let i = 0; i < 300 && (await this.pedir('GetReplayBufferStatus')).outputActive; i++) await this.esperar(100);
+      return this.ligarBuffer();
+    })().finally(() => { this.religando = null; });
   }
   /* Replay só da câmera: o plugin Source Record guarda os últimos segundos da cena da câmera, sem o que passa por cima dela. */
   async temPlugin() { return (await this.pedir('GetSourceFilterKindList')).sourceFilterKinds.includes('source_record_filter'); }

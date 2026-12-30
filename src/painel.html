@@ -968,7 +968,7 @@ async function abrirLance(arquivo) {
 /* Se o aviso de "salvei" não chegar, o painel pergunta ao OBS qual foi o último arquivo. */
 async function procurarLance(antes) { while (chegouArquivo) { await obs.esperar(500); const a = await obs.ultimoLance(); if (a && a !== antes && chegouArquivo) chegouArquivo(a); if (a && a !== antes) return; } }
 async function guardarLance() {
-  cenaDoLance = cenaDoJogo;
+  cenaDoLance = cenaDoJogo; if (obs.religando) await obs.religando;
   buffer = await ligarReplay();
   if (FALTAS[buffer]) throw new Error(FALTAS[buffer]);
   if (buffer === 'ligando') throw new Error('O replay acabou de ligar e ainda não tem lance guardado. Espere alguns segundos e clique de novo.');
