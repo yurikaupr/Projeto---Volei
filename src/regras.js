@@ -150,7 +150,22 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  /* O formato colunas é alto demais para dividir a lateral com a sequência: ela vai para o outro lado. */
+  const ladoDaSeq = c => { const p = c.posicao || 'cb'; return c.formato === 'colunas' && p[1] !== 'b' && p !== 'ce' ? (p[1] === 'd' ? 'esq' : 'dir') : c.ladoSeq === 'dir' ? 'dir' : 'esq'; };
+  /* A parte da tela de 1920 x 1080 que cada bloco usa. O OBS soma cada página inteira à imagem 60 vezes por segundo, mesmo transparente:
+     uma faixa do tamanho certo pesa bem menos. As folgas cobrem o aviso de set point, o pedido de tempo e as sombras. */
+  const ALTURAS = { liga: 54, tv: 124, compacto: 100, colunas: 220 };
+  const areaDoBloco = (so, c) => {
+    const f = c.formato || 'liga', k = (c.tamanho || 100) / 100 * (f === 'liga' ? 1 : 1.2), cheia = { x: 0, y: 0, w: 1920, h: 1080 };
+    const faixa = (h, emBaixo) => { h = Math.min(1080, Math.ceil(h / 2) * 2); return { x: 0, y: emBaixo ? 1080 - h : 0, w: 1920, h }; }, emBaixo = ['ie', 'id', 'cb'].includes(c.posicao || 'cb'), caixa = 48 + (ALTURAS[f] + 44) * k;
+    if (so === 'placar') return faixa(caixa + 40, emBaixo);
+    if (so === 'tempo') return faixa(caixa + 110, emBaixo);
+    if (so === 'seq') return { ...cheia, x: ladoDaSeq(c) === 'dir' ? 1620 : 0, w: 300 };
+    if (so === 'parciais') return faixa(200, true);
+    if (so === 'marca') return (c.marca || 'nao') === 'nao' ? faixa(2, true) : faixa(48 + (c.tamMarca || 180) + 40, c.marca[0] === 'i');
+    return cheia;
+  };
+  return { ladoDaSeq, areaDoBloco, FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 

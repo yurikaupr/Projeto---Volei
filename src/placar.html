@@ -120,6 +120,7 @@ body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#par
 /* ---------- sequência de pontos: duas colunas na lateral, como na TV ---------- */
 #seq{position:absolute;bottom:54px;display:flex;overflow:hidden;border-radius:var(--raio,0);background:var(--tinta);transition:transform .8s var(--curva),visibility 0s .8s;visibility:hidden}
 #seq.dir{right:75px;transform:translateX(260px)} #seq.esq{left:75px;transform:translateX(-260px)}
+body[data-so=seq] #placar{width:max-content}
 #seq.on{transform:none;visibility:visible;transition:transform .8s var(--curva)}
 .faixa{width:87px;background:var(--tinta-2)} .faixa+.faixa{border-left:2px solid var(--tinta);width:89px}
 .faixa .time{height:78px;display:grid;place-items:center;background:var(--cor);color:var(--txt);font-size:22px;font-weight:750;line-height:1;text-align:center;overflow:hidden}
@@ -449,8 +450,7 @@ function relogio() {
   if (!desenhado) return;
   const agora = nuvem ? nuvem.agora() : Date.now(), { jogo, config } = estado;
   const s = $('#seq'), p = config.posicao || 'cb';
-  /* O formato colunas é alto demais para dividir a lateral com a sequência: ela vai para o outro lado. */
-  const lado = config.formato === 'colunas' && p[1] !== 'b' && p !== 'ce' ? (p[1] === 'd' ? 'esq' : 'dir') : config.ladoSeq === 'dir' ? 'dir' : 'esq';
+  const lado = Regras.ladoDaSeq(config);
   if (!s.classList.contains(lado)) { s.classList.remove('esq', 'dir'); s.classList.add(lado); }
   const t = jogo.tempo, falta = t ? Math.ceil((t.ate - agora) / 1000) : 0, tEl = $('#tempo');
   const caixa = $('#placar'), al = $('#alerta'), liga = faixa(config), pos = config.posicao || 'cb', tam = escala(config);
