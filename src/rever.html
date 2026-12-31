@@ -52,7 +52,7 @@ function marcar() {
   const t = alvo === null ? agora() - r.ini : alvo; if (alvo === null) $('#barra').value = t; escrever('#atual', seg(t)); $('#barra').setAttribute('aria-valuetext', seg(t));
 }
 function pintar() {
-  $('#rever').disabled = !ouviu; $('#rever').textContent = r.on ? 'Voltar ao jogo' : 'Rever o lance'; $('#controle').hidden = !r.on;
+  $('#rever').disabled = !ouviu || r.abrindo; $('#rever').textContent = r.abrindo ? 'Abrindo o lance…' : r.on ? 'Voltar ao jogo' : 'Rever o lance'; $('#controle').hidden = !r.on || r.abrindo;
   $('#msg').textContent = !ouviu ? '' : r.on ? r.acabou ? 'Parado no fim do lance.' : '' : r.tem ? 'Passa devagar o último replay e fica na tela até você voltar ao jogo.' : 'Ainda não há replay. Clicar aqui guarda e mostra os últimos segundos.';
   clearInterval(relogio); if (!r.on) { alvo = null; return; }
   $('#barra').max = Math.max(100, r.dur - 300 - r.ini); escrever('#total', 'de ' + seg(r.dur - r.ini));
