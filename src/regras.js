@@ -181,4 +181,4 @@ const CENAS_OBS = [
 ];
 /* A cena do replay fica fora da lista: ela tem o vídeo do lance, a transição própria e volta sozinha para o jogo. */
 /* A primeira é a que a pessoa clica: mostra o jogo até o lance ficar pronto. A segunda é a do replay no ar, e quem a abre é o painel. */
-const BOTAO_REPLAY = 'Vôlei 8: replay', REPLAY_ANTIGO = 'Vôlei: replay no ar (não clicar)';
+const BOTAO_REPLAY = 'Vôlei 8: replay', CENA_REVER = 'Vôlei 9: rever o lance', REPLAY_ANTIGO = 'Vôlei: replay no ar (não clicar)';

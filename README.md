@@ -2,6 +2,7 @@
 
 - `painel.html`: onde se marcam os pontos e se escolhe o que aparece. Funciona no PC e no celular.
 - `placar.html`: o que aparece na live. Entra no OBS como fonte Navegador.
+- `rever.html`: o quadro para rever um lance com calma. Fica dentro do OBS e não aparece na live.
 
 ## Preparar o Firebase (uma vez só)
 
@@ -45,6 +46,9 @@ O replay, as transições e a volta das apresentações rodam **dentro do OBS**,
 
 O replay se usa só pelo OBS. Clique na cena "Vôlei 8: replay" ou use um atalho para ela: o OBS salva os últimos segundos, mostra em câmera lenta e volta para a cena de antes. Para voltar antes da hora, clique em outra cena. O atalho "Salvar replay" do OBS guarda um lance, e o próximo clique na cena mostra ele.
 
+- **Rever com calma**, como na TV: clique na cena "Vôlei 9: rever o lance", inclusive no meio de um replay. O último lance recomeça na metade da velocidade e fica na tela até você voltar para uma cena do jogo; no fim, para no último quadro. Ela não grava nada novo: para um lance novo, clique antes na "Vôlei 8: replay".
+- O **quadro "Rever o lance"** (`rever.html`) fica dentro do OBS e escolhe o ponto do lance, pausa, volta, avança e muda a velocidade. O link está em **Preparar > Montar o replay no OBS** e entra em Painéis > Painéis de navegador personalizados. Com o quadro selecionado: espaço pausa, setas andam, 1, 2 e 3 mudam a velocidade. O link leva a senha do WebSocket, então não mande para ninguém.
+- Os pontos são de 2 em 2 segundos, porque o OBS só pula para um quadro-chave. Para parar num instante exato, deixe passar na velocidade "Bem lenta" e pause.
 - **Velocidade e segundos** ficam em **Preparar > Montar o replay no OBS**. Mudar a velocidade com o replay no ar recomeça o lance.
 - O **zoom** se faz no próprio OBS, com o replay no ar: na cena "Vôlei 8: replay", ajuste a fonte "Vôlei: vídeo do replay" (com o mouse na prévia ou em Transformar > Editar transformação). No replay seguinte ela volta ao normal. Até 1,5x a imagem continua boa; em 2x sobra 960 × 540.
 - O OBS guarda o que foi ao ar, com o placar daquele momento. Com **Esconder o placar no replay** marcado (o padrão), o painel aproxima só o bastante para o placar sair da tela: 1,1x com a faixa da TV e cerca de 1,17x com a coluna dos últimos pontos ou com o resultado dos sets. Outros formatos de placar são mais altos e cortam mais. Este é o caminho normal. Para mostrar **só a câmera**, marque a opção no painel, instale o plugin [Source Record](https://obsproject.com/forum/resources/source-record.1285/), feche e abra o OBS e clique em **Montar o replay** de novo. O painel põe na cena da câmera o filtro "Vôlei: replay só da câmera" e deixa de usar o buffer do OBS. O plugin codifica a câmera à parte, o que pesa mais no PC. Para parar, desmarque a opção no painel e monte de novo. Com ele ligado, o OBS não deixa mudar a resolução nem os quadros por segundo; depois de mudar, feche e abra o OBS.

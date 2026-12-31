@@ -268,6 +268,14 @@ class ConexaoOBS {
     return id;
   }
   /* Abre o arquivo do lance e espera ficar pronto. Devolve a duração em ms, ou 0 se o OBS não conseguiu ler. */
+  /* A cena de rever mostra a cena do replay inteira. Assim, clicar nela no meio de um replay não muda nada na tela. */
+  async criarRever(nome, replay) {
+    const { scenes } = await this.pedir('GetSceneList'); if (scenes.some(s => s.sceneName === nome)) return;
+    await this.pedir('CreateScene', { sceneName: nome });
+    const { transitions } = await this.pedir('GetSceneTransitionList'), corte = transitions.find(t => t.transitionKind === 'cut_transition');
+    if (corte) await this.pedir('SetSceneSceneTransitionOverride', { sceneName: nome, transitionName: corte.transitionName, transitionDuration: 50 });
+    await this.pedir('CreateSceneItem', { sceneName: nome, sourceName: replay });
+  }
   async abrirVideo(nome, arquivo, velocidade) {
     await this.pedir('SetInputSettings', { inputName: nome, inputSettings: { local_file: arquivo, speed_percent: velocidade } });
     for (let i = 0; i < 20; i++) {
