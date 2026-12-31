@@ -628,11 +628,11 @@ class ConexaoOBS {
   }
   /* Vários pedidos em ordem. Com { requestType: 'Sleep' } no meio, quem conta o tempo é o OBS: o navegador
      atrasa os relógios de uma aba escondida, e o painel costuma ficar atrás da janela do OBS. */
-  lote(pedidos) {
+  lote(pedidos, haltOnFailure = false) {
     return new Promise((ok, falhar) => {
       if (this.situacao !== 'conectado') return falhar(new Error('O painel não está conectado ao OBS.'));
       const id = String(++this.n); this.pedidos.set(id, { ok, falhar });
-      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, requests: pedidos } }));
+      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, haltOnFailure, requests: pedidos } }));
     });
   }
   esperar(ms) { return this.lote([{ requestType: 'Sleep', requestData: { sleepMillis: ms } }]); }
@@ -3262,7 +3262,7 @@ const gravar = (k, v) => { try { localStorage.setItem('placar-volei-' + k, JSON.
 
 const endereco = lerEndereco(), NA_WEB = location.protocol !== 'file:', MARCAR = endereco.modo === 'marcar';
 /* O motor é este mesmo painel, aberto escondido dentro do OBS. Ele cuida do replay e das transições, e o painel do navegador pode ser fechado. */
-const MOTOR = endereco.modo === 'motor', VERSAO = '68879a3d';
+const MOTOR = endereco.modo === 'motor', VERSAO = 'd466d483';
 if (MOTOR && endereco.chave) try { for (const [k, v] of Object.entries(JSON.parse(endereco.chave))) gravar(k, v); } catch (e) { console.error(e); }
 let sala = endereco.sala || (NA_WEB ? ler('sala', '') || novaSala() : '');
 function novaSala() { return [...crypto.getRandomValues(new Uint8Array(24))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join(''); }
@@ -3887,6 +3887,7 @@ async function cuidarReplay() {
   /* Painel aberto ou recarregado com o replay no ar: volta para o jogo, senão ninguém voltaria. */
   if (souDono) { if (naCena) { cenaDoJogo = await obs.espelhada(BOTAO_REPLAY) || cenaDoJogo; esvaziar = true; saiu = Date.now(); await obs.irPara(cenaDoJogo); } else await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); }
   if (souDono) { seloCerto = ''; await posicionarSelo(); }
+  if (MOTOR) for (const f of (await obs.pedir('GetSourceFilterList', { sourceName: FONTE_MOTOR }).catch(() => ({ filters: [] }))).filters) if (/^prazo do replay/.test(f.filterName)) await obs.pedir('RemoveSourceFilter', { sourceName: FONTE_MOTOR, filterName: f.filterName }).catch(() => {});
   buffer = await ligarReplay(); pintarReplay();
 }
 async function abrirLance(arquivo, salvo = Date.now()) {
@@ -3946,12 +3947,26 @@ async function posicionarSelo() {
   await obs.pedir('SetSceneItemTransform', { sceneName: BOTAO_REPLAY, sceneItemId, sceneItemTransform: { positionX: lado === 'se' ? 0 : W - w, positionY: 0, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: w, boundsHeight: SELO.height * k } });
   seloCerto = lado;
 }
+/* Com o processador todo ocupado, a página do motor quase para, e ninguém tiraria o lance da tela. Então o próprio OBS guarda o prazo:
+   se a senha deste replay (um filtro na fonte do motor, que não aparece) ainda existir no fim, ele mostra o jogo na cena do replay. */
+let senhaReplay = '';
+function soltarPrazo() { const filterName = senhaReplay; senhaReplay = ''; return filterName ? obs.pedir('RemoveSourceFilter', { sourceName: FONTE_MOTOR, filterName }).catch(() => {}) : Promise.resolve(); }
+async function armarPrazo(ids) {
+  await soltarPrazo(); if (!MOTOR || !noReplay) return;
+  const filterName = senhaReplay = 'prazo do replay ' + Date.now(), dura = Math.round(prazoNoAr - Date.now()), cenaReplay = { sceneName: BOTAO_REPLAY }, { baseWidth, baseHeight } = await obs.pedir('GetVideoSettings');
+  const jogo = await obs.item(BOTAO_REPLAY, cenaDoJogo), some = sceneItemId => ({ requestType: 'SetSceneItemEnabled', requestData: { ...cenaReplay, sceneItemId, sceneItemEnabled: false } }); if (jogo === null) return;
+  await obs.pedir('CreateSourceFilter', { sourceName: FONTE_MOTOR, filterName, filterKind: 'color_filter_v2', filterSettings: {} });
+  if (senhaReplay !== filterName) return obs.pedir('RemoveSourceFilter', { sourceName: FONTE_MOTOR, filterName });
+  obs.lote([pausa(dura), { requestType: 'GetSourceFilter', requestData: { sourceName: FONTE_MOTOR, filterName } },
+    { requestType: 'SetSceneItemTransform', requestData: { ...cenaReplay, sceneItemId: jogo, sceneItemTransform: { cropLeft: 0, cropTop: 0, cropRight: 0, cropBottom: 0, boundsWidth: baseWidth, boundsHeight: baseHeight } } }, ...ids.map(some)], true).catch(() => {});
+}
 async function tocarLance() {
   tocando = corrigiuPulo = false; darPrazo();
   /* Tudo pedido de uma vez: com o PC cheio, cada resposta do OBS demora, e uma atrás da outra atrasavam o lance. */
   const [comAnimacao, { fora, dentro }, video, selo] = await Promise.all([rp.animacao ? mostrar(ANIMACAO_REPLAY, true) : [], quadros(), itemVideo(true), mostrar(SELO_REPLAY, true), posicionarSelo()]);
   /* Um lance que já acabou congela se recomeçar com a fonte escondida. Por isso ela fica ligada fora da tela e só depois vem para o lugar. */
   await obs.lote([fora, video]);
+  armarPrazo([video, ...selo, ...comAnimacao].map(x => x.requestData.sceneItemId)).catch(e => console.error(e));
   const entra = [dentro, ...selo], lance = () => obs.pedir('GetMediaInputStatus', { inputName: VIDEO_REPLAY });
   /* Logo depois de abrir o arquivo, o OBS ainda pode dar a duração do lance anterior. */
   duracao = (await lance()).mediaDuration || duracao;
@@ -3975,7 +3990,7 @@ async function irParaReplay() {
 async function voltarDoReplay() { tocando = false; await obs.irPara(cenaDoJogo || rp.base); }
 /* Saiu da cena do replay. O que está nela só muda quando a transição acaba: até lá, ela ainda aparece. */
 async function trocouReplay(cena) {
-  esvaziar = noReplay; if (noReplay) { saiu = Date.now(); lanceNovo = false; } cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; pintarReplay();
+  soltarPrazo(); esvaziar = noReplay; if (noReplay) { saiu = Date.now(); lanceNovo = false; } cenaDoJogo = cena; noReplay = tocando = false; msgReplay = ''; pintarReplay();
   if (!esvaziar && rp.uma && souDono) await obs.espelhar(BOTAO_REPLAY, cena);
 }
 /* O normal é a hora em que a transição acabou. Se esse aviso se perdeu ou demorou, vale a hora em que a cena saiu mais o tempo de uma transição. */
@@ -4013,7 +4028,7 @@ async function vigiar() {
       const { mediaState, mediaCursor } = await obs.pedir('GetMediaInputStatus', { inputName: VIDEO_REPLAY });
       parado = /ENDED|STOPPED|ERROR/.test(mediaState) ? parado + 2 : /PLAYING/.test(mediaState) && mediaCursor === cursor ? parado + 1 : 0;
       /* Pausado, ou recomeçado de propósito no OBS: conta o tempo de novo. */
-      if (/PAUSED/.test(mediaState) || mediaCursor < cursor - 1000) darPrazo();
+      if (/PAUSED/.test(mediaState) || mediaCursor < cursor - 1000) { darPrazo(); soltarPrazo(); }
       else if (cursor < 0 && !corrigiuPulo && mediaCursor < inicio() - 4500) { corrigiuPulo = true; await obs.lote([pular()]); }
       cursor = mediaCursor;
       if ((parado > 2 || Date.now() > prazoNoAr) && tocando && noReplay) { parado = 0; voltarDoReplay().catch(falhaReplay); }
