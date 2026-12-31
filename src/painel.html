@@ -851,7 +851,7 @@ function acertarAreas() {
     for (const { so, fonte } of FONTES) {
       if (!inputs.some(i => i.inputName === fonte)) continue; const { x, y, w, h } = R.areaDoBloco(so, estado.config), { inputSettings: i } = await obs.pedir('GetInputSettings', { inputName: fonte });
       areas[fonte] = { positionX: (baseWidth - 1920 * k) / 2 + x * k, positionY: (baseHeight - 1080 * k) / 2 + y * k, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: w * k, boundsHeight: h * k };
-      if (i.width !== w || i.height !== h) passos.push({ requestType: 'SetInputSettings', requestData: { inputName: fonte, inputSettings: { width: w, height: h } } });
+      if (i.width !== w || i.height !== h || !!i.shutdown !== descarrega(so)) passos.push({ requestType: 'SetInputSettings', requestData: { inputName: fonte, inputSettings: { width: w, height: h, shutdown: descarrega(so) } } });
     }
     for (const { sceneName } of scenes) for (const { sourceName, sceneItemId, sceneItemTransform: t } of (await obs.pedir('GetSceneItemList', { sceneName })).sceneItems) {
       const a = areas[sourceName]; if (a && Object.keys(a).some(c => typeof a[c] === 'number' ? Math.abs(a[c] - t[c]) > .5 : a[c] !== t[c])) passos.push({ requestType: 'SetSceneItemTransform', requestData: { sceneName, sceneItemId, sceneItemTransform: a } });
@@ -860,7 +860,9 @@ function acertarAreas() {
   }).catch(e => { areasCertas = ''; console.error(e); });
 }
 const areaDe = so => { const { w, h } = R.areaDoBloco(so, estado.config); return { width: w, height: h }; };
-const fonteAjustes = so => ({ ...areaDe(so), is_local_file: false, url: linkDe('placar.html', so && { so }) });
+/* Telas cheias que quase nunca aparecem: fora do ar o OBS nem as carrega. Medido no notebook da live: 2,4 pontos da placa e 80 MB a menos. */
+const descarrega = so => ['abertura', 'escA', 'escB'].includes(so);
+const fonteAjustes = so => ({ ...areaDe(so), shutdown: descarrega(so), is_local_file: false, url: linkDe('placar.html', so && { so }) });
 /* ---------- transição com a logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
 const logo = ler('logo', { nome: '', onde: 'todas', v: 2 }); if (logo.v !== 2) { logo.v = 2; logo.onde = 'todas'; gravar('logo', logo); } $('#ondeLogo').value = logo.onde;
 /* "outras" são as cenas que não são do placar: a da câmera, a do replay. */
