@@ -556,7 +556,22 @@ const Regras = (() => {
     const l = luz(hex);
     return 1.05 / (l + .05) >= (l + .05) / .056 ? '#ffffff' : '#0c1424';
   }
-  return { FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
+  /* O formato colunas é alto demais para dividir a lateral com a sequência: ela vai para o outro lado. */
+  const ladoDaSeq = c => { const p = c.posicao || 'cb'; return c.formato === 'colunas' && p[1] !== 'b' && p !== 'ce' ? (p[1] === 'd' ? 'esq' : 'dir') : c.ladoSeq === 'dir' ? 'dir' : 'esq'; };
+  /* A parte da tela de 1920 x 1080 que cada bloco usa. O OBS soma cada página inteira à imagem 60 vezes por segundo, mesmo transparente:
+     uma faixa do tamanho certo pesa bem menos. As folgas cobrem o aviso de set point, o pedido de tempo e as sombras. */
+  const ALTURAS = { liga: 54, tv: 124, compacto: 100, colunas: 220 };
+  const areaDoBloco = (so, c) => {
+    const f = c.formato || 'liga', k = (c.tamanho || 100) / 100 * (f === 'liga' ? 1 : 1.2), cheia = { x: 0, y: 0, w: 1920, h: 1080 };
+    const faixa = (h, emBaixo) => { h = Math.min(1080, Math.ceil(h / 2) * 2); return { x: 0, y: emBaixo ? 1080 - h : 0, w: 1920, h }; }, emBaixo = ['ie', 'id', 'cb'].includes(c.posicao || 'cb'), caixa = 48 + (ALTURAS[f] + 44) * k;
+    if (so === 'placar') return faixa(caixa + 40, emBaixo);
+    if (so === 'tempo') return faixa(caixa + 110, emBaixo);
+    if (so === 'seq') return { ...cheia, x: ladoDaSeq(c) === 'dir' ? 1620 : 0, w: 300 };
+    if (so === 'parciais') return faixa(200, true);
+    if (so === 'marca') return (c.marca || 'nao') === 'nao' ? faixa(2, true) : faixa(48 + (c.tamMarca || 180) + 40, c.marca[0] === 'i');
+    return cheia;
+  };
+  return { ladoDaSeq, areaDoBloco, FUNCOES, escalacao, temposEscalacao, escalar, lerLista, outro, novoJogo, configPadrao, comoNaTV, calcular, ponto, tirarPonto, trocarPonto, apagarPonto, acertar, pedirTempo, reiniciarTempo, pararTempo, cancelarTempo, trocarTempo, encerrarSet, dono, somarSet, tirarSet, reabrir, editarParcial, corDoTexto, contraste, paleta };
 })();
 if (typeof module !== 'undefined') module.exports = Regras;
 
@@ -3290,6 +3305,7 @@ function enviar(mudou) {
   pintarBlocos();
   if (mudou && nuvem) nuvem.enviar();
   if (obs.situacao !== 'conectado') return;
+  acertarAreas();
   if (algumaRev()) obs.paraTela({ sala, estado }).catch(falhou);
   if (mudou) obs.paraPaineis({ de: EU, sala, estado }).catch(() => {});
 }
@@ -3345,7 +3361,7 @@ function situacao(s) {
   $('#ligacao b').textContent = SITUACAO[s][0];
   $('#obsMsg').textContent = SITUACAO[s][1]; for (const b of ['#criarCenas', '#criarUnica', '#usarLogo']) $(b).disabled = s !== 'conectado';
   pintarReplay();
-  if (s === 'conectado') { falhaMostrada = false; if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarFundo(FUNDO_ANTIGO).catch(e => console.error(e)); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); if (rp.montado) vigiar().catch(() => {}); }
+  if (s === 'conectado') { falhaMostrada = false; areasCertas = ''; acertarAreas(); if (rp.montado) cuidarReplay().catch(falhaReplay); obs.tirarFundo(FUNDO_ANTIGO).catch(e => console.error(e)); if (logo.nome) obs.cenaAtual().then(prepararLogo).catch(e => console.error(e)); obs.paraPaineis({ de: EU, sala, pedir: true }).catch(() => {}); enviar(true); if (rp.montado) vigiar().catch(() => {}); }
   else largarVez();
 }
 
@@ -3708,7 +3724,26 @@ if (NA_WEB && !MARCAR) {
 /* No celular, a tela não apaga enquanto a página estiver aberta. */
 if (MARCAR && navigator.wakeLock) { const acordar = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', acordar); addEventListener('click', acordar, { once: true }); acordar(); }
 $('#fObs').onsubmit = ev => { ev.preventDefault(); ligar.senha = $('#senha').value.trim(); ligar.endereco = $('#endereco').value.trim(); gravar('obs', ligar); obs.conectar(ligar.endereco, ligar.senha); };
-const fonteAjustes = so => ({ width: 1920, height: 1080, is_local_file: false, url: linkDe('placar.html', so && { so }) });
+/* Cada bloco ocupa no OBS só a faixa da tela que usa. Refeito ao conectar e quando mudam a posição, o formato ou o tamanho. */
+let areasCertas = '', filaAreas = Promise.resolve();
+const chaveAreas = () => JSON.stringify(FONTES.map(({ so }) => R.areaDoBloco(so, estado.config)));
+function acertarAreas() {
+  if (MARCAR || obs.situacao !== 'conectado') return filaAreas; const chave = chaveAreas(); if (chave === areasCertas) return filaAreas; areasCertas = chave;
+  return filaAreas = filaAreas.then(async () => {
+    const [{ inputs }, { scenes }, { baseWidth, baseHeight }] = await Promise.all([obs.pedir('GetInputList', { inputKind: 'browser_source' }), obs.pedir('GetSceneList'), obs.pedir('GetVideoSettings')]), k = Math.min(baseWidth / 1920, baseHeight / 1080), passos = [], areas = {};
+    for (const { so, fonte } of FONTES) {
+      if (!inputs.some(i => i.inputName === fonte)) continue; const { x, y, w, h } = R.areaDoBloco(so, estado.config), { inputSettings: i } = await obs.pedir('GetInputSettings', { inputName: fonte });
+      areas[fonte] = { positionX: (baseWidth - 1920 * k) / 2 + x * k, positionY: (baseHeight - 1080 * k) / 2 + y * k, rotation: 0, alignment: 5, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: w * k, boundsHeight: h * k };
+      if (i.width !== w || i.height !== h) passos.push({ requestType: 'SetInputSettings', requestData: { inputName: fonte, inputSettings: { width: w, height: h } } });
+    }
+    for (const { sceneName } of scenes) for (const { sourceName, sceneItemId, sceneItemTransform: t } of (await obs.pedir('GetSceneItemList', { sceneName })).sceneItems) {
+      const a = areas[sourceName]; if (a && Object.keys(a).some(c => typeof a[c] === 'number' ? Math.abs(a[c] - t[c]) > .5 : a[c] !== t[c])) passos.push({ requestType: 'SetSceneItemTransform', requestData: { sceneName, sceneItemId, sceneItemTransform: a } });
+    }
+    if (passos.length) await obs.lote(passos);
+  }).catch(e => { areasCertas = ''; console.error(e); });
+}
+const areaDe = so => { const { w, h } = R.areaDoBloco(so, estado.config); return { width: w, height: h }; };
+const fonteAjustes = so => ({ ...areaDe(so), is_local_file: false, url: linkDe('placar.html', so && { so }) });
 /* ---------- transição com a logo: o painel troca a transição de cada cena conforme a cena que está no ar ---------- */
 const logo = ler('logo', { nome: '', onde: 'todas', v: 2 }); if (logo.v !== 2) { logo.v = 2; logo.onde = 'todas'; gravar('logo', logo); } $('#ondeLogo').value = logo.onde;
 /* "outras" são as cenas que não são do placar: a da câmera, a do replay. */
@@ -3757,6 +3792,7 @@ $('#criarCenas').onclick = () => montar(async base => {
     for (const { so, fonte } of FONTES) if (!blocos.includes(so)) await obs.esconderFonte(nome, fonte);
     for (const so of blocos) await obs.criarFonte(nome, FONTES.find(b => b.so === so).fonte, fonteAjustes(so));
   }
+  areasCertas = ''; await acertarAreas();
   if (logo.nome) await prepararLogo(base);
   return `Pronto: ${CENAS_OBS.length} cenas no OBS, com a cena "${base}" por baixo. Clique em uma cena para ela entrar no ar.`;
 });
