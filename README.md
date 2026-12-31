@@ -36,6 +36,7 @@ O replay, as transições e a volta das apresentações rodam **dentro do OBS**,
 - A fonte fala com o OBS pelo WebSocket do mesmo PC, então o servidor WebSocket precisa continuar ligado.
 - Mudou a senha ou a porta do WebSocket, ou trocou o link da partida? Abra o painel no PC do OBS e conecte de novo: ele instala outra vez.
 - Se a fonte parar com o painel aberto e conectado, o painel assume e instala de novo.
+- Se o PC ficar com o processador em 100% e a fonte travar no meio de um replay, o próprio OBS tira o lance da tela no fim do prazo e mostra o jogo. A cena volta sozinha quando a fonte responder.
 - Uma versão nova do site só entra na fonte quando o painel é aberto no PC do OBS, ou quando o OBS é reaberto.
 
 1. Baixe o vídeo da transição em **Preparar > Montar o replay no OBS**, crie um Stinger com ele no OBS e deixe no ar a cena da câmera.
