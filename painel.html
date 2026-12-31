@@ -363,7 +363,7 @@ body[data-aba=jogo] [data-parte]:not([data-parte=jogo]),body[data-aba=live] [dat
       <p class="dica">Criou a transição depois? Clique em Montar de novo e o painel a coloca no replay.</p></fieldset>
     <fieldset><legend>Usar na live, pelo OBS</legend><p id="replayMsg" role="status"></p>
       <ul class="dica"><li><b>Mostrar:</b> clique na cena "Vôlei 8: replay" ou use um atalho para ela. O jogo volta sozinho quando o lance acaba; para voltar antes, clique em outra cena.</li><li><b>Guardar para depois:</b> use o atalho Salvar replay do OBS. O próximo clique na cena mostra esse lance.</li><li><b>Rever com calma:</b> clique na cena "Vôlei 9: rever o lance", mesmo no meio de um replay. O último lance passa devagar e fica na tela até você voltar para uma cena do jogo.</li><li><b>Zoom:</b> com o replay no ar, ajuste a fonte "Vôlei: vídeo do replay". No replay seguinte ela volta ao normal.</li><li class="dependePainel"></li></ul>
-      <details><summary>Quadro para pausar e escolher o ponto do lance</summary><div class="grupo"><p class="dica">No OBS, abra Painéis > Painéis de navegador personalizados. Dê o nome "Rever o lance", cole o link abaixo e clique em Aplicar. O link leva a senha do WebSocket do OBS: não mande para ninguém.</p><div class="links" id="linkRever"></div></div></details></fieldset>
+      <details><summary>Quadro para pausar e escolher o ponto do lance</summary><div class="grupo"><p class="dica">No OBS, abra Painéis > Painéis personalizáveis com URL. Dê o nome "Rever o lance", cole o link abaixo e clique em Aplicar. O link leva a senha do WebSocket do OBS: não mande para ninguém.</p><div class="links" id="linkRever"></div></div></details></fieldset>
   </div></div>
 </dialog>
 
@@ -3271,7 +3271,7 @@ const gravar = (k, v) => { try { localStorage.setItem('placar-volei-' + k, JSON.
 
 const endereco = lerEndereco(), NA_WEB = location.protocol !== 'file:', MARCAR = endereco.modo === 'marcar';
 /* O motor é este mesmo painel, aberto escondido dentro do OBS. Ele cuida do replay e das transições, e o painel do navegador pode ser fechado. */
-const MOTOR = endereco.modo === 'motor', VERSAO = 'ea72f035';
+const MOTOR = endereco.modo === 'motor', VERSAO = '10afe05b';
 if (MOTOR && endereco.chave) try { for (const [k, v] of Object.entries(JSON.parse(endereco.chave))) gravar(k, v); } catch (e) { console.error(e); }
 let sala = endereco.sala || (NA_WEB ? ler('sala', '') || novaSala() : '');
 function novaSala() { return [...crypto.getRandomValues(new Uint8Array(24))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join(''); }
@@ -3905,7 +3905,7 @@ async function cuidarReplay() {
 async function abrirLance(arquivo, salvo = Date.now()) {
   limite = rp.limpo ? Infinity : Math.max(1000, salvo - voltou - FOLGA);
   duracao = await obs.abrirVideo(VIDEO_REPLAY, arquivo, rp.velocidade); if (!duracao) throw new Error('O OBS não conseguiu abrir o vídeo do lance.');
-  ultimoAberto = arquivo; velAberta = rp.velocidade; temLance = lanceNovo = true; avisarRever();
+  ultimoAberto = arquivo; aberto[VIDEO_REPLAY] = rp.velocidade; aberto[VIDEO_REVER] = 0; temLance = lanceNovo = true; avisarRever();
 }
 /* Se o aviso de "salvei" não chegar, o painel pergunta ao OBS qual foi o último arquivo. */
 async function procurarLance(antes) { while (chegouArquivo) { await obs.esperar(500); const a = await obs.ultimoLance(); if (a && a !== antes && chegouArquivo) chegouArquivo(a); if (a && a !== antes) return; } }
@@ -4015,7 +4015,7 @@ async function refazer() { await montarCenas(rp.base); setTimeout(() => enviar(f
 /* Clique na cena do replay no OBS, ou um atalho para ela: o jogo segue no ar enquanto o lance é salvo; só depois passa a animação. */
 async function clicouReplay() {
   /* Da revisão para a cena do replay: continua o mesmo lance, que agora volta sozinho para o jogo. */
-  if (revendo && noReplay) { revendo = false; if (pausado) obs.pedir('TriggerMediaInputAction', { inputName: videoNoAr, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY' }).catch(() => {}); pausado = false; prazoNoAr = Date.now() + duracao * 100 / velRever + 4000; tocando = true; avisarRever(); return; }
+  if (revendo && noReplay) { if (pausado && !acabouRever && aberto[videoNoAr] !== velRever) await trocarVideo(velRever, await cursorDe(videoNoAr)); revendo = false; if (pausado) obs.pedir('TriggerMediaInputAction', { inputName: videoNoAr, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY' }).catch(() => {}); pausado = false; prazoNoAr = Date.now() + duracao * 100 / velRever + 4000; tocando = true; avisarRever(); return; }
   if (minha || noReplay || !souDono || alheio > Date.now()) return;
   for (let i = 0; i < 40 && ocupado; i++) await obs.esperar(200);
   const aqui = async () => await obs.cenaAtual() === BOTAO_REPLAY; if (minha || noReplay || !await aqui()) return;
@@ -4023,13 +4023,14 @@ async function clicouReplay() {
   try {
     /* Montagem antiga, ou alguém apagou o vídeo do replay: refaz antes de seguir. */
     if (!rp.uma || await obs.item(BOTAO_REPLAY, VIDEO_REPLAY) === null) await refazer(); else if (esvaziar) { voltou = saidaDoAr(); await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); }
-    esvaziar = false; ocupado = true; if (!lanceNovo) await guardarLance(); if (velAberta !== rp.velocidade) await abrirDeNovo(rp.velocidade); msgReplay = ''; if (await aqui()) await irParaReplay(); }
+    esvaziar = false; ocupado = true; if (!lanceNovo) await guardarLance(); if (aberto[VIDEO_REPLAY] !== rp.velocidade) await abrirDeNovo(rp.velocidade); msgReplay = ''; if (await aqui()) await irParaReplay(); }
   catch (e) { if (await aqui()) await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); }
 }
 /* ---------- rever o lance: em câmera lenta, parando e escolhendo o ponto, até a pessoa voltar para o jogo ----------
    Usa o arquivo do último replay. Trocar a velocidade faz o OBS reabrir o vídeo do começo; por isso existe um segundo vídeo,
    que abre fora da tela já na velocidade nova e só depois toma o lugar do primeiro. Fora da revisão ele fica vazio. */
-let revendo = false, pausado = false, acabouRever = false, velRever = 50, velAberta = 0, videoNoAr = VIDEO_REPLAY, usouRever = false, filaRever = Promise.resolve();
+let revendo = false, pausado = false, acabouRever = false, velRever = 60, videoNoAr = VIDEO_REPLAY, usouRever = false, filaRever = Promise.resolve(), pedidoRever = 0, ultimoIr = 0;
+const VELOCIDADES = [20, 40, 60, 80, 100], aberto = { [VIDEO_REPLAY]: 0, [VIDEO_REVER]: 0 }; /* a velocidade em que o OBS abriu cada vídeo */
 const avisarRever = async () => {
   let cur = acabouRever ? duracao : 0; if (revendo && noReplay && !acabouRever) cur = (await obs.pedir('GetMediaInputStatus', { inputName: videoNoAr }).catch(() => ({}))).mediaCursor || 0;
   return obs.paraPaineis({ de: EU, sala, rever: { on: revendo, tem: temLance, pausado, acabou: acabouRever, vel: velRever, ini: Math.round(inicio()), dur: Math.round(duracao), cur: Math.round(cur) } }).catch(() => {});
@@ -4039,30 +4040,61 @@ async function prepararRever() {
   if (await obs.item(BOTAO_REPLAY, VIDEO_REVER) === null) { await obs.criarVideo(BOTAO_REPLAY, VIDEO_REVER, { hw_decode: false, local_file: '' }); await obs.empilhar(BOTAO_REPLAY, [VIDEO_REVER, SELO_REPLAY, ANIMACAO_REPLAY]); }
   await obs.criarRever(CENA_REVER, BOTAO_REPLAY); avisarRever();
 }
-async function abrirDeNovo(v) { if (!ultimoAberto) return; duracao = await obs.abrirVideo(VIDEO_REPLAY, ultimoAberto, v) || duracao; velAberta = v; }
+async function abrirDeNovo(v) { if (!ultimoAberto) return; duracao = await obs.abrirVideo(VIDEO_REPLAY, ultimoAberto, v) || duracao; aberto[VIDEO_REPLAY] = v; }
+/* Reabrir um vídeo também dá aviso de fim: só vale se ele estiver mesmo parado no fim. */
+async function conferirFim() { const n = videoNoAr, { mediaState } = await obs.pedir('GetMediaInputStatus', { inputName: n }); if (revendo && n === videoNoAr && /ENDED|STOPPED/.test(mediaState)) { acabouRever = true; avisarRever(); } }
 const midia = (inputName, a) => ({ requestType: 'TriggerMediaInputAction', requestData: { inputName, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_' + a } });
-async function trocarVideo(v, ponto) {
-  const de = videoNoAr, para = de === VIDEO_REPLAY ? VIDEO_REVER : VIDEO_REPLAY, [{ fora }, liga, desliga] = await Promise.all([quadros(para), itemVideo(true, para), itemVideo(false, de)]);
-  const ir = { requestType: 'SetMediaInputCursor', requestData: { inputName: para, mediaCursor: ponto } };
-  await obs.lote([fora, liga]); await obs.abrirVideo(para, ultimoAberto, v); if (para === VIDEO_REPLAY) velAberta = v;
-  await obs.lote([pausa(80), ir, pausa(170), ir, pausa(150)]); if (!revendo) return;
+const outroVideo = () => videoNoAr === VIDEO_REPLAY ? VIDEO_REVER : VIDEO_REPLAY, cursorDe = async n => (await obs.pedir('GetMediaInputStatus', { inputName: n })).mediaCursor || 0;
+/* Deixa um vídeo fora da tela, pausado no ponto. O OBS só pula para um quadro-chave, até 2 s antes; com "exato", o vídeo anda
+   escondido dali até o ponto pedido. "vale" diz se o pedido ainda interessa. */
+async function preparar(nome, v, ponto, exato, vale = () => revendo) {
+  const ir = { requestType: 'SetMediaInputCursor', requestData: { inputName: nome, mediaCursor: Math.round(ponto) } }, assentar = [ir, pausa(170), ir, pausa(100), midia(nome, 'PAUSE'), pausa(60)];
+  const [{ fora }, liga] = await Promise.all([quadros(nome), itemVideo(true, nome)]); await obs.lote([fora, liga]);
+  if (aberto[nome] !== v) { await obs.abrirVideo(nome, ultimoAberto, v); aberto[nome] = v; await obs.lote([pausa(80), ...assentar]); }
+  else {
+    const { mediaState, mediaCursor } = await obs.pedir('GetMediaInputStatus', { inputName: nome });
+    if (!/PLAYING|PAUSED/.test(mediaState)) await obs.lote([midia(nome, 'RESTART'), pausa(80), ...assentar]);
+    else if (!exato || mediaCursor > ponto || ponto - mediaCursor > 1000) await obs.lote([midia(nome, 'PAUSE'), ir, pausa(120)]);
+  }
+  let c = await cursorDe(nome); if (c > ponto + 100 || c < ponto - 4500) { await obs.lote([ir, pausa(150)]); c = await cursorDe(nome); }
+  for (let vez = 0; exato && vez < 3 && ponto - c > 60; vez++) {
+    await obs.lote([midia(nome, 'PLAY')]);
+    for (let antes = -1; ; antes = c) {
+      if (!vale()) { await obs.lote([midia(nome, 'PAUSE')]); return false; }
+      c = await cursorDe(nome); const falta = (ponto - c) * 100 / v;
+      if (falta <= 450 || c === antes) { await obs.lote([pausa(Math.max(0, Math.min(450, Math.round(falta - 30)))), midia(nome, 'PAUSE'), pausa(60)]); break; }
+      await obs.esperar(Math.round(Math.min(300, falta - 300)));
+    }
+    c = await cursorDe(nome);
+  }
+  return vale();
+}
+async function porNoAr(para) {
+  const de = videoNoAr, [liga, desliga] = await Promise.all([itemVideo(true, para), itemVideo(false, de)]);
   /* O enquadramento vai junto, com o zoom que a pessoa tiver feito. */
   const { sceneItemTransform: q } = await obs.pedir('GetSceneItemTransform', { sceneName: BOTAO_REPLAY, sceneItemId: desliga.requestData.sceneItemId }), igual = {};
   for (const k of ['positionX', 'positionY', 'rotation', 'scaleX', 'scaleY', 'alignment', 'boundsType', 'boundsAlignment', 'boundsWidth', 'boundsHeight', 'cropLeft', 'cropTop', 'cropRight', 'cropBottom']) if (q[k] !== undefined && !(/^bounds(W|H)/.test(k) && q[k] < 1)) igual[k] = q[k];
-  videoNoAr = para; acabouRever = false;
-  await obs.lote([...(pausado ? [midia(para, 'PAUSE')] : []), { requestType: 'SetSceneItemTransform', requestData: { sceneName: BOTAO_REPLAY, sceneItemId: liga.requestData.sceneItemId, sceneItemTransform: igual } }, desliga, midia(de, 'PAUSE')]);
+  if (!revendo) return; videoNoAr = para; acabouRever = false;
+  await obs.lote([{ requestType: 'SetSceneItemTransform', requestData: { sceneName: BOTAO_REPLAY, sceneItemId: liga.requestData.sceneItemId, sceneItemTransform: igual } }, ...(pausado ? [] : [midia(para, 'PLAY')]), desliga, midia(de, 'PAUSE')]);
+}
+async function trocarVideo(v, ponto) { const para = outroVideo(); if (await preparar(para, v, ponto, false)) await porNoAr(para); }
+/* Quem acha o ponto é um vídeo a 200%, para não demorar. Com a imagem parada, o outro chega ao mesmo quadro já na velocidade escolhida e
+   toma o lugar dele, para o play sair dali. */
+async function acertarVelocidade(vale) {
+  if (!revendo || !pausado || acabouRever || aberto[videoNoAr] === velRever) return;
+  const para = outroVideo(); if (await preparar(para, velRever, await cursorDe(videoNoAr), true, vale)) await porNoAr(para);
 }
 async function clicouRever() {
   if (revendo || !souDono || rp.limpo) return;
   const aqui = async () => await obs.cenaAtual() === CENA_REVER;
   for (let i = 0; i < 60 && (ocupado || minha); i++) await obs.esperar(200);
   if (revendo || !await aqui()) return;
-  revendo = ocupado = usouRever = true; pausado = acabouRever = false; velRever = 50; soltarPrazo(); pintarReplay();
+  revendo = ocupado = usouRever = true; pausado = acabouRever = false; velRever = 60; soltarPrazo(); pintarReplay();
   try {
     if (noReplay) await trocarVideo(velRever, inicio());
     else {
       if (esvaziar) { voltou = saidaDoAr(); await obs.espelhar(BOTAO_REPLAY, cenaDoJogo); } esvaziar = false; videoNoAr = VIDEO_REPLAY;
-      if (!temLance) await guardarLance(); if (velAberta !== velRever) await abrirDeNovo(velRever);
+      if (!temLance) await guardarLance(); if (aberto[VIDEO_REPLAY] !== velRever) await abrirDeNovo(velRever);
       if (revendo && await aqui()) { noReplay = true; await tocarLance(); }
     }
   } catch (e) { revendo = false; if (await aqui()) await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); avisarRever(); }
@@ -4070,24 +4102,42 @@ async function clicouRever() {
 function fecharRever() { if (!revendo) return; revendo = pausado = acabouRever = false; avisarRever(); }
 /* Já no jogo: esvazia o segundo vídeo e tira o zoom que tenha ficado na cena de rever. */
 async function arrumarRever() {
-  if (!usouRever || revendo) return; usouRever = false; videoNoAr = VIDEO_REPLAY;
+  if (!usouRever || revendo) return; usouRever = false; videoNoAr = VIDEO_REPLAY; aberto[VIDEO_REVER] = 0;
   const sceneItemId = await obs.item(CENA_REVER, BOTAO_REPLAY);
   await obs.lote([midia(VIDEO_REPLAY, 'PAUSE'), { requestType: 'SetInputSettings', requestData: { inputName: VIDEO_REVER, inputSettings: { local_file: '' } } }, ...(sceneItemId === null ? [] : [{ requestType: 'SetSceneItemTransform', requestData: { sceneName: CENA_REVER, sceneItemId, sceneItemTransform: { positionX: 0, positionY: 0, rotation: 0, scaleX: 1, scaleY: 1, alignment: 5, boundsType: 'OBS_BOUNDS_NONE', cropLeft: 0, cropTop: 0, cropRight: 0, cropBottom: 0 } } }])]);
 }
-/* Pedidos do quadro de controle, um de cada vez. */
+/* Pedidos do quadro de controle, um de cada vez. Quem arrasta a barra manda vários pontos: só o último interessa. */
 function mandarRever(c) {
   if (!rp.montado || !souDono) return;
+  if (c.acao === 'estado') return avisarRever();
+  if (c.acao === 'voltar') return obs.cenaAtual().then(n => doReplay(n) && voltarDoReplay()).catch(falhaReplay);
+  const meu = ++pedidoRever, vale = () => revendo && meu === pedidoRever; if (c.acao === 'ir') ultimoIr = meu;
   filaRever = filaRever.then(async () => {
     if (c.acao === 'rever') { if (!revendo) await obs.irPara(CENA_REVER); return; }
-    if (c.acao === 'voltar') { if (doReplay(await obs.cenaAtual())) await voltarDoReplay(); return; }
-    if (c.acao !== 'estado' && revendo && noReplay && !ocupado) {
-      const ate = Math.max(0, Math.min(duracao - 300, +c.valor || 0));
-      if (c.acao === 'pausa') { if (acabouRever) { pausado = false; await trocarVideo(velRever, inicio()); } else { pausado = !pausado; await obs.lote([midia(videoNoAr, pausado ? 'PAUSE' : 'PLAY')]); } }
-      else if (c.acao === 'ir') { if (acabouRever) await trocarVideo(velRever, ate); else await obs.pedir('SetMediaInputCursor', { inputName: videoNoAr, mediaCursor: ate }); }
-      else if (c.acao === 'vel' && [25, 50, 100].includes(c.valor) && c.valor !== velRever) { const { mediaCursor } = await obs.pedir('GetMediaInputStatus', { inputName: videoNoAr }); velRever = c.valor; await trocarVideo(velRever, acabouRever ? inicio() : mediaCursor || inicio()); }
-      await obs.esperar(120);
+    if (!revendo || !noReplay || ocupado) return avisarRever();
+    if (c.acao === 'ir') {
+      if (meu !== ultimoIr) return; const para = outroVideo(), ponto = Math.max(inicio(), Math.min(duracao - 300, +c.valor || 0));
+      pausado = true; await obs.lote([midia(videoNoAr, 'PAUSE')]);
+      if (!await preparar(para, 200, ponto, true, () => revendo && meu === ultimoIr)) return;
+      await porNoAr(para); await avisarRever(); await acertarVelocidade(vale); return;
     }
-    await avisarRever();
+    if (c.acao === 'pausa') {
+      if (acabouRever) { pausado = false; await trocarVideo(velRever, inicio()); }
+      else if (!pausado) { pausado = true; await obs.lote([midia(videoNoAr, 'PAUSE')]); }
+      else if (aberto[videoNoAr] === velRever) { pausado = false; await obs.lote([midia(videoNoAr, 'PLAY')]); }
+      else {
+        /* Play antes de o outro vídeo chegar ao ponto: se falta pouco, espera; se falta muito, sai de um pouco antes. */
+        const para = outroVideo(), ponto = await cursorDe(videoNoAr), falta = aberto[para] === velRever ? (ponto - await cursorDe(para)) * 100 / velRever : Infinity;
+        if (falta >= 0 && falta < 900) { if (await preparar(para, velRever, ponto, true)) { pausado = false; await porNoAr(para); } }
+        else if (falta >= 0 && falta < 2100 * 100 / velRever) { pausado = false; await porNoAr(para); }
+        else { pausado = false; await trocarVideo(velRever, ponto); }
+      }
+    } else if (c.acao === 'vel' && VELOCIDADES.includes(c.valor) && c.valor !== velRever) {
+      velRever = c.valor; await avisarRever();
+      if (pausado && !acabouRever) return acertarVelocidade(vale);
+      await trocarVideo(velRever, acabouRever ? inicio() : await cursorDe(videoNoAr));
+    }
+    await obs.esperar(80); await avisarRever();
   }).catch(falhaReplay);
 }
 /* Se a pessoa clica numa cena com outra transição ainda correndo, o OBS não avisa. Por isso o painel também confere. Quem conta o
@@ -4123,7 +4173,7 @@ function avisoReplay(tipo, d) {
     if (chegouArquivo) return chegouArquivo(d.savedReplayPath);
     if (souDono && !noReplay && !ocupado && alheio < Date.now() && d.savedReplayPath !== ultimoAberto) abrirLance(d.savedReplayPath).then(() => { msgReplay = ''; pintarReplay(); }).catch(falhaReplay);
   } else if (tipo === 'ReplayBufferStateChanged') { buffer = d.outputActive ? 'ligado' : ''; pintarReplay(); }
-  else if (tipo === 'MediaInputPlaybackEnded' && d.inputName === videoNoAr) { if (revendo) { acabouRever = true; avisarRever(); } else if (tocando && noReplay) voltarDoReplay().catch(falhaReplay); }
+  else if (tipo === 'MediaInputPlaybackEnded' && d.inputName === videoNoAr) { if (revendo) conferirFim().catch(e => console.error(e)); else if (tocando && noReplay) voltarDoReplay().catch(falhaReplay); }
   else if (tipo === 'SceneTransitionEnded' && esvaziar) {
     /* A partir daqui só entra jogo na memória do OBS. Religar a memória para apagar o replay deixava até 21 s sem poder guardar outro lance. */
     limparReplay().catch(e => console.error(e));
@@ -4138,7 +4188,7 @@ $('#rpVelocidade').onchange = async ev => {
   rp.velocidade = +ev.target.value; gravar('replay', rp); pintarReplay(); if (temMotor() || !temLance || obs.situacao !== 'conectado') return;
   /* O OBS reabre o vídeo para trocar a velocidade: o lance recomeça. */
   const noAr = tocando; tocando = false;
-  try { await obs.pedir('SetInputSettings', { inputName: VIDEO_REPLAY, inputSettings: { speed_percent: rp.velocidade } }); velAberta = rp.velocidade; await obs.esperar(300); if (noReplay || lanceNovo) await obs.lote(doComeco()); tocando = noAr && noReplay; } catch (e) { falhaReplay(e); }
+  try { await obs.pedir('SetInputSettings', { inputName: VIDEO_REPLAY, inputSettings: { speed_percent: rp.velocidade } }); aberto[VIDEO_REPLAY] = rp.velocidade; await obs.esperar(300); if (noReplay || lanceNovo) await obs.lote(doComeco()); tocando = noAr && noReplay; } catch (e) { falhaReplay(e); }
 };
 $('#rpSegundos').onchange = async ev => {
   rp.segundos = +ev.target.value; gravar('replay', rp); pintarReplay(); if (!rp.montado || obs.situacao !== 'conectado') return;
