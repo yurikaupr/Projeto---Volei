@@ -57,11 +57,11 @@ class ConexaoOBS {
   }
   /* Vários pedidos em ordem. Com { requestType: 'Sleep' } no meio, quem conta o tempo é o OBS: o navegador
      atrasa os relógios de uma aba escondida, e o painel costuma ficar atrás da janela do OBS. */
-  lote(pedidos) {
+  lote(pedidos, haltOnFailure = false) {
     return new Promise((ok, falhar) => {
       if (this.situacao !== 'conectado') return falhar(new Error('O painel não está conectado ao OBS.'));
       const id = String(++this.n); this.pedidos.set(id, { ok, falhar });
-      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, requests: pedidos } }));
+      this.ws.send(JSON.stringify({ op: 8, d: { requestId: id, haltOnFailure, requests: pedidos } }));
     });
   }
   esperar(ms) { return this.lote([{ requestType: 'Sleep', requestData: { sleepMillis: ms } }]); }
