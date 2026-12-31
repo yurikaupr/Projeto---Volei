@@ -1155,11 +1155,11 @@ async function clicouReplay() {
 /* ---------- rever o lance: em câmera lenta, parando e escolhendo o ponto, até a pessoa voltar para o jogo ----------
    Usa o arquivo do último replay. Trocar a velocidade faz o OBS reabrir o vídeo do começo; por isso existe um segundo vídeo,
    que abre fora da tela já na velocidade nova e só depois toma o lugar do primeiro. Fora da revisão ele fica vazio. */
-let revendo = false, pausado = false, acabouRever = false, velRever = 60, videoNoAr = VIDEO_REPLAY, usouRever = false, filaRever = Promise.resolve(), pedidoRever = 0, ultimoIr = 0;
+let revendo = false, pausado = false, acabouRever = false, velRever = 60, videoNoAr = VIDEO_REPLAY, usouRever = false, abrindoRever = false, filaRever = Promise.resolve(), pedidoRever = 0, ultimoIr = 0;
 const VELOCIDADES = [20, 40, 60, 80, 100], aberto = { [VIDEO_REPLAY]: 0, [VIDEO_REVER]: 0 }; /* a velocidade em que o OBS abriu cada vídeo */
 const avisarRever = async () => {
   let cur = acabouRever ? duracao : 0; if (revendo && noReplay && !acabouRever) cur = (await obs.pedir('GetMediaInputStatus', { inputName: videoNoAr }).catch(() => ({}))).mediaCursor || 0;
-  return obs.paraPaineis({ de: EU, sala, rever: { on: revendo, tem: temLance, pausado, acabou: acabouRever, vel: velRever, ini: Math.round(inicio()), dur: Math.round(duracao), cur: Math.round(cur) } }).catch(() => {});
+  return obs.paraPaineis({ de: EU, sala, rever: { on: revendo, abrindo: abrindoRever, tem: temLance, pausado, acabou: acabouRever, vel: velRever, ini: Math.round(inicio()), dur: Math.round(duracao), cur: Math.round(cur) } }).catch(() => {});
 };
 async function prepararRever() {
   if (!rp.uma || rp.limpo || await obs.item(BOTAO_REPLAY, VIDEO_REPLAY) === null) return;
@@ -1176,13 +1176,18 @@ const outroVideo = () => videoNoAr === VIDEO_REPLAY ? VIDEO_REVER : VIDEO_REPLAY
 async function preparar(nome, v, ponto, exato, vale = () => revendo) {
   const ir = { requestType: 'SetMediaInputCursor', requestData: { inputName: nome, mediaCursor: Math.round(ponto) } }, assentar = [ir, pausa(170), ir, pausa(100), midia(nome, 'PAUSE'), pausa(60)];
   const [{ fora }, liga] = await Promise.all([quadros(nome), itemVideo(true, nome)]); await obs.lote([fora, liga]);
-  if (aberto[nome] !== v) { await obs.abrirVideo(nome, ultimoAberto, v); aberto[nome] = v; await obs.lote([pausa(80), ...assentar]); }
+  /* Um vídeo que acabou congela no último quadro, mesmo dizendo que voltou. Para reabrir, esvazia antes e espera
+     o OBS aplicar: ele junta duas mudanças seguidas numa só e não reabriria nada. */
+  const abrir = async () => { if (!aberto[nome]) await obs.pedir('SetInputSettings', { inputName: nome, inputSettings: { local_file: '' } }).then(() => obs.esperar(120)); await obs.abrirVideo(nome, ultimoAberto, v); aberto[nome] = v; await obs.lote([pausa(80), ...assentar]); };
+  const reabrir = () => { aberto[nome] = 0; return abrir(); };
+  if (aberto[nome] !== v) await abrir();
   else {
     const { mediaState, mediaCursor } = await obs.pedir('GetMediaInputStatus', { inputName: nome });
-    if (!/PLAYING|PAUSED/.test(mediaState)) await obs.lote([midia(nome, 'RESTART'), pausa(80), ...assentar]);
+    if (!/PLAYING|PAUSED/.test(mediaState)) await reabrir();
     else if (!exato || mediaCursor > ponto || ponto - mediaCursor > 1000) await obs.lote([midia(nome, 'PAUSE'), ir, pausa(120)]);
   }
-  let c = await cursorDe(nome); if (c > ponto + 100 || c < ponto - 4500) { await obs.lote([ir, pausa(150)]); c = await cursorDe(nome); }
+  /* Logo depois de abrir, o OBS às vezes ignora o pulo e o vídeo fica no começo do arquivo: pede de novo até ele cair no quadro-chave certo. */
+  let c = await cursorDe(nome); for (let i = 0; i < 6 && (c > ponto + 100 || c < ponto - 2200) && vale(); i++) { if (i === 2) await reabrir(); else await obs.lote([ir, pausa(150)]); c = await cursorDe(nome); }
   for (let vez = 0; exato && vez < 3 && ponto - c > 60; vez++) {
     await obs.lote([midia(nome, 'PLAY')]);
     for (let antes = -1; ; antes = c) {
@@ -1200,10 +1205,23 @@ async function porNoAr(para) {
   /* O enquadramento vai junto, com o zoom que a pessoa tiver feito. */
   const { sceneItemTransform: q } = await obs.pedir('GetSceneItemTransform', { sceneName: BOTAO_REPLAY, sceneItemId: desliga.requestData.sceneItemId }), igual = {};
   for (const k of ['positionX', 'positionY', 'rotation', 'scaleX', 'scaleY', 'alignment', 'boundsType', 'boundsAlignment', 'boundsWidth', 'boundsHeight', 'cropLeft', 'cropTop', 'cropRight', 'cropBottom']) if (q[k] !== undefined && !(/^bounds(W|H)/.test(k) && q[k] < 1)) igual[k] = q[k];
-  if (!revendo) return; videoNoAr = para; acabouRever = false;
-  await obs.lote([{ requestType: 'SetSceneItemTransform', requestData: { sceneName: BOTAO_REPLAY, sceneItemId: liga.requestData.sceneItemId, sceneItemTransform: igual } }, ...(pausado ? [] : [midia(para, 'PLAY')]), desliga, midia(de, 'PAUSE')]);
+  if (!revendo) return; if (acabouRever) aberto[de] = 0; videoNoAr = para; acabouRever = false;
+  /* No play, o OBS às vezes mostra por um quadro a imagem de antes do pulo: por isso o vídeo começa a andar ainda fora da tela. */
+  await obs.lote([...(pausado ? [] : [midia(para, 'PLAY'), pausa(80)]), { requestType: 'SetSceneItemTransform', requestData: { sceneName: BOTAO_REPLAY, sceneItemId: liga.requestData.sceneItemId, sceneItemTransform: igual } }, desliga, midia(de, 'PAUSE')]);
 }
 async function trocarVideo(v, ponto) { const para = outroVideo(); if (await preparar(para, v, ponto, false)) await porNoAr(para); }
+/* Outra velocidade com o lance andando. O vídeo novo só entra por um quadro-chave, então o lance voltaria até 2 s. Para não voltar: se o
+   próximo quadro-chave está perto, espera a imagem chegar nele; se dá para alcançar rápido, a imagem para um instante enquanto isso. */
+async function trocarAndando(v) {
+  const de = videoNoAr, para = outroVideo(), antiga = aberto[de]; if (!await preparar(para, v, await cursorDe(de), false)) return;
+  const [k, a] = await Promise.all([cursorDe(para), cursorDe(de)]), volta = a - k;
+  if (volta > 300 && (k + 2000 - a) * 100 / antiga < 2500 && k + 2400 < duracao) {
+    if (!await preparar(para, v, k + 2100, false)) return; let k2 = await cursorDe(para); for (let i = 0; i < 5 && k2 <= k + 300; i++) { await obs.lote([{ requestType: 'SetMediaInputCursor', requestData: { inputName: para, mediaCursor: Math.round(k + 2100) } }, pausa(100)]); k2 = await cursorDe(para); }
+    const b = await cursorDe(de);
+    if (k2 > k + 300) { if (k2 > b + 60) await obs.esperar(Math.round(Math.max(0, Math.min(3000, (k2 - b) * 100 / antiga - 60)))); } else if (!await preparar(para, v, b, false)) return;
+  } else if (volta > 300 && volta * 100 / v < 1200) { await obs.lote([midia(de, 'PAUSE')]); if (!await preparar(para, v, await cursorDe(de), true)) return; }
+  await porNoAr(para);
+}
 /* Quem acha o ponto é um vídeo a 200%, para não demorar. Com a imagem parada, o outro chega ao mesmo quadro já na velocidade escolhida e
    toma o lugar dele, para o play sair dali. */
 async function acertarVelocidade(vale) {
@@ -1212,9 +1230,9 @@ async function acertarVelocidade(vale) {
 }
 async function clicouRever() {
   if (revendo || !souDono || rp.limpo) return;
-  const aqui = async () => await obs.cenaAtual() === CENA_REVER;
+  const aqui = async () => await obs.cenaAtual() === CENA_REVER; abrindoRever = true; avisarRever();
   for (let i = 0; i < 60 && (ocupado || minha); i++) await obs.esperar(200);
-  if (revendo || !await aqui()) return;
+  if (revendo || !await aqui()) { abrindoRever = false; avisarRever(); return; }
   revendo = ocupado = usouRever = true; pausado = acabouRever = false; velRever = 60; soltarPrazo(); pintarReplay();
   try {
     if (noReplay) await trocarVideo(velRever, inicio());
@@ -1223,7 +1241,7 @@ async function clicouRever() {
       if (!temLance) await guardarLance(); if (aberto[VIDEO_REPLAY] !== velRever) await abrirDeNovo(velRever);
       if (revendo && await aqui()) { noReplay = true; await tocarLance(); }
     }
-  } catch (e) { revendo = false; if (await aqui()) await voltarDoReplay(); throw e; } finally { ocupado = false; pintarReplay(); avisarRever(); }
+  } catch (e) { revendo = false; if (await aqui()) await voltarDoReplay(); throw e; } finally { ocupado = abrindoRever = false; pintarReplay(); avisarRever(); }
 }
 function fecharRever() { if (!revendo) return; revendo = pausado = acabouRever = false; avisarRever(); }
 /* Já no jogo: esvazia o segundo vídeo e tira o zoom que tenha ficado na cena de rever. */
@@ -1261,7 +1279,7 @@ function mandarRever(c) {
     } else if (c.acao === 'vel' && VELOCIDADES.includes(c.valor) && c.valor !== velRever) {
       velRever = c.valor; await avisarRever();
       if (pausado && !acabouRever) return acertarVelocidade(vale);
-      await trocarVideo(velRever, acabouRever ? inicio() : await cursorDe(videoNoAr));
+      if (acabouRever) await trocarVideo(velRever, inicio()); else await trocarAndando(velRever);
     }
     await obs.esperar(80); await avisarRever();
   }).catch(falhaReplay);
