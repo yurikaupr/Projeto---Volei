@@ -28,13 +28,10 @@ body[data-tema=cores] .linha{background:var(--cor)} body[data-tema=cores] .linha
 body[data-cantos=redondos]{--raio:16px}
 /* Titans: azul, vermelho e branco chapados, prata de apoio, Barlow Condensed e o canto cortado do escudo */
 body[data-tema=titans]{--tinta:#0a2752;--tinta-2:#0e336b;--linha:#5f7dab;--giz:#fff;--cinza:#c3c3c3;--ptsF:#fff;--ptsT:#0e336b;--realce:#fff;--corte:16px;font-family:"Titans","Placar",sans-serif;letter-spacing:.01em}
-body[data-tema=titans] #abertura footer{background:#de1b1b;color:#fff;border-bottom:3px solid #fff}
-body[data-tema=titans] #abertura footer{border-bottom:0;border-top:4px solid #fff}
-body[data-tema=titans] #abertura footer span{color:#fff}
 body[data-tema=titans] .sets{background:#c3c3c3;color:#0e336b} body[data-tema=titans] .f-colunas .sets::before{color:#0e336b}
 body[data-tema=titans] #alerta>div{background:#de1b1b;color:#fff;border-top:3px solid #fff}
-body[data-tema=titans]:not([data-cantos=redondos]) :is(#placar,.cartao){clip-path:polygon(0 var(--corte),calc(var(--corte)*.75) 0,calc(100% - var(--corte)*.75) 0,100% var(--corte),100% 100%,0 100%)}
-body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
+body[data-tema=titans]:not([data-cantos=redondos]) #placar{clip-path:polygon(0 var(--corte),calc(var(--corte)*.75) 0,calc(100% - var(--corte)*.75) 0,100% var(--corte),100% 100%,0 100%)}
+body[data-tema=titans] :is(.linha .nome,.pts,.faixa .time,#parciais td.t){font-weight:900;text-transform:uppercase}
 
 /* ---------- placar ---------- */
 #placar{position:absolute;width:max-content;border-radius:var(--raio,0);overflow:hidden;transition:transform .6s var(--curva),opacity .4s}
@@ -133,9 +130,6 @@ body[data-so=seq] #placar{width:max-content}
 #seq.quieto li.novo b{animation:entra .4s var(--curva)!important}
 @keyframes entra{from{transform:scale(0)}to{transform:none}}
 
-/* ---------- cartões grandes ---------- */
-.cartao{border-radius:var(--raio,0);overflow:hidden;position:absolute;left:50%;width:1200px;margin-left:-600px;transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateY(80px)}
-.cartao.on{opacity:1;visibility:visible;transform:none;transition:transform .7s var(--curva),opacity .4s}
 /* ---------- resultado dos sets: tabela embaixo, à esquerda, como na TV ---------- */
 #parciais{position:absolute;left:45px;bottom:36px;overflow:hidden;border-radius:var(--raio,0);background:var(--tinta);transition:transform .7s var(--curva),opacity .4s,visibility 0s .7s;opacity:0;visibility:hidden;transform:translateX(-120px)}
 #parciais.on{opacity:1;visibility:visible;transform:none;transition:transform .7s var(--curva),opacity .4s}
@@ -146,14 +140,6 @@ body[data-so=seq] #placar{width:max-content}
 #parciais td.g{color:var(--giz);font-weight:900}
 #parciais td.s{width:62px;background:var(--ptsF);color:var(--ptsT);font-size:40px;font-weight:850}
 
-#abertura{top:300px}
-#abertura .duelo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#abertura .lado{height:330px;background:var(--cor);color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
-#abertura .logo{width:150px;height:150px;margin:0}
-#abertura .lado b{font-size:76px;font-weight:850;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere}
-#abertura .lado b.longo{font-size:58px}
-#abertura footer{background:var(--tinta);display:flex;justify-content:space-between;gap:40px;padding:20px 32px;font-size:36px;font-weight:700}
-#abertura footer span+span{color:var(--cinza)}
 /* ---------- apresentação do time: quadra com as camisas numeradas, líbero, reservas e técnico ---------- */
 /* Quadro menor que a tela: em volta aparece a câmera. */
 .esc{position:absolute;inset:0;overflow:hidden;transform:scale(.84);background:var(--tinta-2);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--curva),visibility 0s .7s}
@@ -201,9 +187,28 @@ body[data-so=seq] #placar{width:max-content}
 @keyframes risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes surge{from{opacity:0}}
 @keyframes vemEsq{from{opacity:0;transform:translateX(-160px)}} @keyframes vemDir{from{opacity:0;transform:translateX(160px)}}
 @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+/* ---------- abertura: usa o quadro .esc da apresentação. A quadra vista de lado, cada time na sua metade ----------
+   Tudo entra uma vez e para: com a imagem parada o OBS não tem o que redesenhar. */
+#abertura .metade{fill:var(--cor)} #abertura .breu{opacity:0} #abertura .raios{stroke:var(--cor);stroke-width:12;fill:none}
+#abertura .duelo{position:absolute;top:0;width:800px;display:flex;flex-direction:column;align-items:center}
+#abertura .duelo.a{left:40px} #abertura .duelo.b{right:40px}
+#abertura .escudo{height:400px;margin-top:236px;display:grid;place-items:center} #abertura .escudo .logo{width:400px;height:400px;margin:0}
+#abertura .escudo .camisa{width:400px;height:384px} #abertura .bola path{fill:var(--txt);stroke:none} #abertura .escudo :is(.logo:not([src]),.logo[src]+.camisa){display:none}
+#abertura .duelo b{max-width:100%;margin-top:64px;padding:0 34px;height:116px;line-height:106px;background:#fff;color:#0c1424;font-size:84px;font-weight:900;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:5px solid var(--tinta)}
+#abertura .duelo b.longo{font-size:60px} #abertura .duelo b.enorme{font-size:50px}
+#abertura .torneio{position:absolute;left:760px;top:0;width:400px;height:372px} #abertura .torneio svg{position:absolute;inset:0} #abertura .torneio img{position:absolute;left:50px;top:20px;width:300px}
+#abertura .xis{position:absolute;left:870px;top:410px;width:180px;height:180px}
+#abertura footer{position:absolute;left:0;right:0;top:896px;display:flex;flex-direction:column;align-items:center;text-transform:uppercase;font-weight:900}
+#abertura footer span{background:var(--tinta);color:var(--giz);height:64px;line-height:64px;padding:0 30px;font-size:42px} #abertura footer span+span{background:var(--giz);color:var(--tinta);height:46px;line-height:46px;padding:0 22px;font-size:30px;font-weight:700} #abertura footer span:empty{display:none}
+#abertura.on .torneio{animation:torneio 2s .2s both} #abertura.on .metade{animation:surge .5s 1.5s both} #abertura.on .breu{animation:clareia .5s 1.5s both} #abertura.on .risco{animation-delay:1.4s}
+#abertura.on .duelo .escudo{animation:vemEsq .7s 1.8s var(--curva) both} #abertura.on .duelo.b .escudo{animation-name:vemDir}
+#abertura.on .raios{animation:surge .5s 1.8s both} #abertura.on .xis{animation:bate .45s 2.3s both} #abertura.on .duelo b{animation:abre .5s 2.6s var(--curva) both} #abertura.on footer span{animation:abre .5s 2.9s var(--curva) both}
+@keyframes torneio{0%{opacity:0;transform:translateY(330px) scale(1.2);animation-timing-function:cubic-bezier(.2,.8,.2,1)}25%{opacity:1;transform:translateY(330px) scale(2);animation-timing-function:linear}60%{transform:translateY(330px) scale(2.08);animation-timing-function:cubic-bezier(.6,0,.2,1)}100%{transform:none}}
+@keyframes clareia{from{opacity:1}}
+@keyframes bate{from{opacity:0;transform:scale(2.6)}70%{opacity:1;transform:scale(.92)}to{transform:none}}
 /* ---------- visual da TV: faixa branca, azul vivo e areia. Fica no fim para valer sobre as partes de cima ---------- */
 body[data-tema=tv]{--tinta:#0b0a5c;--tinta-2:#1c10d8;--linha:#6f68ee;--giz:#fff;--cinza:#d3d1fb;--ptsF:#fff;--ptsT:#1c10d8;--realce:#fff;--areia:#86775a;font-family:"Titans","Placar",sans-serif}
-body[data-tema=tv] :is(.linha .nome,.pts,.sets,.faixa .time,#abertura .lado b,#parciais td.t){font-weight:900;text-transform:uppercase}
+body[data-tema=tv] :is(.linha .nome,.pts,.sets,.faixa .time,#parciais td.t){font-weight:900;text-transform:uppercase}
 body[data-tema=tv] #alerta>div{background:var(--tinta-2);color:#fff;text-transform:uppercase} body[data-tema=tv] #tempo{background:var(--tinta-2);color:#fff;text-transform:uppercase}
 body[data-tema=tv] .f-liga .linha{position:relative;background:#fff} body[data-tema=tv] .f-liga .nome{color:var(--ptsT)} body[data-tema=tv] .f-liga .sets{background:var(--areia);color:#fff}
 body[data-tema=tv] .f-liga .pts{border:solid var(--ptsT);border-width:0 0 0 3px} body[data-tema=tv] .f-liga .linha+.linha{border-left:0}
@@ -211,7 +216,7 @@ body[data-tema=tv] .f-liga .cor{position:absolute;left:0;right:0;bottom:0;height
 body[data-tema=tv] .faixa .time{background:var(--tinta);color:#fff} body[data-tema=tv] .faixa li{border-top:2px solid var(--linha)} body[data-tema=tv] .faixa+.faixa{border-left:2px solid var(--linha)}
 body[data-tema=tv] .faixa li b{background:none;color:#fff} body[data-tema=tv] .faixa li.atual b{background:#fff;color:var(--ptsT)}
 body[data-tema=tv] #parciais td.t{background:#fff;color:var(--ptsT)} body[data-tema=tv] #parciais td.s{background:#0c0c14;color:#fff} body[data-tema=tv] #parciais tr+tr td{border-top-color:var(--linha)}
-body[data-tema=tv] .esc{--tinta:#07063f;--tinta-2:#0d0b66} body[data-tema=tv] .jog .nome{color:var(--ptsT)} body[data-tema=tv] .jog .func{background:var(--areia)}
+body[data-tema=tv] .esc{--tinta:#07063f;--tinta-2:#0d0b66} body[data-tema=tv] :is(.jog .nome,#abertura .duelo b){color:var(--ptsT)} body[data-tema=tv] .jog .func{background:var(--areia)} body[data-tema=tv] #abertura footer span+span{background:var(--areia);color:#fff}
 /* Sem #so, um link só com todos os blocos: o painel escolhe quais aparecem. Com #so=placar, tempo, seq, parciais
    ou abertura, o link mostra sempre aquele bloco e quem esconde é o OBS. O placar fica invisível quando só serve de medida. */
 body[data-so=placar]>section:not(#placar),body[data-so=tempo]>section:not(#tempo,#placar),body[data-so=seq]>section:not(#seq,#placar),body[data-so=parciais]>section:not(#parciais,#placar),body[data-so=abertura]>section:not(#abertura),body[data-so=escA]>section:not(#escA),body[data-so=escB]>section:not(#escB){display:none}
@@ -251,9 +256,16 @@ body[data-so=replay]>section:not(#replay){display:none} html:has(body[data-so=re
 
 <section id="parciais"><table><tbody></tbody></table></section>
 
-<section id="abertura" class="cartao">
-  <div class="duelo"><div class="lado a"><img class="logo" alt=""><b></b></div><div class="lado b"><img class="logo" alt=""><b></b></div></div>
+<section id="abertura" class="esc">
+  <svg class="chao" viewBox="0 0 1920 1080"><path d="M0 0H1920V660H0Z" fill="var(--tinta)"/>
+    <path class="breu" d="M0 659H1920V1080H0Z" fill="var(--tinta)"/>
+    <g class="a"><path class="raios" d="M60 -20L-130 300M100 -20L-90 300M140 -20L-50 300M180 -20L-10 300M220 -20L30 300M260 -20L70 300M300 -20L110 300M340 -20L150 300M380 -20L190 300M420 -20L230 300M460 -20L270 300M500 -20L310 300M540 -20L350 300M580 -20L390 300"/><path class="metade" d="M270 660H960V1040H40Z"/></g><g class="b"><path class="raios" d="M1860 -20L2050 300M1820 -20L2010 300M1780 -20L1970 300M1740 -20L1930 300M1700 -20L1890 300M1660 -20L1850 300M1620 -20L1810 300M1580 -20L1770 300M1540 -20L1730 300M1500 -20L1690 300M1460 -20L1650 300M1420 -20L1610 300M1380 -20L1570 300M1340 -20L1530 300"/><path class="metade" d="M1650 660H960V1040H1880Z"/></g>
+    <path class="metade" d="M270 660H1650L1880 1040H40Z" style="fill:var(--tinta);fill-opacity:.16"/>
+    <path class="risco" pathLength="1" d="M270 660H1650L1880 1040H40Z"/><path class="risco" pathLength="1" d="M730 660 653 1040"/><path class="risco" pathLength="1" d="M1190 660 1267 1040"/><path class="risco" pathLength="1" d="M960 660V1040"/></svg>
+  <div class="duelo a"><div class="escudo"><img class="logo" alt=""><div class="camisa"></div></div><b></b></div><div class="duelo b"><div class="escudo"><img class="logo" alt=""><div class="camisa"></div></div><b></b></div>
+  <svg class="xis" viewBox="0 0 100 100"><path d="M0 0H32L50 28 68 0H100L68 50 100 100H68L50 72 32 100H0L32 50Z" fill="var(--giz)"/></svg>
   <footer><span id="abEvento"></span><span id="abLocal"></span></footer>
+  <div class="torneio"><svg viewBox="0 0 400 372"><path d="M0 0H400V250L200 372 0 250Z" fill="#07063f"/></svg><img alt=""></div>
 </section>
 
 <section id="escA" class="esc a"></section>
@@ -338,10 +350,9 @@ function desenhar() {
     }
     for (const img of document.querySelectorAll(`.${t} .logo`)) {
       if (time.logo) { if (img.getAttribute('src') !== time.logo) img.src = time.logo; } else img.removeAttribute('src');
-      if (img.closest('.lado')) img.style.display = time.logo ? '' : 'none';
     }
     txt($(`.faixa.${t} .time b`), time.curto || time.nome); $(`.faixa.${t} .time`).classList.toggle('comlogo', !!time.logo); $(`.faixa.${t} .time b`).classList.toggle('longo', /\S{8}/.test(time.curto || time.nome));
-    txt($(`.lado.${t} b`), time.nome); $(`.lado.${t} b`).classList.toggle('longo', time.nome.length > 16);
+    const grande = $(`.duelo.${t} b`); txt(grande, time.nome); grande.classList.toggle('longo', time.nome.length > 13); grande.classList.toggle('enorme', time.nome.length > 20);
   }
   const semLogo = !config.times.a.logo && !config.times.b.logo;
   for (const t of ['a', 'b']) $('.linha.' + t).classList.toggle('semlogo', semLogo || (faixa(config) && !config.times[t].logo));
@@ -392,12 +403,13 @@ function desenhar() {
   }
 
   txt($('#abEvento'), config.evento); txt($('#abLocal'), config.local);
-  $('#abertura footer').style.display = config.evento || config.local ? '' : 'none';
   for (const t of ['a', 'b']) apresentar(t, config.times[t]);
   relogio(); mostrar();
 }
 /* Só refaz quando muda alguma coisa do time; se já está no ar, troca sem repetir a animação. */
 const CAMISA = '<svg viewBox="0 0 200 192"><path d="M62 14 78 9Q100 34 122 9L138 14 193 46 172 90 150 78V186H50V78L28 90 7 46Z"/></svg>';
+for (const c of document.querySelectorAll('#abertura .camisa')) c.innerHTML = CAMISA.replace('</svg>', `<g class="bola" transform="translate(100 118) scale(.98)">${$('#replay .bola g').innerHTML}</g></svg>`); /* aparece quando o time não tem logo */
+$('#abertura .torneio img').src = $('#marca img').src;
 /* Em destaque, a camisa fica no meio da quadra, com este topo e do mesmo tamanho para todos. */
 const DESTAQUE = { x: 720, y: 330, camisa: 460 };
 const LUGAR = { 4: [485, 366], 3: [720, 366], 2: [955, 366], 5: [355, 668], 6: [720, 668], 1: [1085, 668] };
