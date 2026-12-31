@@ -475,11 +475,27 @@ function relogio() {
     txt($('.quem', tEl), config.times[t.t].curto || config.times[t.t].nome); txt($('#relogio'), falta);
   }
 }
-setInterval(relogio, 200);
+/* Fora do pedido de tempo não há nada contando: basta uma conferida por segundo. */
+let volta = 0;
+setInterval(() => { const { tempo } = estado.jogo; if (!(++volta % 5) || (tempo && tempo.ate + 2000 > (nuvem ? nuvem.agora() : Date.now()))) relogio(); }, 200);
 if (PREVIA) window.parent.postMessage({ placarPronto: true }, '*');
 else {
   try { const g = JSON.parse(localStorage.getItem(CHAVE)); if (g) receber(g); } catch {}
-  if (sala) nuvem = new Nuvem({ sala, aoReceber: receber });
+  if (sala) ligarNuvem();
+}
+/* No OBS há nove páginas do mesmo endereço abertas, e o navegador só deixa seis conexões por servidor: as últimas ficavam sem a nuvem.
+   Uma página só fala com a nuvem e repassa às outras; se ela fechar, a próxima da fila assume. */
+function ligarNuvem() {
+  const abrir = aoReceber => new Nuvem({ sala, aoReceber });
+  if (!navigator.locks || !window.BroadcastChannel) { nuvem = abrir(receber); return; }
+  const nome = 'placar-volei-nuvem-' + sala, canal = new BroadcastChannel(nome), repassar = () => { if (desenhado) canal.postMessage({ estado, desvio: nuvem.desvio }); };
+  canal.onmessage = ({ data }) => {
+    if (data.pedir) { if (nuvem instanceof Nuvem) repassar(); return; }
+    if (!(nuvem instanceof Nuvem)) nuvem = { agora: () => Date.now() + data.desvio };
+    receber(data.estado);
+  };
+  navigator.locks.request(nome, () => { nuvem = abrir(e => { receber(e); repassar(); }); return new Promise(() => {}); });
+  canal.postMessage({ pedir: true });
 }
 </script>
 </body>
