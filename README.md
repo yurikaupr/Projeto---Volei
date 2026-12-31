@@ -25,7 +25,7 @@ Serve para o painel montar as fontes ou as cenas no OBS e para o placar continua
 
 No PC do OBS, abra **Ferramentas > Configurações do Servidor WebSocket**, marque **Ativar servidor WebSocket** e copie a senha em **Mostrar informações de conexão**. Cole a senha em **Preparar > Conectar o painel ao OBS** e clique em **Conectar**. Assim o painel desse PC continua mudando o placar mesmo sem internet. O celular volta quando a internet voltar.
 
-Depois de conectar, **Uma cena para cada bloco** cria sete cenas (abertura, placar, últimos pontos, resultado dos sets, só a câmera e a apresentação de cada time), com a cena da câmera por baixo. Cada bloco entra e sai animado na troca de cena. Deixe a cena da câmera no ar antes de clicar.
+Depois de conectar, **Uma cena para cada bloco** cria sete cenas (abertura, placar, últimos pontos, resultado dos sets, só a câmera e a apresentação de cada time), com a cena da câmera por baixo. Cada bloco entra e sai animado na troca de cena. A abertura e as apresentações só são carregadas quando a cena entra, para pesar menos. Deixe a cena da câmera no ar antes de clicar.
 
 Também dá para baixar os dois arquivos em uma pasta e abrir o painel direto dela, sem internet nenhuma. Nesse modo só funciona no próprio PC do OBS.
 

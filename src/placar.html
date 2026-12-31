@@ -292,7 +292,12 @@ function trocouCena(nome, espera = 0) {
   if (desenhado) { relogio(); mostrar(); }
 }
 /* O painel ligado ao OBS avisa quando a troca começa. O aviso do próprio OBS só chega no fim dela. */
-window.addEventListener('placar-volei-cena', ev => trocouCena(ev.detail.nome, ev.detail.espera));
+window.addEventListener('placar-volei-cena', ev => {
+  const { nome, espera } = ev.detail; try { localStorage.setItem('placar-volei-troca', JSON.stringify({ nome, ate: Date.now() + (espera || 0) })); } catch {}
+  trocouCena(nome, espera);
+});
+/* A abertura e as apresentações só são carregadas quando a cena entra, e perdem esse aviso: quem já estava aberto o deixou anotado. */
+if (so && !PREVIA) try { const { nome, ate } = JSON.parse(localStorage.getItem('placar-volei-troca')) || {}; if (ate > Date.now() && ate < Date.now() + 5000) trocouCena(nome, ate - Date.now()); } catch {}
 window.addEventListener('obsSceneChanged', ev => trocouCena(ev.detail.name));
 
 /* Recebe o estado completo do painel. Ele chega pela nuvem, quando o link tem uma sala, e também
