@@ -10,8 +10,9 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const nomes = process.argv[2] ? [process.argv[2]] : await pag.evaluate(() => Object.keys(VINHETAS));
   for (const nome of nomes) {
     const n = await pag.evaluate(x => total(x), nome), corte = await pag.evaluate(x => VINHETAS[x].corte, nome);
+    // Metade da medida da tela: o OBS amplia, e em 1080p a leitura do vídeo fazia o notebook da live perder uns 25 quadros por replay.
     const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1920x1080', '-r', '60', '-i', '-',
-      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuva420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+      '-vf', 'scale=960:540:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuva420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-c:v', 'libvpx-vp9', '-crf', '18', '-b:v', '0', '-auto-alt-ref', '0', '-row-mt', '1', '-g', '30', path.join(__dirname, `transicao-${nome}.webm`)], { stdio: ['pipe', 'inherit', 'inherit'] });
     const fim = once(ff, 'close');
     for (let i = 0; i < n; i++) {
