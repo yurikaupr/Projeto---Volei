@@ -443,7 +443,7 @@ const CENAS_OBS = [
 ];
 /* A cena do replay fica fora da lista: ela tem o vídeo do lance, a transição própria e volta sozinha para o jogo. */
 /* A primeira é a que a pessoa clica: mostra o jogo até o lance ficar pronto. A segunda é a do replay no ar, e quem a abre é o painel. */
-const BOTAO_REPLAY = 'Vôlei 8: replay', REPLAY_ANTIGO = 'Vôlei: replay no ar (não clicar)';
+const BOTAO_REPLAY = 'Vôlei 8: replay', CENA_REVER = 'Vôlei 9: rever o lance', REPLAY_ANTIGO = 'Vôlei: replay no ar (não clicar)';
 </script>
 <script>/* Liga painéis e telas em aparelhos diferentes pelo Firebase Realtime Database, usando só a API REST.
    O estado tem três partes independentes (jogo, config, tela), cada uma com sua revisão. Assim uma pessoa
@@ -541,7 +541,7 @@ let saindo = false, cenaAntes = '', esperando = 0;
 const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
 if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
 function trocouCena(nome, espera = 0) {
-  if (nome === cenaAntes || nome === BOTAO_REPLAY || so === 'replay') return; /* a cena do replay continua mostrando o jogo; quem mostra e esconde o selo é o painel */
+  if (nome === cenaAntes || nome === BOTAO_REPLAY || nome === CENA_REVER || so === 'replay') return; /* a cena do replay continua mostrando o jogo; quem mostra e esconde o selo é o painel */
   const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
   if (!so) return;
   saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));

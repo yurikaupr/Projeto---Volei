@@ -282,7 +282,7 @@ let saindo = false, cenaAntes = '', esperando = 0;
 const naCena = nome => (CENAS_OBS.find(([n]) => n === nome) || [])[1];
 if (window.obsstudio && obsstudio.getCurrentScene) obsstudio.getCurrentScene(c => { if (c && !cenaAntes) trocouCena(c.name); });
 function trocouCena(nome, espera = 0) {
-  if (nome === cenaAntes || nome === BOTAO_REPLAY || so === 'replay') return; /* a cena do replay continua mostrando o jogo; quem mostra e esconde o selo é o painel */
+  if (nome === cenaAntes || nome === BOTAO_REPLAY || nome === CENA_REVER || so === 'replay') return; /* a cena do replay continua mostrando o jogo; quem mostra e esconde o selo é o painel */
   const agora = naCena(nome), antes = naCena(cenaAntes); cenaAntes = nome;
   if (!so) return;
   saindo = agora ? !agora.includes(so) : !!antes && (saindo || antes.includes(so));
