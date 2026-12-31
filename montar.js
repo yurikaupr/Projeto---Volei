@@ -8,5 +8,6 @@ const trocas = { '/*BOLA*/': ler('bola.svg').toString(), '/*LOGO-TORNEIO*/': `da
 for (const f of ['painel.html', 'placar.html']) {
   let s = ler(f).toString();
   for (const [k, v] of Object.entries(trocas)) s = s.replace(k, () => v);
+  s = s.replace('/*VERSAO*/', () => require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8));
   fs.writeFileSync(path.join(__dirname, f), s);
 }
